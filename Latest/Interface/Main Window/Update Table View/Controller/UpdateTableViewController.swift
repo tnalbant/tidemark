@@ -365,6 +365,14 @@ class UpdateTableViewController: NSViewController, NSMenuItemValidation, NSTable
 		self.setIgnored(false, forAppAt: self.rowIndex(forMenuItem: sender))
 	}
 	
+	/// Skips the currently available version of the selected app.
+	@IBAction func skipVersion(_ sender: NSMenuItem?) {
+		guard let app = self.app(at: self.rowIndex(forMenuItem: sender)) else { return }
+		
+		SkippedVersions.skip(app.remoteVersion, for: app.bundleIdentifier)
+		self.updateSnapshot()
+	}
+	
 	/// Opens the selected app
 	@IBAction func openApp(_ sender: NSMenuItem?) {
 		self.openApp(at: self.rowIndex(forMenuItem: sender))
@@ -397,6 +405,9 @@ class UpdateTableViewController: NSViewController, NSMenuItemValidation, NSTable
 		case #selector(unignoreApp(_:)):
 			menuItem.isHidden = !app.isIgnored
 			return true
+		case #selector(skipVersion(_:)):
+			menuItem.isHidden = !app.updateAvailable
+			return app.updateAvailable
         default:
             ()
         }

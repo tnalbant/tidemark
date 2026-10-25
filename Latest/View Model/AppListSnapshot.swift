@@ -51,6 +51,11 @@ struct AppListSnapshot {
 				return false
 			}
 
+			// Filter versions the user chose to skip
+			if app.isVersionSkipped {
+				return false
+			}
+
 			// Filter installed updates
 			if !AppListSettings.shared.showInstalledUpdates && !(app.updateAvailable || app.isIgnored) {
 				return false

@@ -49,6 +49,13 @@ class UpdateCheckCoordinator {
 	/// The shared instance of the update checker.
 	static let shared = UpdateCheckCoordinator()
 	
+	private init() {
+		NotificationCenter.default.addObserver(forName: .updateOperationDidFinish, object: nil, queue: .main) { [weak self] notification in
+			guard let self, let identifier = notification.object as? App.Bundle.Identifier else { return }
+			self.refreshAfterUpdate(of: identifier)
+		}
+	}
+	
 	
 	// MARK: - Update Checking
 	
@@ -63,9 +70,40 @@ class UpdateCheckCoordinator {
 		return AppLibrary { bundles in
 			// Set new bundles and check for updates
 			let newApps = self.dataStore.set(appBundles: Set(bundles))
-			self.runUpdateCheck(on: newApps.map({ $0.bundle }))
+			
+			// Apps whose update just finished need a fresh check, even though they are not new.
+			let recheckIdentifiers = self.takePendingRechecks()
+			let recheckedApps = bundles.filter { recheckIdentifiers.contains($0.identifier) }
+			
+			self.runUpdateCheck(on: newApps.map({ $0.bundle }) + recheckedApps)
 		}
 	}()
+	
+	/// Identifiers of apps that should be checked again after a library refresh.
+	///
+	/// An update replaces the bundle on disk, so the version Latest knows about is stale until the
+	/// library reads it again. The identifier is consumed by the next library update.
+	private var pendingRechecks = Set<App.Bundle.Identifier>()
+	private let recheckLock = NSLock()
+	
+	/// Removes and returns the identifiers that are waiting for a re-check.
+	private func takePendingRechecks() -> Set<App.Bundle.Identifier> {
+		self.recheckLock.lock()
+		defer { self.recheckLock.unlock() }
+		
+		let identifiers = self.pendingRechecks
+		self.pendingRechecks.removeAll()
+		return identifiers
+	}
+	
+	/// Re-reads the bundle of the given app and checks it for updates again.
+	private func refreshAfterUpdate(of identifier: App.Bundle.Identifier) {
+		self.recheckLock.lock()
+		self.pendingRechecks.insert(identifier)
+		self.recheckLock.unlock()
+		
+		self.library.startQuery()
+	}
 	
 	/// The data store updated apps should be passed to
 	private let dataStore = AppDataStore()

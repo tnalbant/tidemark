@@ -13,6 +13,48 @@ private let ShowIgnoredUpdatesKey = "ShowIgnoredUpdatesKey"
 private let IncludeUnsupportedAppsKey = "ShowUnsupportedUpdatesKey"
 private let IncludeAppsWithLimitedSupportKey = "IncludeAppsWithLimitedSupportKey"
 
+private let SkippedVersionsKey = "SkippedVersionsKey"
+
+/// Stores the update versions the user chose to skip.
+///
+/// The stored value is compared against the currently known remote version, so a newer release
+/// shows up again without any further user interaction.
+enum SkippedVersions {
+	
+	/// Whether the given version is skipped for the given bundle.
+	static func isSkipped(_ version: Version?, for bundleIdentifier: String) -> Bool {
+		guard let version, let skipped = self.stored()[bundleIdentifier] else { return false }
+		return skipped == self.key(for: version)
+	}
+	
+	/// Marks the given version as skipped.
+	static func skip(_ version: Version?, for bundleIdentifier: String) {
+		guard let version else { return }
+		
+		var values = self.stored()
+		values[bundleIdentifier] = self.key(for: version)
+		UserDefaults.standard.set(values, forKey: SkippedVersionsKey)
+	}
+	
+	/// Removes a stored skip marker.
+	static func reset(for bundleIdentifier: String) {
+		var values = self.stored()
+		values.removeValue(forKey: bundleIdentifier)
+		UserDefaults.standard.set(values, forKey: SkippedVersionsKey)
+	}
+	
+	/// All stored skip markers.
+	private static func stored() -> [String: String] {
+		return UserDefaults.standard.dictionary(forKey: SkippedVersionsKey) as? [String: String] ?? [:]
+	}
+	
+	/// A stable representation of the given version.
+	private static func key(for version: Version) -> String {
+		return "\(version.versionNumber ?? "")|\(version.buildNumber ?? "")"
+	}
+	
+}
+
 /// Observable front end to app list preferences.
 struct AppListSettings: Observable {
 	

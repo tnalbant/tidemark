@@ -114,6 +114,11 @@ extension App {
 		return self.source != .none
 	}
 	
+	/// Whether the user chose to skip the currently available version.
+	var isVersionSkipped: Bool {
+		return SkippedVersions.isSkipped(self.remoteVersion, for: self.bundleIdentifier)
+	}
+	
 	/// The date of the app when it was last updated.
 	var updateDate: Date {
 		return self.update?.date ?? self.bundle.modificationDate

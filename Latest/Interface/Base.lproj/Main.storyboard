@@ -816,6 +816,12 @@
                                     <action selector="unignoreApp:" target="MxB-hL-adL" id="oa9-yN-Xq6"/>
                                 </connections>
                             </menuItem>
+                            <menuItem title="Skip This Version" id="Skp-v1-aBc" userLabel="Skip Version">
+                                <modifierMask key="keyEquivalentModifierMask"/>
+                                <connections>
+                                    <action selector="skipVersion:" target="MxB-hL-adL" id="Act-sk1-Xy"/>
+                                </connections>
+                            </menuItem>
                             <menuItem isSeparatorItem="YES" id="Sha-Xo-nI1"/>
                             <menuItem title="Open" image="arrow.up.forward.app" catalog="system" id="w14-Ia-4l9" userLabel="Open">
                                 <modifierMask key="keyEquivalentModifierMask"/>

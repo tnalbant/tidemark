@@ -312,3 +312,6 @@
 "NvM-TY-Zhn.title" = "<dnl>";
 "pNJ-Hl-Qxz.title" = "Sorunu Bildir…";
 "rG3-x9-kec.title" = "Sınırlı destekli uygulamaları listele. Güncelleme bilgileri eski veya hatalı olabilir ve güncellemeler Latest üzerinden doğrudan gerçekleştirilemez.\n";
+
+/* Class = "NSMenuItem"; title = "Skip This Version"; ObjectID = "Skp-v1-aBc"; */
+"Skp-v1-aBc.title" = "Bu Sürümü Atla";

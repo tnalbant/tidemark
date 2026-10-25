@@ -97,6 +97,12 @@ class UpdateOperation: StatefulOperation, @unchecked Sendable {
 			
 			self.progressState = .error(error)
 		} else {
+			// A successfully updated app has a new version on disk, so the update it was showing
+			// is no longer valid. Tell the coordinator to read the bundle again.
+			if !self.isFinished, !self.isCancelled {
+				NotificationCenter.default.post(name: .updateOperationDidFinish, object: self.appIdentifier)
+			}
+			
 			self.progressState = .none
 		}
 		
@@ -111,5 +117,14 @@ class UpdateOperation: StatefulOperation, @unchecked Sendable {
 		let error = error as NSError
 		return "Updating \(appIdentifier.path) failed: \(error.localizedDescription) (domain: \(error.domain), code: \(error.code))"
 	}
+	
+}
+
+extension Notification.Name {
+	
+	/// Posted when an update operation finished successfully.
+	///
+	/// The notification object is the `App.Bundle.Identifier` of the updated app.
+	static let updateOperationDidFinish = Notification.Name("LatestUpdateOperationDidFinish")
 	
 }
