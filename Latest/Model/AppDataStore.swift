@@ -91,7 +91,7 @@ class AppDataStore: AppProviding {
 	/// The cached count of apps with updates available
 	func countOfAvailableUpdates(where condition: (App) -> Bool) -> Int {
 		updateQueue.sync {
-			return self.apps.filter({ $0.updateAvailable && !$0.isIgnored && condition($0) }).count
+			return self.apps.filter({ $0.updateAvailable && !$0.isIgnored && !$0.isVersionSkipped && condition($0) }).count
 		}
 	}
 	
