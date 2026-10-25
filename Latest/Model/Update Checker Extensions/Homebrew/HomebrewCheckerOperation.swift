@@ -52,7 +52,7 @@ class HomebrewCheckerOperation: StatefulOperation, UpdateCheckerOperation, @unch
 			return
 		}
 		
-		repository.updateInfo(for: bundle) { bundle, version, minimumOSVersion, homepage in
+		repository.updateInfo(for: bundle) { bundle, version, minimumOSVersion, homepage, downloadURL in
 			defer { self.finish() }
 			guard let version else { return }
 			
@@ -63,17 +63,31 @@ class HomebrewCheckerOperation: StatefulOperation, UpdateCheckerOperation, @unch
 				return
 			}
 			
-			self.update = App.Update(app: bundle, remoteVersion: version, minimumOSVersion: minimumOSVersion, source: .homebrew, date: nil, releaseNotes: Self.releaseNotes(for: homepage), updateAction: .external(label: bundle.name, block: { app in
+			let releaseNotes = Self.releaseNotes(for: homepage) ?? Self.releaseNotes(for: downloadURL)
+			self.update = App.Update(app: bundle, remoteVersion: version, minimumOSVersion: minimumOSVersion, source: .homebrew, date: nil, releaseNotes: releaseNotes, updateAction: .external(label: bundle.name, block: { app in
 				app.open()
 			}))
 		}
 	}
 	
-	/// Returns a page listing the releases of the project, if one can be derived from the given page.
-	private static func releaseNotes(for homepage: URL?) -> App.Update.ReleaseNotes? {
-		guard let homepage, homepage.host == "github.com" else { return nil }
+	/// Returns a page listing the releases of the project, if the given address belongs to one.
+	///
+	/// Both the project page and the download address are checked, because many casks keep their
+	/// releases on GitHub while the project page is hosted elsewhere.
+	private static func releaseNotes(for url: URL?) -> App.Update.ReleaseNotes? {
+		guard let repository = Self.githubRepository(for: url) else { return nil }
 		
-		return .url(url: homepage.appendingPathComponent("releases"))
+		return .url(url: repository.appendingPathComponent("releases.atom"))
+	}
+	
+	/// Returns the GitHub project address contained in the given URL, if there is one.
+	private static func githubRepository(for url: URL?) -> URL? {
+		guard let url, url.host == "github.com" else { return nil }
+		
+		let components = url.pathComponents.filter({ $0 != "/" })
+		guard components.count >= 2 else { return nil }
+		
+		return URL(string: "https://github.com/\(components[0])/\(components[1])")
 	}
 	
 	/// Whether two version numbers use different schemes, e.g. a release year instead of a version.

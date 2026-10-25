@@ -62,7 +62,7 @@ class ReleaseNotesProvider {
 				case .html(let html):
 					completion(self.releaseNotes(from: html, baseURL: nil))
 				case .url(let url):
-					self.releaseNotes(from: url, with: completion)
+					self.releaseNotes(from: url, matching: app.remoteVersion?.versionNumber, with: completion)
 				case .encoded(let data):
 					completion(self.releaseNotes(from: data))
 			}
@@ -75,11 +75,17 @@ class ReleaseNotesProvider {
 	
 	
 	/// Fetches release notes from the given URL.
-	private func releaseNotes(from url: URL, with completion: @escaping (ReleaseNotes) -> Void) {
+	private func releaseNotes(from url: URL, matching version: String?, with completion: @escaping (ReleaseNotes) -> Void) {
 		webContentLoader.load(from: url) { result in
 			switch result {
-			case .success(let html):
-				completion(self.releaseNotes(from: html, baseURL: url))
+			case .success(let content):
+				// GitHub renders its release pages with JavaScript, so the page itself only contains
+				// navigation chrome. The Atom feed carries the notes as HTML instead.
+				if let feed = AtomFeed.html(from: content, matching: version) {
+					completion(self.releaseNotes(from: feed, baseURL: url))
+				} else {
+					completion(self.releaseNotes(from: content, baseURL: url))
+				}
 			case .failure(let error):
 				completion(.failure(error))
 			}
@@ -130,5 +136,110 @@ class ReleaseNotesProvider {
 		
 		return .success(string)
 	}
+	
+}
 
+// MARK: - Atom feeds
+
+/// Converts the entries of an Atom feed into the HTML used for release notes.
+///
+/// GitHub renders its release pages with JavaScript, so the page itself only yields navigation
+/// chrome. The feed contains the same notes as HTML, which renders cleanly.
+enum AtomFeed {
+	
+	/// Returns HTML built from the entries of the feed, or nil if there is nothing to show.
+	///
+	/// Only entries whose title contains the given version are used, so an app that shows an older
+	/// update does not display the notes of a newer release.
+	static func html(from content: String, matching version: String?) -> String? {
+		guard content.contains("<feed"), content.contains("<entry") else { return nil }
+		guard let data = content.data(using: .utf8) else { return nil }
+		
+		let parser = XMLParser(data: data)
+		let delegate = FeedParser()
+		parser.delegate = delegate
+		
+		guard parser.parse(), !delegate.entries.isEmpty else { return nil }
+		
+		let entries: [Entry]
+		if let version, !version.isEmpty {
+			entries = delegate.entries.filter({ $0.title.contains(version) })
+		} else {
+			entries = delegate.entries
+		}
+		
+		guard !entries.isEmpty else { return nil }
+		
+		let dateFormatter = DateFormatter()
+		dateFormatter.dateStyle = .medium
+		dateFormatter.timeStyle = .none
+		
+		return entries.prefix(3).map { entry in
+			let date = ISO8601DateFormatter().date(from: entry.updated).map({ dateFormatter.string(from: $0) }) ?? ""
+			return "<h3>\(entry.title)</h3><p><i>\(date)</i></p>\(entry.content)"
+		}.joined(separator: "<hr>")
+	}
+	
+	/// One entry of the feed.
+	private struct Entry {
+		var title = ""
+		var updated = ""
+		var content = ""
+	}
+	
+	/// Collects the entries of a feed.
+	private final class FeedParser: NSObject, XMLParserDelegate {
+		
+		private(set) var entries: [Entry] = []
+		private var current: Entry?
+		private var buffer = ""
+		private var capturedKey: String?
+		
+		func parser(_ parser: XMLParser, didStartElement elementName: String, namespaceURI: String?, qualifiedName: String?, attributes: [String: String] = [:]) {
+			switch elementName {
+			case "entry":
+				self.current = Entry()
+			case "title", "updated", "content":
+				guard self.current != nil, self.capturedKey == nil else { return }
+				self.capturedKey = elementName
+				self.buffer = ""
+			default:
+				break
+			}
+		}
+		
+		func parser(_ parser: XMLParser, foundCharacters string: String) {
+			guard self.capturedKey != nil else { return }
+			self.buffer += string
+		}
+		
+		func parser(_ parser: XMLParser, foundCDATA CDATABlock: Data) {
+			guard self.capturedKey != nil, let string = String(data: CDATABlock, encoding: .utf8) else { return }
+			self.buffer += string
+		}
+		
+		func parser(_ parser: XMLParser, didEndElement elementName: String, namespaceURI: String?, qualifiedName: String?) {
+			if elementName == "entry" {
+				if let entry = self.current {
+					self.entries.append(entry)
+				}
+				self.current = nil
+				return
+			}
+			
+			guard let key = self.capturedKey, key == elementName, var entry = self.current else { return }
+			switch key {
+			case "title": entry.title = self.buffer
+			case "updated": entry.updated = self.buffer
+			case "content": entry.content = self.buffer
+			default: break
+			}
+			
+			self.current = entry
+			self.capturedKey = nil
+			self.buffer = ""
+		}
+		
+	}
+	
 }

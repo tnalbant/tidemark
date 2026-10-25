@@ -22,6 +22,7 @@ extension UpdateRepository {
 			case rawVersion = "version"
 			case minimumOSVersion = "depends_on"
 			case homepage
+			case downloadURL = "url"
 		}
 		
 		private struct MinimumOS: Decodable {
@@ -60,6 +61,9 @@ extension UpdateRepository {
 			
 		/// The project page of the app, if the cask provides one.
 		let homepage: URL?
+			
+		/// The download address of the app, often a GitHub release.
+		let downloadURL: URL?
 					
 		init(from decoder: Decoder) throws {
 			let container = try decoder.container(keyedBy: CodingKeys.self)
@@ -68,6 +72,7 @@ extension UpdateRepository {
 			rawVersion = try container.decode(String.self, forKey: .rawVersion)
 			token = try container.decode(String.self, forKey: .token)
 			homepage = (try? container.decodeIfPresent(String.self, forKey: .homepage)).flatMap { URL(string: $0) }
+			downloadURL = (try? container.decodeIfPresent(String.self, forKey: .downloadURL)).flatMap { URL(string: $0) }
 			
 			// Artifacts: Contains application names and bundle identifiers.
 			let artifacts = try container.decode([FailableDecodable<Artifact>].self, forKey: .artifacts)
