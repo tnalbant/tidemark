@@ -32,6 +32,14 @@ You can build Latest directly on your machine. To do that, you have to download 
 
 Then you can open the `Latest.xcodeproj` and hit *Build and Run*. Make sure that the `Latest` scheme is selected.
 
+## Troubleshooting
+
+If an app fails to update, Latest logs the reason to the system log. The entries are written to the `com.max-langer.Latest` subsystem and can be read in Console.app, or on the command line:
+
+```
+log show --last 1h --predicate 'subsystem == "com.max-langer.Latest"'
+```
+
 ## Contribution
 
 I am thankful for all contributions to the project. You can contribute typo-fixes, translations, code and of course suggestions, wishes, and bug reports.

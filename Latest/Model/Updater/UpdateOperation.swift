@@ -7,6 +7,15 @@
 //
 
 import Foundation
+import os
+
+/// Provides the log channels used throughout the app.
+extension Logger {
+	
+	/// Logs failures that occur while updating apps.
+	static let update = Logger(subsystem: "com.max-langer.Latest", category: "update")
+	
+}
 
 /// The abstract update operation used for updating apps.
 class UpdateOperation: StatefulOperation, @unchecked Sendable {
@@ -80,12 +89,27 @@ class UpdateOperation: StatefulOperation, @unchecked Sendable {
 		
 	override func finish() {
 		if let error = self.error {
+			// Updaters may finish an operation more than once, only log the failure the first time.
+			if !self.isFinished {
+				let message = Self.failureDescription(for: error, appIdentifier: self.appIdentifier)
+				Logger.update.error("\(message, privacy: .public)")
+			}
+			
 			self.progressState = .error(error)
 		} else {
 			self.progressState = .none
 		}
 		
 		super.finish()
+	}
+	
+	/// Builds a log message describing a failed update.
+	///
+	/// Updaters report errors of varying detail, so the error domain and code are included
+	/// alongside the localized description to keep the cause identifiable in the log.
+	private static func failureDescription(for error: Error, appIdentifier: App.Bundle.Identifier) -> String {
+		let error = error as NSError
+		return "Updating \(appIdentifier.path) failed: \(error.localizedDescription) (domain: \(error.domain), code: \(error.code))"
 	}
 	
 }
