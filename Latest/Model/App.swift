@@ -119,6 +119,17 @@ extension App {
 		return SkippedVersions.isSkipped(self.remoteVersion, for: self.bundleIdentifier)
 	}
 	
+	/// The date Latest first saw the currently available version, if it was recorded.
+	var firstSeenDate: Date? {
+		return UpdateHistory.firstSeenDate(for: self.remoteVersion, bundleIdentifier: self.bundleIdentifier)
+	}
+	
+	/// The date to display for this app: the release date if the source provides one,
+	/// otherwise the date Latest first saw the available version.
+	var displayDate: Date? {
+		return self.latestUpdateDate ?? self.firstSeenDate
+	}
+	
 	/// The date of the app when it was last updated.
 	var updateDate: Date {
 		return self.update?.date ?? self.bundle.modificationDate

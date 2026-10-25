@@ -14,6 +14,50 @@ private let IncludeUnsupportedAppsKey = "ShowUnsupportedUpdatesKey"
 private let IncludeAppsWithLimitedSupportKey = "IncludeAppsWithLimitedSupportKey"
 
 private let SkippedVersionsKey = "SkippedVersionsKey"
+private let UpdateHistoryKey = "UpdateHistoryKey"
+
+/// Remembers when Latest first saw a version being available.
+///
+/// Sources like Homebrew do not publish a release date, so this gives those rows a meaningful date
+/// instead of the bundle's modification date.
+enum UpdateHistory {
+	
+	/// The date the given version was first seen, if it was recorded.
+	static func firstSeenDate(for version: Version?, bundleIdentifier: String) -> Date? {
+		guard let version, let value = self.stored()[bundleIdentifier]?[self.key(for: version)] else { return nil }
+		return Date(timeIntervalSinceReferenceDate: value)
+	}
+	
+	/// Records the given version as seen now, if it has not been recorded before.
+	static func record(_ version: Version?, for bundleIdentifier: String) {
+		guard let version else { return }
+		
+		var values = self.stored()
+		var versions = values[bundleIdentifier] ?? [:]
+		let versionKey = self.key(for: version)
+		
+		guard versions[versionKey] == nil else { return }
+		versions[versionKey] = Date.timeIntervalSinceReferenceDate
+		
+		// Keep the file small, only the most recent versions are of interest.
+		if versions.count > 8 {
+			let recent = versions.sorted { $0.value > $1.value }.prefix(8).map { ($0.key, $0.value) }
+			versions = Dictionary(uniqueKeysWithValues: recent)
+		}
+		
+		values[bundleIdentifier] = versions
+		UserDefaults.standard.set(values, forKey: UpdateHistoryKey)
+	}
+	
+	private static func stored() -> [String: [String: Double]] {
+		return UserDefaults.standard.dictionary(forKey: UpdateHistoryKey) as? [String: [String: Double]] ?? [:]
+	}
+	
+	private static func key(for version: Version) -> String {
+		return "\(version.versionNumber ?? "")|\(version.buildNumber ?? "")"
+	}
+	
+}
 
 /// Stores the update versions the user chose to skip.
 ///

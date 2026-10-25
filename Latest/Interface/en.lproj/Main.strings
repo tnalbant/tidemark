@@ -381,3 +381,6 @@
 
 /* Class = "NSMenuItem"; title = "Skip This Version"; ObjectID = "Skp-v1-aBc"; */
 "Skp-v1-aBc.title" = "Skip This Version";
+
+/* Tooltip of the date column, shown when the update source provides no release date. */
+"FirstSeenDateTooltip" = "First seen by Latest";

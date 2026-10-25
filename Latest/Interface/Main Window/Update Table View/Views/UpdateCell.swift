@@ -92,9 +92,18 @@ class UpdateCell: NSTableCellView {
 		self.newVersionTextField.stringValue = versionInformation.new ?? ""
 		self.newVersionTextField.isHidden = !app.updateAvailable
         
-		// Only show a date when the source provides one. The bundle's modification date is not a
-		// release date and would otherwise show up as an unrelated (or even 1980) date here.
-		self.dateTextField.stringValue = app.latestUpdateDate.map { dateFormatter.string(from: $0) } ?? ""
+		// Show the release date when the source provides one, otherwise the date this version was
+		// first seen here. The bundle's modification date is not a release date and is not shown.
+		if let releaseDate = app.latestUpdateDate {
+		    self.dateTextField.toolTip = nil
+		    self.dateTextField.stringValue = dateFormatter.string(from: releaseDate)
+		} else if let firstSeenDate = app.firstSeenDate {
+		    self.dateTextField.toolTip = NSLocalizedString("FirstSeenDateTooltip", comment: "Tooltip of the date column, shown when the source does not provide a release date and the date therefore marks when the update was first seen.")
+		    self.dateTextField.stringValue = dateFormatter.string(from: firstSeenDate)
+		} else {
+		    self.dateTextField.toolTip = nil
+		    self.dateTextField.stringValue = ""
+		}
 		
 		// Support state
 		supportStateImageView.isHidden = !showSupportState
