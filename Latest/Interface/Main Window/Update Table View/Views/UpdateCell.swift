@@ -90,8 +90,11 @@ class UpdateCell: NSTableCellView {
 		// Update the contents of the cell
         self.currentVersionTextField.stringValue = versionInformation.current
 		self.newVersionTextField.stringValue = versionInformation.new ?? ""
-        self.newVersionTextField.isHidden = !app.updateAvailable
-		self.dateTextField.stringValue = dateFormatter.string(from: app.updateDate)
+		self.newVersionTextField.isHidden = !app.updateAvailable
+        
+		// Only show a date when the source provides one. The bundle's modification date is not a
+		// release date and would otherwise show up as an unrelated (or even 1980) date here.
+		self.dateTextField.stringValue = app.latestUpdateDate.map { dateFormatter.string(from: $0) } ?? ""
 		
 		// Support state
 		supportStateImageView.isHidden = !showSupportState

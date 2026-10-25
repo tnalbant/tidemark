@@ -78,7 +78,17 @@ struct AppListSnapshot {
 		let filteredApps = visibleApps.sorted(by: { (app1, app2) -> Bool in
 			switch AppListSettings.shared.sortOrder {
 			case .updateDate:
-				return app1.updateDate > app2.updateDate
+				// Apps whose source does not provide a release date sort after the known ones.
+				switch (app1.latestUpdateDate, app2.latestUpdateDate) {
+				case let (date1?, date2?):
+					return date1 > date2
+				case (_?, nil):
+					return true
+				case (nil, _?):
+					return false
+				case (nil, nil):
+					return app1.name.lowercased() < app2.name.lowercased()
+				}
 			case .name:
 				return app1.name.lowercased() < app2.name.lowercased()
 			}

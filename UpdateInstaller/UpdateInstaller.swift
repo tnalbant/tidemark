@@ -14,7 +14,7 @@ class UpdateInstaller: NSObject, UpdateInstallerProtocol {
 		do {
 			// Install app
 			let path = url.path()
-			let (success, output) = try performCommand("/usr/sbin/installer -pkg '\(path)' -target '\(targetURL)'")
+			let (success, output) = try performCommand(executable: "/usr/sbin/installer", arguments: ["-pkg", path, "-target", targetURL])
 			guard success else {
 				reply(NSError(domain: "LatestInstallerErrorDomain", code: 0, userInfo: [NSLocalizedDescriptionKey: output]))
 				return
@@ -45,10 +45,10 @@ class UpdateInstaller: NSObject, UpdateInstallerProtocol {
 		reply(nil)
 	}
 	
-	private func performCommand(_ command: String) throws -> (success: Bool, output: String) {
+	private func performCommand(executable: String, arguments: [String]) throws -> (success: Bool, output: String) {
 		let process = Process()
-		process.executableURL = URL(fileURLWithPath: "/bin/bash")
-		process.arguments = ["-c", command]
+		process.executableURL = URL(fileURLWithPath: executable)
+		process.arguments = arguments
 		
 		let pipe = Pipe()
 		process.standardOutput = pipe
