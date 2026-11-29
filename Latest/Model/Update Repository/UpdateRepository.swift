@@ -117,12 +117,12 @@ class UpdateRepository {
 	private var unsupportedBundleIdentifiers: Set<String>!
 	
 	/// Sets the given entries and performs pending requests.
-	private func finalize() {
+	///
+	/// Calling it more than once is harmless: only the first call has an effect.
+	func finalize() {
 		queue.async { [weak self] in
 			guard let self else { return }
-			guard let pendingRequests else {
-				fatalError("Finalize must only be called once!")
-			}
+			guard let pendingRequests else { return }
 			
 			// Perform any pending requests
 			pendingRequests.forEach { request in
@@ -226,18 +226,41 @@ class UpdateRepository {
 	
 	// MARK: - Cache Handling
 	
+	/// The timeout for a single network request while loading repository data.
+	static let requestTimeout: TimeInterval = 30
+
+	/// The timeout for an entire download. The Homebrew cask list is about 20 MB.
+	static let resourceTimeout: TimeInterval = 120
+
+	/// The session configuration used for loading repository data. `.default` would wait up to a week.
+	static func makeSessionConfiguration() -> URLSessionConfiguration {
+		let configuration = URLSessionConfiguration.default
+		configuration.timeoutIntervalForRequest = requestTimeout
+		configuration.timeoutIntervalForResource = resourceTimeout
+		return configuration
+	}
+
 	/// Loads the repository data.
 	private func load() {
+		// Captured strongly, so leaving never depends on the lifetime of the repository.
+		let group = self.fetchCompletedGroup
 		RemoteURL.allCases.forEach { urlType in
-			self.fetchCompletedGroup.enter()
+			group.enter()
+			let leave = OnceAction { group.leave() }
 			
+			// Completes the load of one URL: processes the data, falls back to the cache and leaves the group.
 			@discardableResult
-			func handle(_ data: Data) -> Bool {
-				let success = self.process(data, for: urlType)
-				if !success, let cacheURL = urlType.cacheURL, let cachedData = try? Data(contentsOf: cacheURL) {
-					_ = self.process(cachedData, for: urlType)
+			func handle(_ data: Data?, in repository: UpdateRepository?) -> Bool {
+				defer { leave.perform() }
+				guard let repository else { return false }
+				
+				var success = false
+				if let data {
+					success = repository.process(data, for: urlType)
 				}
-				self.fetchCompletedGroup.leave()
+				if !success, let cacheURL = urlType.cacheURL, let cachedData = try? Data(contentsOf: cacheURL) {
+					_ = repository.process(cachedData, for: urlType)
+				}
 				return success
 			}
 			
@@ -245,26 +268,21 @@ class UpdateRepository {
 			let timeInterval = UserDefaults.standard.double(forKey: urlType.userDefaultsKey) as TimeInterval
 			if timeInterval > 0, timeInterval.distance(to: Date.timeIntervalSinceReferenceDate) < Self.cacheInvalidationDuration,
 			   let cacheURL = urlType.cacheURL, let data = try? Data(contentsOf: cacheURL)  {
-				handle(data)
+				handle(data, in: self)
 				return
 			}
 			
 			// Fetch data from server
-			let session = URLSession(configuration: .default)
+			let session = URLSession(configuration: Self.makeSessionConfiguration())
 			let task = session.dataTask(with: urlType.url) { [weak self] data, response, error in
-				guard let self else { return }
-				guard let data = data ?? urlType.fallbackData else {
-					if let cacheURL = urlType.cacheURL, let cachedData = try? Data(contentsOf: cacheURL) {
-						_ = self.process(cachedData, for: urlType)
-					}
-					self.fetchCompletedGroup.leave()
-					return
-				}
+				defer { session.finishTasksAndInvalidate() }
 				
-				let remoteSuccess = handle(data)
+				// Errors and timeouts fall back to the bundled data and then the cache.
+				let received = data ?? urlType.fallbackData
+				let remoteSuccess = handle(received, in: self)
 				
 				// Store only remote data that parsed successfully.
-				if remoteSuccess, let cacheURL = urlType.cacheURL {
+				if remoteSuccess, let data = received, let cacheURL = urlType.cacheURL {
 					try? data.write(to: cacheURL, options: .atomic)
 					UserDefaults.standard.setValue(Date.timeIntervalSinceReferenceDate, forKey: urlType.userDefaultsKey)
 				}
@@ -377,4 +395,22 @@ class UpdateRepository {
 		
 	}
 
+}
+
+/// Runs an action at most once, no matter how often or from where `perform()` is called.
+final class OnceAction: @unchecked Sendable {
+	private let lock = NSLock()
+	private var action: (() -> Void)?
+
+	init(_ action: @escaping () -> Void) {
+		self.action = action
+	}
+
+	func perform() {
+		lock.lock()
+		let action = self.action
+		self.action = nil
+		lock.unlock()
+		action?()
+	}
 }

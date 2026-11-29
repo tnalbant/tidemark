@@ -50,7 +50,19 @@ class UpdateCheckCoordinator {
 	/// The shared instance of the update checker.
 	static let shared = UpdateCheckCoordinator()
 	
-	private init() {
+	private convenience init() {
+		self.init(scanTimeout: UpdateCheckCoordinator.defaultScanTimeout)
+	}
+	
+	/// How long a full scan may take before it is ended.
+	static let defaultScanTimeout: TimeInterval = 180
+	
+	/// The time after which a scan that has not finished is ended.
+	private let scanTimeout: TimeInterval
+	
+	/// Creates a coordinator with the given scan timeout. Used for testing.
+	init(scanTimeout: TimeInterval) {
+		self.scanTimeout = scanTimeout
 		NotificationCenter.default.addObserver(forName: .updateOperationDidFinish, object: nil, queue: .main) { [weak self] notification in
 			guard let self, let identifier = notification.object as? App.Bundle.Identifier else { return }
 			self.refreshAfterUpdate(of: identifier)
@@ -75,18 +87,32 @@ class UpdateCheckCoordinator {
 	private let scanLock = NSLock()
 	private var completedChecks = 0
 	private var failedChecks = 0
+	
+	/// Identifies the running scan. Results of scans that were ended or replaced do not count.
+	private var scanGeneration = 0
 
 	private func resetScanCounters() {
 		scanLock.lock()
 		completedChecks = 0
 		failedChecks = 0
+		scanGeneration += 1
 		scanLock.unlock()
 	}
+	
+	private var currentScanGeneration: Int {
+		scanLock.lock()
+		defer { scanLock.unlock() }
+		return scanGeneration
+	}
 
-	private func recordScanResult(_ result: Result<App.Update, Error>?) {
+	private func recordScanResult(_ result: Result<App.Update, Error>?, generation: Int) {
 		guard let result else { return }
 
 		scanLock.lock()
+		guard generation == scanGeneration else {
+			scanLock.unlock()
+			return
+		}
 		completedChecks += 1
 		if case .failure(let error) = result, error as? LatestError != .notManagedByHomebrew {
 			failedChecks += 1
@@ -94,9 +120,16 @@ class UpdateCheckCoordinator {
 		scanLock.unlock()
 	}
 
-	private func currentScanOutcome() -> UpdateCheckOutcome {
+	/// The outcome of the running scan. Operations that did not finish count as failed.
+	private func currentScanOutcome(unfinishedChecks: Int = 0) -> UpdateCheckOutcome {
 		scanLock.lock()
 		defer { scanLock.unlock() }
+		
+		if unfinishedChecks > 0 {
+			// Ending the scan makes late results irrelevant.
+			scanGeneration += 1
+			return UpdateCheckOutcome.make(completedChecks: completedChecks + unfinishedChecks, failedApps: failedChecks + unfinishedChecks)
+		}
 		return UpdateCheckOutcome.make(completedChecks: completedChecks, failedApps: failedChecks)
 	}
 
@@ -150,15 +183,15 @@ class UpdateCheckCoordinator {
 	/// The data store updated apps should be passed to
 	private let dataStore = AppDataStore()
 	
-	/// The queue to run update checks on.
-	private let updateOperationQueue: OperationQueue = {
+	/// Creates the queue for the checks of one scan. Every scan has its own, so operations that hang in an ended scan never block the next one.
+	private func makeScanQueue() -> OperationQueue {
 		let operationQueue = OperationQueue()
 		
 		// Allow 10 simultaneous updates
 		operationQueue.maxConcurrentOperationCount = 10
 		
 		return operationQueue
-	}()
+	}
 	
 	/// Initiate the update check, if not already running.
 	///
@@ -198,9 +231,10 @@ class UpdateCheckCoordinator {
 
 	private func runUpdateCheck(on bundles: [App.Bundle], isFullCheck: Bool) {
 		let repository = UpdateRepository.newRepository()
+		let generation = self.currentScanGeneration
 		let operations = bundles.compactMap { bundle in
 			return Self.operation(forChecking: bundle, repository: repository) { result in
-				self.didCheck(bundle, result)
+				self.didCheck(bundle, result, generation: generation)
 			}
 		}
 		
@@ -210,9 +244,9 @@ class UpdateCheckCoordinator {
 	}
 	
 	/// Performs update checks for the given check operations.
-	private func performUpdateCheck(with operations: [UpdateCheckerOperation], isFullCheck: Bool) {
-		assert(!Thread.current.isMainThread, "Must not be called on main thread.")
-		
+	///
+	/// Returns immediately. The scan ends when all operations finished or when the scan timeout elapsed, whichever comes first.
+	func performUpdateCheck(with operations: [StatefulOperation], isFullCheck: Bool) {
 		// Inform delegate of update check
 		if isFullCheck {
 			DispatchQueue.main.async {
@@ -220,30 +254,52 @@ class UpdateCheckCoordinator {
 			}
 		}
 		
-		// Start update check
-		self.updateOperationQueue.addOperations(operations, waitUntilFinished: true)
-			
-		DispatchQueue.main.async {
-			// Update Checks finished
-			self.isChecking = false
-			if isFullCheck {
-				let outcome = self.currentScanOutcome()
-				self.lastOutcome = outcome
-				if !outcome.isFailed {
-					AutomationSettings.lastCheckDate = Date()
-				}
-				self.progressDelegate?.updateCheckerDidFinishCheckingForUpdates(self)
-				NotificationCenter.default.post(name: .updateCheckDidFinish, object: self)
+		let queue = self.makeScanQueue()
+		let unfinished = { operations.filter { !$0.isFinished }.count }
+		
+		// Normal completion and the watchdog race for this; only the first one ends the scan.
+		let end = OnceAction {
+			let unfinishedChecks = unfinished()
+			DispatchQueue.main.async {
+				self.finishScan(isFullCheck: isFullCheck, unfinishedChecks: unfinishedChecks)
 			}
-			let pending = self.pendingLibraryBundles
-			self.pendingLibraryBundles.removeAll()
-			self.enqueueLibraryCheck(pending)
 		}
+		
+		queue.addOperations(operations, waitUntilFinished: false)
+		
+		DispatchQueue.global().async {
+			queue.waitUntilAllOperationsAreFinished()
+			end.perform()
+		}
+		DispatchQueue.global().asyncAfter(deadline: .now() + self.scanTimeout) {
+			guard !operations.allSatisfy({ $0.isFinished }) else { return }
+			Logger.update.error("Update check did not finish in time, ending it")
+			end.perform()
+			queue.cancelAllOperations()
+		}
+	}
+	
+	/// Ends the running scan on the main thread.
+	private func finishScan(isFullCheck: Bool, unfinishedChecks: Int) {
+		// Update Checks finished
+		self.isChecking = false
+		if isFullCheck {
+			let outcome = self.currentScanOutcome(unfinishedChecks: unfinishedChecks)
+			self.lastOutcome = outcome
+			if !outcome.isFailed {
+				AutomationSettings.lastCheckDate = Date()
+			}
+			self.progressDelegate?.updateCheckerDidFinishCheckingForUpdates(self)
+			NotificationCenter.default.post(name: .updateCheckDidFinish, object: self)
+		}
+		let pending = self.pendingLibraryBundles
+		self.pendingLibraryBundles.removeAll()
+		self.enqueueLibraryCheck(pending)
 	}
     
 	/// Callback to notify that an app has been updated.
-	private func didCheck(_ bundle: App.Bundle, _ update: Result<App.Update, Error>?) {
-		self.recordScanResult(update)
+	private func didCheck(_ bundle: App.Bundle, _ update: Result<App.Update, Error>?, generation: Int) {
+		self.recordScanResult(update, generation: generation)
 		guard let update else { return }
 		guard let app = self.dataStore.set(update, for: bundle) else {
 			Logger.update.notice("Ignoring late update result for \(bundle.name, privacy: .public): app is gone or its installed version changed")

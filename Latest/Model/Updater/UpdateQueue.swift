@@ -12,11 +12,15 @@ import Foundation
 class UpdateQueue: OperationQueue, @unchecked Sendable {
 	
 	// MARK: - Initialization
-	private override init() {
+	override init() {
 		super.init()
 		
 		self.maxConcurrentOperationCount = 3
 	}
+	
+	/// The latest operation added for each serial group. Operations of one group run one after another.
+	private var lastOperationInGroup = [String: Operation]()
+	private let groupLock = NSLock()
 	
 	/// The shared instance of the queue.
 	static let shared = UpdateQueue()
@@ -52,6 +56,16 @@ class UpdateQueue: OperationQueue, @unchecked Sendable {
 		
 		// Abort if the app is already in the queue
 		if !self.contains(operation.appIdentifier) {
+			// Concurrent Homebrew upgrades fight over Homebrew's lock, so they are chained.
+			if let group = operation.serialGroup {
+				self.groupLock.lock()
+				if let previous = self.lastOperationInGroup[group], !previous.isFinished {
+					operation.addDependency(previous)
+				}
+				self.lastOperationInGroup[group] = operation
+				self.groupLock.unlock()
+			}
+			
 			super.addOperation(op)
 			
 			operation.progressHandler = { identifier in

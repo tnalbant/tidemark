@@ -197,6 +197,7 @@
 "HomebrewBuiltInUpdateHint" = "Latest installs this update directly through Homebrew.";
 "HomebrewNotInstalledError" = "Homebrew cask package is not installed";
 "HomebrewUpdateFailedError" = "Homebrew could not update this app";
+"HomebrewUpdateTimedOutError" = "Homebrew took too long and was stopped.";
 "LastCheckedFormat" = "Last check: %@";
 "Later" = "Later";
 "LessThanAMinute" = "less than a minute";

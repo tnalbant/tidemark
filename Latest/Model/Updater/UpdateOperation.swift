@@ -69,6 +69,9 @@ class UpdateOperation: StatefulOperation, @unchecked Sendable {
 	}
 
 	
+	/// Operations sharing a serial group never run at the same time. `nil` means the operation may run alongside any other.
+	var serialGroup: String? { nil }
+	
 	/// Initializes the operation with the given app and progress handler.
 	init(bundleIdentifier: String, appIdentifier: App.Bundle.Identifier) {
 		self.bundleIdentifier = bundleIdentifier

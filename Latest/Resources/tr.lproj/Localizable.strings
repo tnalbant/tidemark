@@ -205,6 +205,7 @@
 "AndMoreUpdates" = "ve %d tane daha";
 "HomebrewNotInstalledError" = "Homebrew cask paketi yüklü değil";
 "HomebrewUpdateFailedError" = "Homebrew bu uygulamayı güncelleyemedi";
+"HomebrewUpdateTimedOutError" = "Homebrew çok uzun sürdü ve durduruldu.";
 
 /* Tooltips and install helper */
 "CheckForUpdatesToolbarItemToolTip" = "Güncellemeleri Denetle";
