@@ -246,7 +246,7 @@ class UpdateCheckCoordinator {
 		self.recordScanResult(update)
 		guard let update else { return }
 		guard let app = self.dataStore.set(update, for: bundle) else {
-			Logger.update.notice("Ignoring late update result for \(bundle.name, privacy: .public): app is no longer in the library")
+			Logger.update.notice("Ignoring late update result for \(bundle.name, privacy: .public): app is gone or its installed version changed")
 			return
 		}
 		UpdateHistory.record(app.remoteVersion, for: bundle.bundleIdentifier)

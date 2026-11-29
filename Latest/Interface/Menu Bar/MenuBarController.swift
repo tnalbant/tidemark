@@ -89,18 +89,17 @@ final class MenuBarController: NSObject, NSMenuDelegate {
 	private func updateBadge() {
 		guard let button = statusItem?.button else { return }
 
-		let count = UpdateCheckCoordinator.shared.appProvider.visibleAppsWithUpdates.count
-		let outcome = UpdateCheckCoordinator.shared.lastOutcome
-		button.title = count > 0 ? " \(count)" : ""
-		if outcome?.isFailed == true {
-			button.toolTip = NSLocalizedString("ScanFailedStatus", value: "Update check failed", comment: "Menu bar tooltip when no app could be checked successfully.")
-		} else if let outcome, outcome.isPartial {
-			let format = NSLocalizedString("ScanPartialStatus", value: "%d apps could not be checked", comment: "Menu bar tooltip for a partial update check. The placeholder is the number of failed apps.")
-			button.toolTip = String.localizedStringWithFormat(format, outcome.failedAppCount)
+		let coordinator = UpdateCheckCoordinator.shared
+		let state = coordinator.summaryState
+		let outcome = coordinator.lastOutcome
+		if case .updatesAvailable(let count) = state {
+			button.title = " \(count)"
+			button.toolTip = String(format: NSLocalizedString("MenuBarUpdatesAvailable", value: "Latest — %d updates available", comment: "Menu bar tooltip. The placeholder is the number of available updates."), count)
 		} else {
-			button.toolTip = count == 0
+			button.title = ""
+			button.toolTip = state.isUpToDate
 				? NSLocalizedString("MenuBarUpToDate", value: "Latest — Up to date", comment: "Menu bar tooltip when no updates are available.")
-				: String(format: NSLocalizedString("MenuBarUpdatesAvailable", value: "Latest — %d updates available", comment: "Menu bar tooltip. The placeholder is the number of available updates."), count)
+				: state.text
 		}
 		if let lastCheck = AutomationSettings.lastCheckDate, outcome?.isFailed != true {
 			button.toolTip = (button.toolTip ?? "") + "\n" + ScanStatusFormatter.lastCheckedText(for: lastCheck)
@@ -144,19 +143,22 @@ final class MenuBarController: NSObject, NSMenuDelegate {
 		let updatableCount = coordinator.appProvider.updatableApps.count
 		let isChecking = coordinator.isChecking
 
-		if isChecking {
+		switch coordinator.summaryState {
+		case .checking:
 			headerItem.title = NSLocalizedString("MenuBarChecking", value: "Latest — Checking…", comment: "Menu bar status while an update check is running.")
-		} else if let outcome = coordinator.lastOutcome, outcome.isFailed {
+		case .failed:
 			headerItem.title = NSLocalizedString("MenuBarScanFailed", value: "Latest — Update check failed", comment: "Menu bar status when no app could be checked successfully.")
-		} else if let outcome = coordinator.lastOutcome, outcome.isPartial {
+		case .partial(let failedApps):
 			let format = NSLocalizedString("MenuBarScanPartial", value: "Latest — %d apps could not be checked", comment: "Menu bar status for a partial update check. The placeholder is the number of failed apps.")
-			headerItem.title = String.localizedStringWithFormat(format, outcome.failedAppCount)
-		} else if count == 0 {
+			headerItem.title = String.localizedStringWithFormat(format, failedApps)
+		case .upToDate:
 			headerItem.title = NSLocalizedString("MenuBarUpToDate", value: "Latest — Up to date", comment: "Menu bar status when no updates are available.")
-		} else {
+		case .updatesAvailable:
 			headerItem.title = count == 1
 				? NSLocalizedString("MenuBarOneUpdate", value: "Latest — 1 update available", comment: "Menu bar status when one update is available.")
 				: String(format: NSLocalizedString("MenuBarUpdatesAvailable", value: "Latest — %d updates available", comment: "Menu bar status. The placeholder is the number of available updates."), count)
+		case .neverChecked, .hiddenUpdates, .nothingToCheck:
+			headerItem.title = "Latest — " + coordinator.summaryState.text
 		}
 
 		lastCheckItem.title = AutomationSettings.lastCheckDate.map { ScanStatusFormatter.lastCheckedText(for: $0) }

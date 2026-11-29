@@ -247,6 +247,7 @@
 "AppUpdatesEyebrow" = "UYGULAMA GÜNCELLEMELERİ";
 "AppsWaitingHeadline" = "%d uygulama seni bekliyor";
 "EverythingCurrentHeadline" = "Her şey güncel";
+"NothingToCheckHeadline" = "Denetlenecek uygulama yok";
 "ListFilterAll" = "Tümü";
 "ListFilterUpdates" = "Güncellemeler";
 "ListFilterInstalled" = "Yüklü";
@@ -255,3 +256,6 @@
 "GeneralChangelogBadge" = "Genel changelog";
 "NewVersionReady" = "Yeni sürüm hazır";
 "VersionCurrent" = "Güncel";
+
+/* Empty state description when the last update check had no apps to check. */
+"NothingToCheckDescription" = "Latest, izlenen klasörlerde denetleyebileceği bir uygulama bulamadı.";

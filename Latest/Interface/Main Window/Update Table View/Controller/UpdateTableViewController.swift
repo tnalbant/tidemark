@@ -391,7 +391,8 @@ class UpdateTableViewController: NSViewController, NSMenuItemValidation, NSTable
             return
         }
         
-		if self.selectedApp?.identifier == app.identifier && index == self.tableView.selectedRow {
+		// The app object is replaced when it changes (e.g. after an update), so only skip if nothing relevant changed.
+		if index == self.tableView.selectedRow && !App.needsDetailRefresh(from: self.selectedApp, to: app) {
 			return
 		}
 		
@@ -543,7 +544,7 @@ class UpdateTableViewController: NSViewController, NSMenuItemValidation, NSTable
 		guard showPlaceholder else { return }
 
 		let provider = UpdateCheckCoordinator.shared.appProvider
-		let hiddenUpdateCount = max(0, provider.appsWithUpdates.count - provider.visibleAppsWithUpdates.count)
+		let hiddenUpdateCount = provider.hiddenUpdateCount
 
 		if isSearching {
 			self.emptyStateView?.configure(with: .noSearchResults)
@@ -564,7 +565,15 @@ class UpdateTableViewController: NSViewController, NSMenuItemValidation, NSTable
 			self.emptyStateView?.configure(with: .scanPartial(failedApps: outcome.failedAppCount))
 			self.emptyStateView?.onAction = { [weak self] in self?.checkForUpdates() }
 		} else {
-			self.emptyStateView?.configure(with: .upToDate(lastCheck: AutomationSettings.lastCheckDate))
+			// Only claim "up to date" after a scan that actually succeeded.
+			switch UpdateCheckCoordinator.shared.lastOutcome {
+			case .none:
+				self.emptyStateView?.configure(with: .neverChecked)
+			case .nothingToCheck?:
+				self.emptyStateView?.configure(with: .nothingToCheck)
+			default:
+				self.emptyStateView?.configure(with: .upToDate(lastCheck: AutomationSettings.lastCheckDate))
+			}
 			self.emptyStateView?.onAction = { [weak self] in self?.checkForUpdates() }
 		}
     }
@@ -633,19 +642,21 @@ class UpdateTableViewController: NSViewController, NSMenuItemValidation, NSTable
 
 	/// Updates the large headline in the sidebar.
 	private func updateSidebarHeadline() {
-		let count = UpdateCheckCoordinator.shared.appProvider.visibleAppsWithUpdates.count
+		let state = UpdateCheckCoordinator.shared.summaryState
 		let headline: String
-		if count > 0 {
+		var highlightedCount: Int?
+		if case .updatesAvailable(let count) = state {
 			let format = NSLocalizedString("AppsWaitingHeadline", value: "%d apps waiting for you", comment: "Large sidebar headline. The placeholder is the number of apps with updates.")
 			headline = String.localizedStringWithFormat(format, count)
+			highlightedCount = count
 		} else {
-			headline = NSLocalizedString("EverythingCurrentHeadline", value: "Everything is up to date", comment: "Large sidebar headline when no updates are available.")
+			headline = state.text
 		}
 
 		let attributed = NSMutableAttributedString(string: headline)
 		attributed.addAttribute(.font, value: Theme.Font.headline(), range: NSRange(location: 0, length: attributed.length))
 		attributed.addAttribute(.foregroundColor, value: NSColor.labelColor, range: NSRange(location: 0, length: attributed.length))
-		if count > 0, let range = headline.range(of: String(count)) {
+		if let count = highlightedCount, let range = headline.range(of: String(count)) {
 			attributed.addAttribute(.foregroundColor, value: Theme.Color.accent, range: NSRange(range, in: headline))
 		}
 		self.headlineLabel.attributedStringValue = attributed
@@ -692,18 +703,7 @@ class UpdateTableViewController: NSViewController, NSMenuItemValidation, NSTable
 		// Update dock badge
 		NSApplication.shared.dockTile.badgeLabel = count == 0 ? nil : NumberFormatter().string(from: count as NSNumber)
 		
-		var statusText: String
-		if UpdateCheckCoordinator.shared.isChecking {
-			statusText = NSLocalizedString("CheckingForUpdatesStatus", value: "Checking for updates…", comment: "Status shown while installed apps are checked for updates.")
-		} else if let outcome = UpdateCheckCoordinator.shared.lastOutcome, outcome.isFailed {
-			statusText = NSLocalizedString("ScanFailedStatus", value: "Update check failed", comment: "Window subtitle when no app could be checked successfully.")
-		} else if let outcome = UpdateCheckCoordinator.shared.lastOutcome, outcome.isPartial {
-			let format = NSLocalizedString("ScanPartialStatus", value: "%d apps could not be checked", comment: "Window subtitle for a partial update check. The placeholder is the number of failed apps.")
-			statusText = String.localizedStringWithFormat(format, outcome.failedAppCount)
-		} else {
-			let format = NSLocalizedString("NumberOfUpdatesAvailable", comment: "number of updates available")
-			statusText = String.localizedStringWithFormat(format, count)
-		}
+		var statusText = UpdateCheckCoordinator.shared.summaryState.text
 		if let lastCheck = AutomationSettings.lastCheckDate, UpdateCheckCoordinator.shared.lastOutcome?.isFailed != true {
 			statusText += " · " + ScanStatusFormatter.lastCheckedText(for: lastCheck)
 		}

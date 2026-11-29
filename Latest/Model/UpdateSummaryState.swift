@@ -1,0 +1,108 @@
+//
+//  UpdateSummaryState.swift
+//  Latest
+//
+
+import Foundation
+
+/// The single description of "how are the updates doing", shared by every place that summarizes it
+/// (sidebar headline, window subtitle, menu bar), so they can never disagree.
+enum UpdateSummaryState: Equatable {
+
+	/// A scan is running.
+	case checking
+
+	/// No full scan has completed yet.
+	case neverChecked
+
+	/// Updates are available and visible in the list.
+	case updatesAvailable(count: Int)
+
+	/// The last scan succeeded and no update exists, visible or hidden.
+	case upToDate
+
+	/// Nothing is visible, but updates exist that the current list settings hide.
+	case hiddenUpdates(count: Int)
+
+	/// The last scan could not check some apps.
+	case partial(failedApps: Int)
+
+	/// The last scan could not check any app.
+	case failed(failedApps: Int)
+
+	/// The last scan had no apps to check.
+	case nothingToCheck
+
+	/// Derives the state.
+	///
+	/// "Up to date" is only reported after a successful scan, with no scan running and no update
+	/// found, visible or hidden.
+	static func make(isChecking: Bool, lastOutcome: UpdateCheckOutcome?, visibleUpdateCount: Int, hiddenUpdateCount: Int) -> UpdateSummaryState {
+		if isChecking { return .checking }
+		if visibleUpdateCount > 0 { return .updatesAvailable(count: visibleUpdateCount) }
+		guard let lastOutcome else { return .neverChecked }
+		if hiddenUpdateCount > 0 { return .hiddenUpdates(count: hiddenUpdateCount) }
+
+		switch lastOutcome {
+		case .success:
+			return .upToDate
+		case .partial(let count):
+			return .partial(failedApps: count)
+		case .failed(let count):
+			return .failed(failedApps: count)
+		case .nothingToCheck:
+			return .nothingToCheck
+		}
+	}
+
+	/// Whether the state may be presented as "everything is up to date".
+	var isUpToDate: Bool {
+		self == .upToDate
+	}
+
+}
+
+extension UpdateSummaryState {
+
+	/// A short localized description, used for the window subtitle and as the base of other summaries.
+	var text: String {
+		switch self {
+		case .checking:
+			return NSLocalizedString("CheckingForUpdatesStatus", value: "Checking for updates…", comment: "Status shown while installed apps are checked for updates.")
+		case .neverChecked:
+			return NSLocalizedString("NoUpdateChecksYet", value: "No update check has run yet", comment: "Status before the first update check.")
+		case .updatesAvailable(let count):
+			let format = NSLocalizedString("NumberOfUpdatesAvailable", comment: "number of updates available")
+			return String.localizedStringWithFormat(format, count)
+		case .upToDate:
+			return NSLocalizedString("EverythingCurrentHeadline", value: "Everything is up to date", comment: "Large sidebar headline when no updates are available.")
+		case .hiddenUpdates(let count):
+			let format = NSLocalizedString("HiddenUpdatesHeadline", comment: "Summary when updates exist that the current list settings hide. The placeholder is the number of updates.")
+			return String.localizedStringWithFormat(format, count)
+		case .partial(let failedApps):
+			let format = NSLocalizedString("ScanPartialStatus", value: "%d apps could not be checked", comment: "Status for a partial update check. The placeholder is the number of failed apps.")
+			return String.localizedStringWithFormat(format, failedApps)
+		case .failed:
+			return NSLocalizedString("ScanFailedStatus", value: "Update check failed", comment: "Status when no app could be checked successfully.")
+		case .nothingToCheck:
+			return NSLocalizedString("NothingToCheckHeadline", value: "No apps to check", comment: "Summary when the last update check had no apps to check.")
+		}
+	}
+
+}
+
+extension UpdateCheckCoordinator {
+
+	/// The current summary state, derived from the live scan state and the data store.
+	var summaryState: UpdateSummaryState {
+		let provider = self.appProvider
+		let visible = provider.visibleAppsWithUpdates.count
+		return UpdateSummaryState.make(
+			isChecking: self.isChecking,
+			lastOutcome: self.lastOutcome,
+			visibleUpdateCount: visible,
+			hiddenUpdateCount: provider.hiddenUpdateCount
+		)
+	}
+
+}

@@ -395,7 +395,7 @@ class ReleaseNotesViewController: NSViewController {
         
 		// Version Information
 		if let versionInformation = app.localizedVersionInformation {
-			self.appVersionTextField.stringValue = versionInformation.compact
+			self.appVersionTextField.stringValue = versionInformation.compact(updateAvailable: app.updateAvailable)
 		}
 		self.versionNoteLabel.stringValue = app.updateAvailable
 			? NSLocalizedString("NewVersionReady", value: "New version ready", comment: "Note in the version card when an update is available.")

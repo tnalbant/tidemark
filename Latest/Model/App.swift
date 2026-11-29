@@ -268,8 +268,10 @@ extension App {
 		/// The versions in a compact form, e.g. "1.2.2 → 1.2.3".
 		///
 		/// Used where the labels of the individual versions would take too much space.
-		var compact: String {
-			guard let rawNew, rawCurrent != rawNew else { return rawCurrent }
+		/// - parameter updateAvailable: Whether the remote version is an actual update. If not, the remote
+		/// version is not shown, as it may be older than or identical to the installed one.
+		func compact(updateAvailable: Bool) -> String {
+			guard updateAvailable, let rawNew, rawCurrent != rawNew else { return rawCurrent }
 			return String(format: NSLocalizedString("CompactVersionFormat", comment: "Text for the current and the new version number, e.g. '1.2.2 → 1.2.3'. Has two parameters, the first being the current version, the second being the next version."), rawCurrent, rawNew)
 		}
 
@@ -282,8 +284,8 @@ extension App {
 			}
 		}
 		
-		fileprivate var rawCurrent: String
-		fileprivate var rawNew: String?
+		var rawCurrent: String
+		var rawNew: String?
 		
 	}
 	
@@ -311,6 +313,24 @@ extension App {
 		return versionInformation
 	}
 	
+}
+
+extension App {
+
+	/// Whether the detail pane has to be shown again when the shown app is replaced by `new`.
+	///
+	/// Apps are value-like snapshots: an update replaces the object for the same identifier, so
+	/// the identifier alone is not enough to decide that what is displayed is still correct.
+	static func needsDetailRefresh(from old: App?, to new: App) -> Bool {
+		guard let old else { return true }
+		return old.identifier != new.identifier
+			|| old.version != new.version
+			|| old.remoteVersion != new.remoteVersion
+			|| old.updateAvailable != new.updateAvailable
+			|| old.isIgnored != new.isIgnored
+			|| old.source != new.source
+	}
+
 }
 
 extension App: Hashable {

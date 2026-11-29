@@ -141,7 +141,7 @@ class UpdateCell: NSTableCellView {
 		self.nameTextField.setAccessibilityHelp(app.error?.localizedDescription)
 		
 		// Update the contents of the cell
-		self.currentVersionTextField.stringValue = versionInformation.compact
+		self.currentVersionTextField.stringValue = versionInformation.compact(updateAvailable: app.updateAvailable)
 		self.newVersionTextField.stringValue = ""
 		self.newVersionTextField.isHidden = true
 		self.currentVersionTextField.toolTip = app.source == .homebrew && app.usesBuiltInUpdater

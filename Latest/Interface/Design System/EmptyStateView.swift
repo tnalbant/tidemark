@@ -25,6 +25,12 @@ enum EmptyState {
 
 	/// No app could be checked successfully.
 	case scanFailed(failedApps: Int)
+
+	/// No scan has completed yet. This is not evidence that apps are current.
+	case neverChecked
+
+	/// The last scan found no apps it could check.
+	case nothingToCheck
 }
 
 /// The screen shown when a list has no content.
@@ -136,6 +142,22 @@ final class EmptyStateView: NSView {
 
 		case .scanFailed(let count):
 			self.configureScanIncomplete(failedApps: count, titleKey: "ScanFailedTitle", title: "Update check failed", descriptionKey: "ScanFailedDescription", description: "%d apps could not be checked. Latest cannot confirm that everything is up to date.")
+
+		case .neverChecked:
+			self.imageView.image = NSImage(systemSymbolName: "clock", accessibilityDescription: nil)
+			self.imageView.contentTintColor = .secondaryLabelColor
+			self.titleLabel.stringValue = NSLocalizedString("NoUpdateChecksYet", value: "No update check has run yet", comment: "Status before the first update check.")
+			self.subtitleLabel.stringValue = NSLocalizedString("NoUpdatesDescription", value: "Check your installed apps for available updates.", comment: "Description on the empty updates screen before the first check.")
+			self.actionButton.title = NSLocalizedString("CheckAgainAction", value: "Check Again", comment: "Button on the empty updates screen that checks for updates again.")
+			self.actionButton.isHidden = false
+
+		case .nothingToCheck:
+			self.imageView.image = NSImage(systemSymbolName: "questionmark.folder", accessibilityDescription: nil)
+			self.imageView.contentTintColor = .secondaryLabelColor
+			self.titleLabel.stringValue = NSLocalizedString("NothingToCheckHeadline", value: "No apps to check", comment: "Summary when the last update check had no apps to check.")
+			self.subtitleLabel.stringValue = NSLocalizedString("NothingToCheckDescription", value: "Latest found no apps it can check in the watched folders.", comment: "Empty state description when the last update check had no apps to check.")
+			self.actionButton.title = NSLocalizedString("CheckAgainAction", value: "Check Again", comment: "Button on the empty updates screen that checks for updates again.")
+			self.actionButton.isHidden = false
 		}
 	}
 

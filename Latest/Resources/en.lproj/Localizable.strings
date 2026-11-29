@@ -274,6 +274,7 @@
 "AppUpdatesEyebrow" = "APP UPDATES";
 "AppsWaitingHeadline" = "%d apps waiting for you";
 "EverythingCurrentHeadline" = "Everything is up to date";
+"NothingToCheckHeadline" = "No apps to check";
 "ListFilterAll" = "All";
 "ListFilterUpdates" = "Updates";
 "ListFilterInstalled" = "Installed";
@@ -282,3 +283,6 @@
 "GeneralChangelogBadge" = "General changelog";
 "NewVersionReady" = "New version ready";
 "VersionCurrent" = "Up to date";
+
+/* Empty state description when the last update check had no apps to check. */
+"NothingToCheckDescription" = "Latest found no apps it can check in the watched folders.";

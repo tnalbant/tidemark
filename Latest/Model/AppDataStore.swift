@@ -20,6 +20,9 @@ protocol AppProviding {
 	/// Returns the apps with updates that are visible in the list with the current settings.
 	var visibleAppsWithUpdates: [App] { get }
 
+	/// Returns the number of apps with an available update that the current list settings hide.
+	var hiddenUpdateCount: Int { get }
+
 	/// Returns the number of apps with updates available.
 	func countOfAvailableUpdates(where condition: (App) -> Bool) -> Int
 	
@@ -110,6 +113,13 @@ class AppDataStore: AppProviding {
 		}
 	}
 		
+	/// The number of apps with an available update that are filtered out of the app list by the current settings.
+	var hiddenUpdateCount: Int {
+		updateQueue.sync {
+			return self.apps.filter({ $0.updateAvailable && !$0.isIgnored && !$0.isVersionSkipped && !$0.isVisible() }).count
+		}
+	}
+		
 	/// The cached count of apps with updates available
 	func countOfAvailableUpdates(where condition: (App) -> Bool) -> Int {
 		updateQueue.sync {
@@ -136,10 +146,17 @@ class AppDataStore: AppProviding {
 	}
 	
 	/// Sets the given update for the given bundle and returns the combined object.
-	/// Returns `nil` when the app disappeared from the library while the check was running.
+	/// Returns `nil` when the app disappeared from the library while the check was running, or when the
+	/// result is stale: the bundle on disk changed (e.g. the app was updated) after the check started.
 	func set(_ update: Result<App.Update, Error>?, for bundle: App.Bundle) -> App? {
 		self.updateQueue.sync {
 			guard let oldApp = self.apps.first(where: { $0.identifier == bundle.identifier }) else {
+				return nil
+			}
+			
+			// The stored bundle comes from the latest library refresh. If its version differs from the bundle the
+			// check started with, the result describes an outdated installation and must not overwrite it.
+			guard oldApp.version == bundle.version else {
 				return nil
 			}
 			
