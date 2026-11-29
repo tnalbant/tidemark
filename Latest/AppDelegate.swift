@@ -12,7 +12,11 @@ import Cocoa
 class AppDelegate: NSObject, NSApplicationDelegate {
 
     func applicationDidFinishLaunching(_ aNotification: Notification) {
-        // Insert code here to initialize your application
+		let mainWindowController = NSApp.windows
+			.first(where: { $0.identifier?.rawValue == "MainWindow" })?
+			.windowController as? MainWindowController
+
+		AutomationController.shared.start(with: mainWindowController)
     }
 
     func applicationWillTerminate(_ aNotification: Notification) {
@@ -20,9 +24,19 @@ class AppDelegate: NSObject, NSApplicationDelegate {
     }
 	
 	func applicationShouldTerminateAfterLastWindowClosed(_ sender: NSApplication) -> Bool {
-		// Always terminate the app if the main window is closed
+		// Keep running in the menu bar when the user enabled it.
+		return !AutomationSettings.showInMenuBar
+	}
+
+	func applicationShouldHandleReopen(_ sender: NSApplication, hasVisibleWindows flag: Bool) -> Bool {
+		if !flag {
+			AutomationController.shared.showMainWindow()
+		}
 		return true
 	}
     
-}
+	@IBAction func showSettings(_ sender: Any?) {
+		SettingsWindowManager.shared.show()
+	}
 
+}

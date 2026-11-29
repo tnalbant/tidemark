@@ -19,6 +19,7 @@ extension UpdateRepository {
 		enum CodingKeys: String, CodingKey {
 			case artifacts
 			case token
+			case displayNames = "name"
 			case rawVersion = "version"
 			case minimumOSVersion = "depends_on"
 			case homepage
@@ -50,6 +51,9 @@ extension UpdateRepository {
 		/// Used for matching app bundles with repository entries.
 		let bundleIdentifiers: Set<String>
 		
+		/// Human readable names of the cask (e.g. "Microsoft Word"). Used as a matching hint.
+		let displayNames: [String]
+
 		/// The raw version string of the app.
 		private let rawVersion: String
 		
@@ -71,6 +75,7 @@ extension UpdateRepository {
 			// Trivial keys
 			rawVersion = try container.decode(String.self, forKey: .rawVersion)
 			token = try container.decode(String.self, forKey: .token)
+			displayNames = (try? container.decode([String].self, forKey: .displayNames)) ?? []
 			homepage = (try? container.decodeIfPresent(String.self, forKey: .homepage)).flatMap { URL(string: $0) }
 			downloadURL = (try? container.decodeIfPresent(String.self, forKey: .downloadURL)).flatMap { URL(string: $0) }
 			
@@ -249,4 +254,3 @@ fileprivate extension KeyedDecodingContainer {
 	}
 	
 }
-

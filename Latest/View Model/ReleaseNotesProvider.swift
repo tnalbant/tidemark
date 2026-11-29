@@ -62,7 +62,8 @@ class ReleaseNotesProvider {
 				case .html(let html):
 					completion(self.releaseNotes(from: html, baseURL: nil))
 				case .url(let url):
-					self.releaseNotes(from: url, matching: app.remoteVersion?.versionNumber, with: completion)
+					let genericAppName = Self.isGenericChangelogURL(url) ? app.name : nil
+					self.releaseNotes(from: url, matching: app.remoteVersion?.versionNumber, genericAppName: genericAppName, with: completion)
 				case .encoded(let data):
 					completion(self.releaseNotes(from: data))
 			}
@@ -75,7 +76,7 @@ class ReleaseNotesProvider {
 	
 	
 	/// Fetches release notes from the given URL.
-	private func releaseNotes(from url: URL, matching version: String?, with completion: @escaping (ReleaseNotes) -> Void) {
+	private func releaseNotes(from url: URL, matching version: String?, genericAppName: String? = nil, with completion: @escaping (ReleaseNotes) -> Void) {
 		webContentLoader.load(from: url) { result in
 			switch result {
 			case .success(let content):
@@ -84,12 +85,43 @@ class ReleaseNotesProvider {
 				if let feed = AtomFeed.html(from: content, matching: version) {
 					completion(self.releaseNotes(from: feed, baseURL: url))
 				} else {
-					completion(self.releaseNotes(from: content, baseURL: url))
+					let rendered = genericAppName.map { Self.genericChangelogHeader(appName: $0, version: version) + content } ?? content
+					completion(self.releaseNotes(from: rendered, baseURL: url))
 				}
 			case .failure(let error):
 				completion(.failure(error))
 			}
 		}
+	}
+
+	/// Rolling changelog URLs are useful content, but they are not necessarily tied to the
+	/// selected version. Label that distinction instead of presenting the page as version notes.
+	static func isGenericChangelogURL(_ url: URL) -> Bool {
+		let name = url.lastPathComponent.lowercased()
+		return ["changelog", "updates", "releases", "release-notes", "releasenotes"].contains(name)
+	}
+
+	private static func genericChangelogHeader(appName: String, version: String?) -> String {
+		let titleFormat = NSLocalizedString("GenericChangelogTitle", value: "%@ changelog", comment: "Heading shown above a vendor's general changelog. The placeholder is the app name.")
+		let detail: String
+		if let version {
+			let format = NSLocalizedString("GenericChangelogSelectedVersion", value: "This is a general changelog and may not be specific to the selected version (%@).", comment: "Notice shown when release notes come from a rolling changelog. The placeholder is the selected version.")
+			detail = String.localizedStringWithFormat(format, version)
+		} else {
+			detail = NSLocalizedString("GenericChangelogVersionNotice", value: "This is a general changelog and may not be specific to the selected version.", comment: "Notice shown when release notes come from a rolling changelog rather than a version-specific page.")
+		}
+		let escapedTitle = Self.escapeHTML(String.localizedStringWithFormat(titleFormat, appName))
+		let escapedDetail = Self.escapeHTML(detail)
+		return "<h2>\(escapedTitle)</h2><p><i>\(escapedDetail)</i></p><hr>"
+	}
+
+	private static func escapeHTML(_ string: String) -> String {
+		string
+			.replacingOccurrences(of: "&", with: "&amp;")
+			.replacingOccurrences(of: "<", with: "&lt;")
+			.replacingOccurrences(of: ">", with: "&gt;")
+			.replacingOccurrences(of: "\"", with: "&quot;")
+			.replacingOccurrences(of: "'", with: "&#39;")
 	}
 	
 	

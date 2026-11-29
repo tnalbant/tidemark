@@ -14,10 +14,35 @@ fileprivate let ReleaseNotesTextParagraphCellIdentifier = NSUserInterfaceItemIde
 class ReleaseNotesTextViewController: NSViewController {
 
 	/// The inset of the text
-	let contentInset: CGFloat = 14
-	
+	let contentInset: CGFloat = 24
+	private let verticalContentInset: CGFloat = 20
+	private var appearanceObservation: NSKeyValueObservation?
+
     /// The view displaying the release notes
     @IBOutlet var textView: NSTextView!
+
+	override func viewDidLoad() {
+		super.viewDidLoad()
+
+		self.view.wantsLayer = true
+		self.view.layer?.cornerRadius = Theme.Radius.card
+		self.view.layer?.masksToBounds = true
+		self.view.layer?.borderWidth = 0.5
+		self.textView.drawsBackground = false
+		self.textView.enclosingScrollView?.drawsBackground = false
+		(self.textView.enclosingScrollView?.contentView as? NSClipView)?.drawsBackground = false
+		self.updateCardAppearance()
+		self.appearanceObservation = self.view.observe(\.effectiveAppearance, options: [.new]) { [weak self] _, _ in
+			self?.updateCardAppearance()
+		}
+	}
+
+	private func updateCardAppearance() {
+		self.view.effectiveAppearance.performAsCurrentDrawingAppearance {
+			self.view.layer?.backgroundColor = Theme.Color.surface.cgColor
+			self.view.layer?.borderColor = Theme.Color.border.cgColor
+		}
+	}
     
     /// Updates the view with the given release notes
     func set(_ string: NSAttributedString) {
@@ -32,7 +57,7 @@ class ReleaseNotesTextViewController: NSViewController {
         let scrollView = self.textView.enclosingScrollView
         
         scrollView?.automaticallyAdjustsContentInsets = false
-        scrollView?.contentInsets = NSEdgeInsetsMake(inset + contentInset, contentInset, contentInset, contentInset)
+        scrollView?.contentInsets = NSEdgeInsetsMake(inset + verticalContentInset, contentInset, contentInset, contentInset)
 		scrollView?.scrollerInsets = NSEdgeInsetsMake(-contentInset, -contentInset, -contentInset, -contentInset)
         
         self.view.layout()
@@ -50,7 +75,7 @@ class ReleaseNotesTextViewController: NSViewController {
     private func format(_ attributedString: NSAttributedString) -> NSAttributedString {
         let string = NSMutableAttributedString(attributedString: attributedString)
         let textRange = NSMakeRange(0, attributedString.length)
-        let defaultFont = NSFont.systemFont(ofSize: NSFont.systemFontSize)
+        let defaultFont = Theme.Font.noteBody()
         
         // Fix foreground color
         string.removeAttribute(.foregroundColor, range: textRange)
@@ -66,16 +91,24 @@ class ReleaseNotesTextViewController: NSViewController {
         string.removeAttribute(.font, range: textRange)
         string.addAttribute(.font, value: defaultFont, range: textRange)
         
-        // Copy traits like italic and bold
+        // Copy traits like italic and bold, and restore a clear heading/body hierarchy.
         attributedString.enumerateAttribute(NSAttributedString.Key.font, in: textRange, options: .reverse) { (fontObject, range, stopPointer) in
             guard let font = fontObject as? NSFont else { return }
-            
+
             let traits = font.fontDescriptor.symbolicTraits
-            let fontDescriptor = defaultFont.fontDescriptor.withSymbolicTraits(traits)
-			if let font = NSFont(descriptor: fontDescriptor, size: defaultFont.pointSize) {
+            let isHeading = traits.contains(.bold) || font.pointSize >= defaultFont.pointSize * 1.25
+            let baseFont = isHeading ? Theme.Font.noteTitle() : defaultFont
+            let fontDescriptor = baseFont.fontDescriptor.withSymbolicTraits(traits.intersection([.bold, .italic]))
+			if let font = NSFont(descriptor: fontDescriptor, size: baseFont.pointSize) {
 				string.addAttribute(.font, value: font, range: range)
 			}
         }
+
+		attributedString.enumerateAttribute(.link, in: textRange) { value, range, _ in
+			if value != nil {
+				string.addAttribute(.foregroundColor, value: Theme.Color.accent, range: range)
+			}
+		}
         
         return string
     }

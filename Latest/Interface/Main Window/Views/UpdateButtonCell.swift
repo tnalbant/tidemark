@@ -49,7 +49,7 @@ class UpdateButtonCell: NSButtonCell {
 	}
 	
 	/// Convenience for accessing the tint of the button.
-	private static let tintColor: NSColor = .controlAccentColor
+	private var tintColor: NSColor { Theme.Color.accent }
 	
 	/// The progress to be rendered when `.progress` is set as the content type. Animates the transition.
 	private var _oldUpdateProgress: Double = 0.0
@@ -77,8 +77,10 @@ class UpdateButtonCell: NSButtonCell {
 	override func highlight(_ flag: Bool, withFrame cellFrame: NSRect, in controlView: NSView) {
 		super.highlight(flag, withFrame: cellFrame, in: controlView)
 		
-		// On mouseDown, make the background slightly darker
-		self.view.animator().backgroundColor = (flag ? #colorLiteral(red: 0.7995074391, green: 0.8113409281, blue: 0.8403512836, alpha: 1) : #colorLiteral(red: 0.9488552213, green: 0.9487094283, blue: 0.9693081975, alpha: 1))
+		// On mouseDown, make the background slightly more prominent
+		let restingColor = NSColor.controlAccentColor.withAlphaComponent(0.12)
+		let pressedColor = NSColor.controlAccentColor.withAlphaComponent(0.22)
+		self.view.animator().backgroundColor = (flag ? pressedColor : restingColor)
 	}
 	
 	
@@ -103,9 +105,12 @@ class UpdateButtonCell: NSButtonCell {
 		let string = NSMutableAttributedString(attributedString: title)
 		let range = NSMakeRange(0, string.length)
 		
-		// Adjust the styling of the button
-		string.addAttribute(.foregroundColor, value: Self.tintColor, range: range)
-		string.addAttribute(.font, value: NSFont.systemFont(ofSize: self.font!.pointSize - 1, weight: .medium), range: range)
+		// Adjust the styling of the button.
+		let isUpdate = self.view.app?.updateAvailable == true
+		let titleColor: NSColor = isUpdate ? .white : Theme.Color.accent
+		string.addAttribute(.foregroundColor, value: titleColor, range: range)
+		let pointSize = self.view.isProminent ? self.font!.pointSize : self.font!.pointSize - 1
+		string.addAttribute(.font, value: NSFont.systemFont(ofSize: pointSize, weight: .semibold), range: range)
 		
 		// Slightly shift frame to account for adjusted font size
 		var adjustedFrame = frame
@@ -125,9 +130,13 @@ class UpdateButtonCell: NSButtonCell {
 	private func drawButtonBackground(withFrame frame: NSRect) {
 		let radius = frame.height / 2.0
 		let path = NSBezierPath(roundedRect: frame, xRadius: radius, yRadius: radius)
-		
-		self.view.backgroundColor.setFill()
-		path.fill()
+		let isUpdate = self.view.app?.updateAvailable == true
+		let color = isUpdate ? Theme.Color.accent : Theme.Color.raisedSurface
+
+		self.view.effectiveAppearance.performAsCurrentDrawingAppearance {
+			color.setFill()
+			path.fill()
+		}
 	}
 	
 	private func drawIndeterminateActivityIndicator(withFrame frame: NSRect) {
@@ -162,7 +171,7 @@ class UpdateButtonCell: NSButtonCell {
 		path.stroke()
 		
 		// Draw pause blocks
-		self.indicatorColor(for: Self.tintColor).set()
+		self.indicatorColor(for: self.tintColor).set()
 		renderPauseBar(offset: -2, from: center, in: controlView)
 		renderPauseBar(offset: 2, from: center, in: controlView)
 		

@@ -52,7 +52,7 @@
 "RemoteVersionFormat" = "Yeni versiyon: %@";
 
 /* Title of release notes empty state */
-"NoAppSelectedTitle" = "Seçili uygulamala yok";
+"NoAppSelectedTitle" = "Seçili uygulama yok";
 
 /* Button to retry an update in an error dialogue */
 "RetryAction" = "Yeniden dene";
@@ -70,7 +70,7 @@
 "AppSource" = "Kaynak: %@";
 
 /* Update String */
-"UpdateAction" = "Güncelleme";
+"UpdateAction" = "Güncelle";
 
 /* Update progress state of waiting to start an update */
 "WaitingUpdateStatus" = "Bekliyor";
@@ -82,8 +82,6 @@
 "LocalVersionFormat" = "Yüklü Versiyon: %@";
 
 /* Error description when the attempt to update an app from the App Store failed because the user is not signed in with their App Store account. */
-"AppStoreNotSignedInError" = "Oturum Açılmadı";
-
 /* Sorting option to list by app names alphabetically. Displayed in menu with title: 'Sort By' -> 'Name' */
 "NameSortOption" = "İsim";
 
@@ -94,8 +92,6 @@
 "UpdateInfoUnavailableError" = "Güncelleme Bilgileri Kullanılamıyor";
 
 /* Error description when the attempt to update an app from the App Store failed because the user is not signed in with their App Store account. */
-"AppStoreNotSignedInErrorRecoverySuggestion" = "Bu uygulamayı güncellemek için Mac App Store'da oturum açın.";
-
 /* Error message stating that update info could not be retrieved for a given app. */
 "UpdateInfoUnavailableErrorFailureReason" = "Bu uygulama için güncelleme bilgisi alınamadı.";
 
@@ -108,11 +104,14 @@
 /* The source name for apps checked via the Homebrew package manager. */
 "HomebrewSource" = "Homebrew";
 
+/* Uygulamanın kendi güncelleme akışını kullanan kaynak rozeti. */
+"VendorSource" = "Sağlayıcı";
+
 /* An explanatory text indicating where the update will be performed. The placeholder will be filled with the name of the external updater (App Store, App Name). The text will appear below the Update button, so that it reads: "Update in XY" */
-"ExternalUpdateActionWithAppName" = "%@ ile";
+"ExternalUpdateActionWithAppName" = "%@ içinde güncellenir";
 
 /* Action to update a given app outside of Latest. The placeholder is filled with the name of the external updater. (App Store, App Name) */
-"ExternalUpdateAction" = "%@ ile güncelle";
+"ExternalUpdateAction" = "%@ içinde güncelle";
 "UnsupportedLabel" = "Destek yok";
 "LimitedSupportLabel" = "Sınırlı destek";
 "NoSupportDescription" = "Güncelleme bilgisi mevcut değil. Güncellemeleri yönetmek için uygulamayı veya web sitesini kontrol edin.";
@@ -124,3 +123,135 @@
 "LimitedSupportDescription" = "Güncelleme bilgileri genellikle mevcuttur ancak bazen eski veya hatalı olabilir. Güncellemeler doğrudan buradan gerçekleştirilemez.";
 "FullSupportDescription" = "Tam olarak destekleniyor. Güvenilir sürüm bilgileri mevcut ve güncellemeler uygulama üzerinden doğrudan yönetilebilir.\n\nGösterilen sürüm bilgisi yanlışsa, lütfen bir hata bildirimi yazmaktan çekinmeyin.";
 "CombinedVersionFormat" = "Sürüm: %1$@ → %2$@";
+
+/* Automation and background update checks */
+"AutomationSettingsTab" = "Otomasyon";
+"BackgroundChecksSection" = "Arka Plan Taramaları";
+"AutomaticallyCheckForUpdates" = "Güncellemeleri otomatik denetle";
+"BackgroundChecksNote" = "Latest açıkken taramalar yapılır. Menü çubuğu etkinse pencereyi kapattığınızda da çalışmaya devam eder.";
+"NotifyAboutUpdates" = "Güncelleme olduğunda beni bilgilendir";
+"MenuBarSection" = "Menü Çubuğu";
+"ShowInMenuBar" = "Latest’i menü çubuğunda göster";
+"MenuBarNote" = "Menü çubuğu simgesi güncelleme sayısını gösterir ve pencere kapalıyken de kullanılabilir.";
+"StartupSection" = "Başlangıç";
+"OpenAtLogin" = "Latest’i girişte aç";
+"CheckEvery" = "Tarama sıklığı";
+"CheckIntervalHourly" = "Her saat";
+"CheckIntervalSixHours" = "6 saatte bir";
+"CheckIntervalTwelveHours" = "12 saatte bir";
+"CheckIntervalDaily" = "Her gün";
+"CheckIntervalWeekly" = "Her hafta";
+"CheckIntervalHours" = "%d saatte bir";
+"LoginItemErrorTitle" = "Giriş öğesi değiştirilemedi";
+"LoginItemApprovalTitle" = "Onay gerekiyor";
+"LoginItemApprovalMessage" = "Latest’in girişte açılması için Sistem Ayarları › Genel › Giriş Öğeleri bölümünden izin verin.";
+"OpenSystemSettings" = "Sistem Ayarları’nı Aç";
+"Later" = "Daha Sonra";
+"OpenNotificationSettings" = "Ayarları Aç";
+"NotificationsAllowedStatus" = "Sistem bildirimlerine izin verildi";
+"NotificationsDeniedStatus" = "Bildirimler engellendi";
+"NotificationsNotDeterminedStatus" = "Bildirim izni henüz istenmedi";
+"NotificationsProvisionalStatus" = "Bildirimler sessizce gönderiliyor";
+"StatusSection" = "Durum";
+"CheckNowAction" = "Şimdi Denetle";
+"CheckingNowAction" = "Denetleniyor…";
+
+/* Update check status */
+"CheckingForUpdatesStatus" = "Güncellemeler denetleniyor…";
+"CheckingForUpdatesDescription" = "Yüklü uygulamalar denetleniyor. Bu işlem biraz sürebilir.";
+"LastCheckedFormat" = "Son tarama: %@";
+"NextAutomaticCheckFormat" = "Sonraki otomatik tarama: %@ sonra";
+"AutomaticCheckDueNow" = "Otomatik tarama zamanı geldi";
+"AutomaticChecksDisabled" = "Otomatik taramalar kapalı";
+"LessThanAMinute" = "bir dakikadan az";
+"NoUpdateChecksYet" = "Henüz güncelleme taraması yapılmadı";
+
+/* Empty states */
+"EverythingUpToDateTitle" = "Her şey güncel";
+"NoUpdatesDescription" = "Yüklü uygulamalarınızda güncelleme olup olmadığını denetleyin.";
+"NoSearchResultsTitle" = "Eşleşen uygulama yok";
+"NoSearchResultsDescription" = "Farklı bir ad veya arama terimi deneyin.";
+"CheckAgainAction" = "Yeniden Denetle";
+"HiddenUpdatesTitle" = "Güncellemeler gizli";
+"HiddenUpdatesDescriptionOne" = "Bir uygulamanın güncellemesi var, ancak sınırlı destekli uygulamalar gizli.";
+"HiddenUpdatesDescriptionMany" = "%d uygulamanın güncellemesi var, ancak sınırlı destekli uygulamalar gizli.";
+"ShowLimitedSupportAction" = "Sınırlı Desteği Göster";
+
+/* Update sources and actions */
+"SparkleSource" = "Sparkle";
+"CompactVersionFormat" = "%1$@ → %2$@";
+"HomebrewBuiltInUpdateHint" = "Latest bu güncellemeyi Homebrew aracılığıyla doğrudan yükler.";
+"UpdateAllToolbarItemTitle" = "Tümünü Güncelle";
+"UpdateAllToolbarItemCount" = "Tümünü Güncelle (%d)";
+"UpdateSomeAppsCount" = "%d Uygulamayı Güncelle";
+
+/* Menu bar */
+"MenuBarOpenLatest" = "Latest’i Aç";
+"MenuBarCheckAction" = "Güncellemeleri Denetle";
+"MenuBarCheckingAction" = "Denetleniyor…";
+"MenuBarUpdateAll" = "Tümünü Güncelle";
+"MenuBarUpdateAllCount" = "Tümünü Güncelle (%d)";
+"MenuBarSettings" = "Ayarlar…";
+"MenuBarQuit" = "Latest’ten Çık";
+"MenuBarUpToDate" = "Latest — Her şey güncel";
+"MenuBarUpdatesAvailable" = "Latest — %d güncelleme var";
+"MenuBarOneUpdate" = "Latest — 1 güncelleme var";
+"MenuBarChecking" = "Latest — Denetleniyor…";
+"MenuBarUpdatesSection" = "Kullanılabilir Güncellemeler";
+
+/* Notifications and Homebrew errors */
+"OneUpdateAvailable" = "1 güncelleme var";
+"UpdatesAvailable" = "%d güncelleme var";
+"AndMoreUpdates" = "ve %d tane daha";
+"HomebrewNotInstalledError" = "Homebrew cask paketi yüklü değil";
+"HomebrewUpdateFailedError" = "Homebrew bu uygulamayı güncelleyemedi";
+
+/* Tooltips and install helper */
+"CheckForUpdatesToolbarItemToolTip" = "Güncellemeleri Denetle";
+"UpdateAllToolbarItemToolTip" = "Tüm uygulamaları güncelle";
+"FirstSeenDateTooltip" = "Bu sürümü Latest ilk kez bu tarihte gördü";
+
+/* Additional localized UI and scan-status strings. */
+"NotManagedByHomebrewError" = "Homebrew tarafından yönetilmiyor";
+"ScanPartialTitle" = "Bazı uygulamalar denetlenemedi";
+"ScanPartialDescription" = "%d uygulama denetlenemedi. Mevcut güncelleme bilgileri gösteriliyor; ancak liste eksik olabilir.";
+"ScanFailedTitle" = "Güncelleme taraması başarısız";
+"ScanFailedDescription" = "%d uygulama denetlenemedi. Latest her şeyin güncel olduğunu doğrulayamıyor.";
+"RetryScanAction" = "Yeniden Dene";
+"ScanFailedStatus" = "Güncelleme taraması başarısız";
+"ScanPartialStatus" = "%d uygulama denetlenemedi";
+"MenuBarScanFailed" = "Latest — Güncelleme taraması başarısız";
+"MenuBarScanPartial" = "Latest — %d uygulama denetlenemedi";
+"GenericChangelogTitle" = "%@ changelog";
+"GenericChangelogVersionNotice" = "Bu genel bir changelog; seçili sürüme özgü olmayabilir.";
+"GenericChangelogSelectedVersion" = "Bu genel bir changelog; seçili sürüme (%@) özgü olmayabilir.";
+
+/* Toolbar, locations, and date semantics. */
+"ToolbarOneUpdate" = "1 güncelleme var";
+"ToolbarUpdatesAvailable" = "%d güncelleme var";
+"ReleaseDateTooltip" = "Sürüm tarihi";
+"LocationsColumnTitle" = "Konum / uygulama sayısı";
+"LocationColumnTitle" = "Konum";
+"AppCountColumnTitle" = "Uygulama sayısı";
+"DirectoryActionsAccessibilityLabel" = "Klasör işlemleri";
+"DirectoryActionsAccessibilityHelp" = "Uygulama klasörü ekleyin veya kaldırın.";
+"AddDirectoryAction" = "Klasör ekle";
+"RemoveDirectoryAction" = "Seçili klasörü kaldır";
+"AppCountTooltip" = "%d uygulama";
+"SystemApplicationsLocation" = "Sistem uygulamaları";
+"SystemApplicationsLocationWithPath" = "Sistem uygulamaları (%@)";
+"UserApplicationsLocation" = "Kullanıcı uygulamaları";
+"UserApplicationsLocationWithPath" = "Kullanıcı uygulamaları (%@)";
+
+/* Quiet Pro sidebar ve detay kartları. */
+"AppUpdatesEyebrow" = "UYGULAMA GÜNCELLEMELERİ";
+"AppsWaitingHeadline" = "%d uygulama seni bekliyor";
+"EverythingCurrentHeadline" = "Her şey güncel";
+"ListFilterAll" = "Tümü";
+"ListFilterUpdates" = "Güncellemeler";
+"ListFilterInstalled" = "Yüklü";
+"ReleaseNotesTitle" = "Sürüm notları";
+"VersionEyebrow" = "SÜRÜM";
+"GeneralChangelogBadge" = "Genel changelog";
+"NewVersionReady" = "Yeni sürüm hazır";
+"VersionCurrent" = "Güncel";

@@ -111,7 +111,7 @@ extension App {
 	
 	/// Whether the app can be updated within Latest.
 	var supported: Bool {
-		return self.source != .none
+		return self.source != .none && self.source != .appStore
 	}
 	
 	/// Whether the user chose to skip the currently available version.
@@ -119,6 +119,34 @@ extension App {
 		return SkippedVersions.isSkipped(self.remoteVersion, for: self.bundleIdentifier)
 	}
 	
+	/// Whether the app should be visible in the app list with the given settings.
+	///
+	/// This is the single source of truth for the list filters, so counts shown in the
+	/// toolbar, dock, and menu bar always match the rows the user can actually see.
+	func isVisible(with settings: AppListSettings = .shared) -> Bool {
+		// Filter installed updates
+		if !settings.showInstalledUpdates && !(self.updateAvailable || self.isIgnored) {
+			return false
+		}
+
+		// Filter ignored apps
+		if !settings.showIgnoredUpdates && self.isIgnored {
+			return false
+		}
+
+		// Filter unsupported apps
+		if !settings.includeUnsupportedApps && !self.supported {
+			return false
+		}
+
+		// Filter apps with limited update support, whether or not an update is currently available.
+		if !settings.includeAppsWithLimitedSupport && self.source.supportState == .limited {
+			return false
+		}
+
+		return true
+	}
+
 	/// The date Latest first saw the currently available version, if it was recorded.
 	var firstSeenDate: Date? {
 		return UpdateHistory.firstSeenDate(for: self.remoteVersion, bundleIdentifier: self.bundleIdentifier)
@@ -235,6 +263,14 @@ extension App {
 			}
 			
 			return nil
+		}
+
+		/// The versions in a compact form, e.g. "1.2.2 → 1.2.3".
+		///
+		/// Used where the labels of the individual versions would take too much space.
+		var compact: String {
+			guard let rawNew, rawCurrent != rawNew else { return rawCurrent }
+			return String(format: NSLocalizedString("CompactVersionFormat", comment: "Text for the current and the new version number, e.g. '1.2.2 → 1.2.3'. Has two parameters, the first being the current version, the second being the next version."), rawCurrent, rawNew)
 		}
 
 		/// Returns version string by optionally combining the current and new version.

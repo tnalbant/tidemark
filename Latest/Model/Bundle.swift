@@ -81,7 +81,7 @@ extension App {
 			coder.encode(self.version.versionNumber, forKey: "versionNumber")
 			coder.encode(self.version.buildNumber, forKey: "buildNumber")
 			coder.encode(self.name, forKey: "name")
-			coder.encode(self.identifier, forKey: "bundleIdentifier")
+			coder.encode(self.bundleIdentifier, forKey: "bundleIdentifier")
 			coder.encode(self.fileURL, forKey: "fileURL")
 			coder.encode(self.source.rawValue, forKey: "source")
 		}
@@ -99,7 +99,6 @@ extension App.Bundle: Equatable {
 extension App.Bundle: Hashable {
 	func hash(into hasher: inout Hasher) {
 		hasher.combine(self.identifier)
-		hasher.combine(self.version)
 	}
 }
 

@@ -25,6 +25,7 @@ class UpdateGroupCellView: NSTableCellView {
 		if #available(macOS 26.0, *) {
 			backgroundEffectView.isHidden = true
 		}
+		self.titleField.font = NSFont.systemFont(ofSize: 11, weight: .semibold)
 	}
 	
 	/// The section to be presented by this view.
@@ -59,7 +60,8 @@ class UpdateGroupCellView: NSTableCellView {
 			
 			// Remove the underline and add special formatting to the count
 			let formattedText = NSMutableAttributedString(string: text.string)
-			formattedText.setAttributes([.foregroundColor: NSColor.tertiaryLabelColor, .font: NSFont.boldSystemFont(ofSize: NSFont.systemFontSize(for: .small))], range: range)
+			formattedText.addAttributes([.foregroundColor: NSColor.secondaryLabelColor, .font: NSFont.systemFont(ofSize: 11, weight: .semibold)], range: NSRange(location: 0, length: formattedText.length))
+			formattedText.setAttributes([.foregroundColor: NSColor.tertiaryLabelColor, .font: NSFont.systemFont(ofSize: 11, weight: .semibold)], range: range)
 			
 			self.titleField.attributedStringValue = formattedText
 		}

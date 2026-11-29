@@ -7,6 +7,7 @@
 //
 
 import Foundation
+import os
 
 /**
  Protocol that defines some methods on reporting the progress of the update checking process.
@@ -62,20 +63,61 @@ class UpdateCheckCoordinator {
 	/// Whether the checker is currently waiting for the initial update check.
 	private var waitForInitialCheck = true
 
+	/// Whether an update check is currently running.
+	private(set) var isChecking = false
+	private var pendingLibraryBundles: [App.Bundle] = []
+	private var pendingInitialCheck = false
+	private var currentBundles: [App.Bundle] = []
+
+	/// The outcome of the most recent full update check.
+	private(set) var lastOutcome: UpdateCheckOutcome?
+
+	private let scanLock = NSLock()
+	private var completedChecks = 0
+	private var failedChecks = 0
+
+	private func resetScanCounters() {
+		scanLock.lock()
+		completedChecks = 0
+		failedChecks = 0
+		scanLock.unlock()
+	}
+
+	private func recordScanResult(_ result: Result<App.Update, Error>?) {
+		guard let result else { return }
+
+		scanLock.lock()
+		completedChecks += 1
+		if case .failure(let error) = result, error as? LatestError != .notManagedByHomebrew {
+			failedChecks += 1
+		}
+		scanLock.unlock()
+	}
+
+	private func currentScanOutcome() -> UpdateCheckOutcome {
+		scanLock.lock()
+		defer { scanLock.unlock() }
+		return UpdateCheckOutcome.make(completedChecks: completedChecks, failedApps: failedChecks)
+	}
+
 	/// The delegate for the progress of the entire update checking progress
     weak var progressDelegate : UpdateCheckProgressReporting?
 	
 	/// The library containing all bundles loaded from disk.
 	private lazy var library: AppLibrary = {
 		return AppLibrary { bundles in
-			// Set new bundles and check for updates
-			let newApps = self.dataStore.set(appBundles: Set(bundles))
-			
-			// Apps whose update just finished need a fresh check, even though they are not new.
-			let recheckIdentifiers = self.takePendingRechecks()
-			let recheckedApps = bundles.filter { recheckIdentifiers.contains($0.identifier) }
-			
-			self.runUpdateCheck(on: newApps.map({ $0.bundle }) + recheckedApps)
+			DispatchQueue.main.async {
+				self.currentBundles = bundles
+				let newApps = self.dataStore.set(appBundles: Set(bundles))
+				let recheckIdentifiers = self.takePendingRechecks()
+				let recheckedApps = bundles.filter { recheckIdentifiers.contains($0.identifier) }
+				if self.pendingInitialCheck {
+					self.pendingInitialCheck = false
+					self.runUpdateCheck(on: bundles, isFullCheck: true)
+				} else {
+					self.enqueueLibraryCheck(newApps.map({ $0.bundle }) + recheckedApps)
+				}
+			}
 		}
 	}()
 	
@@ -119,20 +161,42 @@ class UpdateCheckCoordinator {
 	}()
 	
 	/// Initiate the update check, if not already running.
-	func run() {
+	///
+	/// - Returns: `true` if a new check was started, `false` if one was already running.
+	@discardableResult
+	func run() -> Bool {
+		assert(Thread.isMainThread)
+		guard !self.isChecking else { return false }
+		self.isChecking = true
+		self.resetScanCounters()
+
 		self.progressDelegate?.updateCheckerDidStartScanningForApps(self)
+		NotificationCenter.default.post(name: .updateCheckDidStart, object: self)
 
 		if self.waitForInitialCheck {
 			self.waitForInitialCheck = false
+			self.pendingInitialCheck = true
 			self.library.startQuery()
-			return
+			return true
 		}
 
-		self.runUpdateCheck(on: self.library.bundles)
+		self.runUpdateCheck(on: self.currentBundles, isFullCheck: true)
+		return true
 	}
 	
 	/// Performs the update check on the given bundles.
-	private func runUpdateCheck(on bundles: [App.Bundle]) {
+	private func enqueueLibraryCheck(_ bundles: [App.Bundle]) {
+		guard !bundles.isEmpty else { return }
+		if isChecking {
+			pendingLibraryBundles.append(contentsOf: bundles)
+		} else {
+			isChecking = true
+			resetScanCounters()
+			runUpdateCheck(on: bundles, isFullCheck: false)
+		}
+	}
+
+	private func runUpdateCheck(on bundles: [App.Bundle], isFullCheck: Bool) {
 		let repository = UpdateRepository.newRepository()
 		let operations = bundles.compactMap { bundle in
 			return Self.operation(forChecking: bundle, repository: repository) { result in
@@ -141,17 +205,19 @@ class UpdateCheckCoordinator {
 		}
 		
 		DispatchQueue.global().async {
-			self.performUpdateCheck(with: operations)
+			self.performUpdateCheck(with: operations, isFullCheck: isFullCheck)
 		}
 	}
 	
 	/// Performs update checks for the given check operations.
-	private func performUpdateCheck(with operations: [UpdateCheckerOperation]) {
+	private func performUpdateCheck(with operations: [UpdateCheckerOperation], isFullCheck: Bool) {
 		assert(!Thread.current.isMainThread, "Must not be called on main thread.")
 		
 		// Inform delegate of update check
-		DispatchQueue.main.async {
-			self.progressDelegate?.updateChecker(self, didStartCheckingApps: operations.count)
+		if isFullCheck {
+			DispatchQueue.main.async {
+				self.progressDelegate?.updateChecker(self, didStartCheckingApps: operations.count)
+			}
 		}
 		
 		// Start update check
@@ -159,14 +225,36 @@ class UpdateCheckCoordinator {
 			
 		DispatchQueue.main.async {
 			// Update Checks finished
-			self.progressDelegate?.updateCheckerDidFinishCheckingForUpdates(self)
+			self.isChecking = false
+			if isFullCheck {
+				let outcome = self.currentScanOutcome()
+				self.lastOutcome = outcome
+				if !outcome.isFailed {
+					AutomationSettings.lastCheckDate = Date()
+				}
+				self.progressDelegate?.updateCheckerDidFinishCheckingForUpdates(self)
+				NotificationCenter.default.post(name: .updateCheckDidFinish, object: self)
+			}
+			let pending = self.pendingLibraryBundles
+			self.pendingLibraryBundles.removeAll()
+			self.enqueueLibraryCheck(pending)
 		}
 	}
     
 	/// Callback to notify that an app has been updated.
 	private func didCheck(_ bundle: App.Bundle, _ update: Result<App.Update, Error>?) {
-		let app = self.dataStore.set(update, for: bundle)
+		self.recordScanResult(update)
+		guard let update else { return }
+		guard let app = self.dataStore.set(update, for: bundle) else {
+			Logger.update.notice("Ignoring late update result for \(bundle.name, privacy: .public): app is no longer in the library")
+			return
+		}
 		UpdateHistory.record(app.remoteVersion, for: bundle.bundleIdentifier)
+
+		if app.updateAvailable {
+			let message = "Update available for \(app.name): \(app.version.versionNumber ?? "-") -> \(app.remoteVersion?.versionNumber ?? "-") [\(app.source.rawValue)]"
+			Logger.update.notice("\(message, privacy: .public)")
+		}
 		
 		DispatchQueue.main.async {
 			self.progressDelegate?.updateChecker(self, didCheckApp: app)
@@ -182,20 +270,41 @@ extension UpdateCheckCoordinator {
 	/// List of available update checking operations.
 	private static var availableOperations: [UpdateCheckerOperation.Type] {
 		return [
-			AppStoreUpdateCheckerOperation.self,
 			SparkleUpdateCheckerOperation.self,
+			VendorUpdateCheckerOperation.self,
 			HomebrewCheckerOperation.self
 		]
 	}
-	
+
 	/// Returns the update source for the app at the given url.
 	static func source(forAppAt url: URL) -> App.Source? {
-		return self.availableOperations.first { $0.canPerformUpdateCheck(forAppAt: url) }?.sourceType
+		if isAppStoreApp(at: url) {
+			return .appStore
+		}
+
+		return Self.availableOperations.first { $0.canPerformUpdateCheck(forAppAt: url) }?.sourceType
 	}
-	
+
+	/// App Store apps remain visible as installed apps, but are never checked for updates.
+	private static func isAppStoreApp(at url: URL) -> Bool {
+		guard let bundle = Bundle(url: url), let receiptURL = bundle.appStoreReceiptURL else { return false }
+		return FileManager.default.fileExists(atPath: receiptURL.path)
+	}
+
 	/// Returns the update check operation for the given app bundle.
 	static func operation(forChecking bundle: App.Bundle, repository: UpdateRepository?, completion: @escaping UpdateCheckerOperation.UpdateCheckerCompletionBlock) -> UpdateCheckerOperation? {
-		return self.availableOperations.first { $0.sourceType == bundle.source }?.init(with: bundle, repository: repository, completionBlock: completion)
+		guard bundle.source != .appStore else { return nil }
+		return Self.availableOperations.first { $0.sourceType == bundle.source }?.init(with: bundle, repository: repository, completionBlock: completion)
 	}
 	
+}
+
+extension Notification.Name {
+
+	/// Posted when an update check starts.
+	static let updateCheckDidStart = Notification.Name("UpdateCheckDidStart")
+
+	/// Posted when an update check finishes.
+	static let updateCheckDidFinish = Notification.Name("UpdateCheckDidFinish")
+
 }

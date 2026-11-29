@@ -65,7 +65,7 @@ extension App {
 		
 		/// Whether the update is performed using a built in updater.
 		var usesBuiltInUpdater: Bool {
-			externalUpdaterName == nil || source == .appStore
+			externalUpdaterName == nil
 		}
 		
 		/// The name of the external updater used to update this app.
@@ -77,16 +77,13 @@ extension App {
 		// MARK: - Actions
 				
 		/// Updates the app.
-		final func perform(isBulkUpdate: Bool) {
-			guard !self.isUpdating else {
-				fatalError("Attempt to perform update on app that is already updating.")
-			}
-			
-			guard self.updateAvailable else {
-				fatalError("Attempt to perform update on app that is already up to date.")
-			}
-			
+		@discardableResult
+		final func perform(isBulkUpdate: Bool = false) -> Bool {
+			guard !self.isUpdating else { return false }
+			guard self.updateAvailable else { return false }
+
 			self.updateAction.perform(with: self.app, isBulkUpdate: isBulkUpdate)
+			return true
 		}
 		
 		/// Cancels the scheduled update for this app.
@@ -100,10 +97,7 @@ extension App {
 		/// Returns a sanitized update for the given app bundle.
 		func sanitized(for bundle: App.Bundle) -> Update {
 			let version = remoteVersion.sanitize(with: bundle.version)
-			guard version != remoteVersion else { return self }
-			
-			// Modify just the remote version
-			return Update(app: app, remoteVersion: version, minimumOSVersion: minimumOSVersion, source: source, date: date, releaseNotes: releaseNotes, updateAction: updateAction)
+			return Update(app: bundle, remoteVersion: version, minimumOSVersion: minimumOSVersion, source: source, date: date, releaseNotes: releaseNotes, updateAction: updateAction)
 		}
 		
 		

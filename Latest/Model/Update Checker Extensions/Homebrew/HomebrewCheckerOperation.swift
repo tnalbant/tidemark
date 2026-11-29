@@ -48,25 +48,50 @@ class HomebrewCheckerOperation: StatefulOperation, UpdateCheckerOperation, @unch
 
 	override func execute() {
 		guard let repository else {
-			self.finish()
+			self.finish(with: LatestError.updateInfoUnavailable)
 			return
 		}
-		
-		repository.updateInfo(for: bundle) { bundle, version, minimumOSVersion, homepage, downloadURL in
-			defer { self.finish() }
-			guard let version else { return }
+
+		repository.updateInfo(for: bundle) { bundle, version, minimumOSVersion, homepage, downloadURL, token in
+			guard let version, let token else {
+				self.finish(with: repository.isAvailable ? LatestError.notManagedByHomebrew : LatestError.updateInfoUnavailable)
+				return
+			}
+
+			// A cask with the same name may exist for an app that was installed manually. Its version
+			// can belong to a different release channel (for example, a newer build that the app's own
+			// updater does not offer yet), so it must not be reported as an update. Only casks that
+			// Homebrew actually manages are a valid update source.
+			guard HomebrewUpdateOperation.isInstalled(caskToken: token) else {
+				Logger.update.notice("Ignoring update for \(bundle.name, privacy: .public): cask \(token, privacy: .public) is not installed through Homebrew")
+				self.finish(with: LatestError.notManagedByHomebrew)
+				return
+			}
 			
 			// Some casks use a completely different version scheme than the app itself, most often a
 			// release year. Comparing those always reports an update that can never be installed.
 			if Self.versionSchemesAreIncompatible(installed: bundle.version, remote: version) {
 				Logger.update.notice("Ignoring update for \(bundle.name, privacy: .public): incompatible version schemes \(bundle.version.versionNumber ?? "-", privacy: .public) and \(version.versionNumber ?? "-", privacy: .public)")
+				self.finish(with: LatestError.notManagedByHomebrew)
 				return
 			}
 			
 			let releaseNotes = Self.releaseNotes(for: homepage) ?? Self.releaseNotes(for: downloadURL)
-			self.update = App.Update(app: bundle, remoteVersion: version, minimumOSVersion: minimumOSVersion, source: .homebrew, date: nil, releaseNotes: releaseNotes, updateAction: .external(label: bundle.name, block: { app in
-				app.open()
-			}))
+
+			// Update through Homebrew if it is available. Otherwise just open the app.
+			let action: App.Update.Action
+			if HomebrewUpdateOperation.canUpdate(caskToken: token) {
+				action = .builtIn(block: { app in
+					UpdateQueue.shared.addOperation(HomebrewUpdateOperation(bundleIdentifier: app.bundleIdentifier, appIdentifier: app.identifier, caskToken: token))
+				})
+			} else {
+				action = .external(label: bundle.name, block: { app in
+					app.open()
+				})
+			}
+
+			self.update = App.Update(app: bundle, remoteVersion: version, minimumOSVersion: minimumOSVersion, source: .homebrew, date: nil, releaseNotes: releaseNotes, updateAction: action)
+			self.finish()
 		}
 	}
 	

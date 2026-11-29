@@ -14,6 +14,12 @@ protocol AppProviding {
 	/// Returns a list of apps with available updates that can be updated from within Latest.
 	var updatableApps: [App] { get }
 
+	/// Returns all apps with an available update, including apps that need an external updater.
+	var appsWithUpdates: [App] { get }
+
+	/// Returns the apps with updates that are visible in the list with the current settings.
+	var visibleAppsWithUpdates: [App] { get }
+
 	/// Returns the number of apps with updates available.
 	func countOfAvailableUpdates(where condition: (App) -> Bool) -> Int
 	
@@ -84,7 +90,23 @@ class AppDataStore: AppProviding {
 	/// A subset of apps that can be updated. Ignored apps are not part of this list.
 	var updatableApps: [App] {
 		updateQueue.sync {
-			return self.apps.filter({ $0.updateAvailable && $0.usesBuiltInUpdater && !$0.isIgnored })
+			return self.apps.filter({ $0.updateAvailable && $0.usesBuiltInUpdater && !$0.isIgnored && !$0.isVersionSkipped })
+		}
+	}
+
+	/// All apps with an available update, excluding ignored apps and skipped versions.
+	var appsWithUpdates: [App] {
+		updateQueue.sync {
+			return self.apps.filter({ $0.updateAvailable && !$0.isIgnored && !$0.isVersionSkipped })
+		}
+	}
+
+	/// All apps with an available update that are visible in the app list.
+	var visibleAppsWithUpdates: [App] {
+		updateQueue.sync {
+			return self.apps
+				.filter({ $0.updateAvailable && !$0.isIgnored && !$0.isVersionSkipped && $0.isVisible() })
+				.sorted { $0.name.localizedStandardCompare($1.name) == .orderedAscending }
 		}
 	}
 		
@@ -114,10 +136,11 @@ class AppDataStore: AppProviding {
 	}
 	
 	/// Sets the given update for the given bundle and returns the combined object.
-	func set(_ update: Result<App.Update, Error>?, for bundle: App.Bundle) -> App {
+	/// Returns `nil` when the app disappeared from the library while the check was running.
+	func set(_ update: Result<App.Update, Error>?, for bundle: App.Bundle) -> App? {
 		self.updateQueue.sync {
-			guard let oldApp = self.apps.first(where: { $0.bundle == bundle }) else {
-				fatalError("App not in data store")
+			guard let oldApp = self.apps.first(where: { $0.identifier == bundle.identifier }) else {
+				return nil
 			}
 			
 			let app = App(bundle: bundle, update: update, isIgnored: oldApp.isIgnored)

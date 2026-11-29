@@ -18,16 +18,19 @@ extension App {
 		/// The Sparkle Updater is the update source.
 		case sparkle
 		
-		/// The Mac App Store is the update source.
+		/// The Mac App Store is the app source; updates are not checked.
 		case appStore
 		
 		/// Homebrew is the update source.
 		case homebrew
 		
+		/// The app's own update feed is the update source.
+		case vendor
+
 		/// The icon representing the source.
 		var sourceIcon: NSImage? {
 			switch self {
-			case .none:
+			case .none, .vendor:
 				return nil
 			case .sparkle:
 				return NSImage(named: "sparkle")
@@ -35,6 +38,22 @@ extension App {
 				return NSImage(named: "appstore")
 			case .homebrew:
 				return NSImage(named: "brew")
+			}
+		}
+
+		/// The name shown next to an app to indicate where its updates come from.
+		var badgeName: String? {
+			switch self {
+			case .none:
+				return nil
+			case .sparkle:
+				return NSLocalizedString("SparkleSource", value: "Sparkle", comment: "Source badge for apps updated through Sparkle.")
+			case .appStore:
+				return NSLocalizedString("AppStoreSource", comment: "The source name of apps loaded from the App Store.")
+			case .homebrew:
+				return NSLocalizedString("HomebrewSource", comment: "The source name of apps checked via the Homebrew package manager.")
+			case .vendor:
+				return NSLocalizedString("VendorSource", comment: "Source badge for apps that publish their own update feed.")
 			}
 		}
 		
@@ -49,7 +68,8 @@ extension App {
 				return NSLocalizedString("AppStoreSource", comment: "The source name of apps loaded from the App Store.")
 			case .homebrew:
 				return NSLocalizedString("HomebrewSource", comment: "The source name for apps checked via the Homebrew package manager.")
-				
+			case .vendor:
+				return NSLocalizedString("VendorSource", comment: "The source name for apps checked via their own update feed.")
 			}
 		}
 	}
@@ -73,11 +93,11 @@ extension App.Source {
 	/// Whether the source is supported by the app.
 	var supportState: SupportState {
 		switch self {
-		case .none:
+		case .none, .appStore:
 			return .none
-		case .sparkle, .appStore:
+		case .sparkle:
 			return .full
-		case .homebrew:
+		case .homebrew, .vendor:
 			return .limited
 		}
 	}

@@ -27,12 +27,24 @@ class UpdateRepository {
 	let fetchCompletedGroup = DispatchGroup()
 	
 	private init() {
+		unsupportedBundleIdentifiers = []
 		fetchCompletedGroup.enter()
 		fetchCompletedGroup.notify(queue: .main) { [weak self] in
 			self?.finalize()
 		}
 	}
 	
+	/// Creates a repository from the given entries without fetching anything. Used for testing.
+	init(entries: [Entry]) {
+		self.entries = entries
+		self.entriesByIdentifier = Self.index(entries)
+		self.unsupportedBundleIdentifiers = []
+		self.pendingRequests = nil
+		stateLock.lock()
+		repositoryLoaded = true
+		stateLock.unlock()
+	}
+
 	/// Returns a new repository with up to date update information.
 	static func newRepository() -> UpdateRepository {
 		let repository = UpdateRepository()
@@ -46,14 +58,14 @@ class UpdateRepository {
 	// MARK: - Accessors
 	
 	/// Returns update information for the given bundle.
-	func updateInfo(for bundle: App.Bundle, handler: @escaping (_ bundle: App.Bundle, _ version: Version?, _ minimumOSVersion: OperatingSystemVersion?, _ homepage: URL?, _ downloadURL: URL?) -> Void) {
+	func updateInfo(for bundle: App.Bundle, handler: @escaping (_ bundle: App.Bundle, _ version: Version?, _ minimumOSVersion: OperatingSystemVersion?, _ homepage: URL?, _ downloadURL: URL?, _ token: String?) -> Void) {
 		let checkApp = { [weak self] in
 			guard let self, let entry = self.entry(for: bundle) else {
-				handler(bundle, nil, nil, nil, nil)
+				handler(bundle, nil, nil, nil, nil, nil)
 				return
 			}
 			
-			return handler(bundle, entry.version, entry.minimumOSVersion, entry.homepage, entry.downloadURL)
+			return handler(bundle, entry.version, entry.minimumOSVersion, entry.homepage, entry.downloadURL, entry.token)
 		}
 		
 		/// Entries are still being fetched, add the request to the queue.
@@ -69,7 +81,32 @@ class UpdateRepository {
 	}
 	
 	/// List of entries stored within the repository.
-	private var entries = [Entry]()
+	private var entries = [Entry]() {
+		didSet { entriesByIdentifier = Self.index(entries) }
+	}
+
+	private let stateLock = NSLock()
+	private var repositoryLoaded = false
+
+	/// Whether usable repository data was loaded from the network, cache, or test fixture.
+	var isAvailable: Bool {
+		stateLock.lock()
+		defer { stateLock.unlock() }
+		return repositoryLoaded
+	}
+
+	/// The entries by lowercased bundle identifier, so matching by identifier does not scan every cask for every app.
+	private var entriesByIdentifier = [String: [Entry]]()
+
+	private static func index(_ entries: [Entry]) -> [String: [Entry]] {
+		var index = [String: [Entry]]()
+		for entry in entries {
+			for identifier in entry.bundleIdentifiers {
+				index[identifier.lowercased(), default: []].append(entry)
+			}
+		}
+		return index
+	}
 	
 	/// A list of requests being performed while the repository was still fetching data.
 	///
@@ -98,7 +135,7 @@ class UpdateRepository {
 	}
 	
 	/// Returns a repository entry for the given name, if available.
-	private func entry(for bundle: App.Bundle) -> Entry? {
+	func entry(for bundle: App.Bundle) -> Entry? {
 		// Don't return an entry for unsupported apps
 		guard !unsupportedBundleIdentifiers.contains(bundle.bundleIdentifier) else { return nil }
 		
@@ -115,9 +152,9 @@ class UpdateRepository {
 			}
 		}
 		
-		guard !possibleEntries.isEmpty else { return nil }
+		guard !possibleEntries.isEmpty else { return fallbackEntry(for: bundle) }
 		if possibleEntries.count == 1 {
-			return possibleEntries.first
+			return possibleEntries.first.flatMap { isPlausible($0, for: bundle) ? $0 : fallbackEntry(for: bundle) }
 		}
 		
 		// Match bundle identifier
@@ -126,7 +163,64 @@ class UpdateRepository {
 		}
 		
 		// Only return an entry if we fixed the disambiguation
-		return (possibleEntries.count == 1 ? possibleEntries.first : nil)
+		return (possibleEntries.count == 1 ? possibleEntries.first : fallbackEntry(for: bundle))
+	}
+
+	/// Whether a cask that matched by app name is plausibly the same product as the bundle.
+	///
+	/// Generic file names ("Studio.app") exist in many unrelated casks. A match is rejected if the cask lists bundle identifiers that share neither the exact identifier nor the vendor with the app, unless the cask's token or display name equals the app's name.
+	private func isPlausible(_ entry: Entry, for bundle: App.Bundle) -> Bool {
+		let identifier = bundle.bundleIdentifier.lowercased()
+		let known = entry.bundleIdentifiers.map { $0.lowercased() }
+		guard !identifier.isEmpty, !known.isEmpty, !known.contains(identifier) else { return true }
+
+		let vendor = identifier.split(separator: ".").prefix(2).joined(separator: ".")
+		if known.contains(where: { $0.split(separator: ".").prefix(2).joined(separator: ".") == vendor }) {
+			return true
+		}
+
+		let appName = Self.normalize(bundle.fileURL.lastPathComponent)
+		return Self.normalize(entry.token) == appName || entry.displayNames.contains { Self.normalize($0) == appName }
+	}
+
+	/// Lowercased alphanumeric form of a name, used to compare names loosely.
+	private static func normalize(_ name: String) -> String {
+		var name = name.lowercased()
+		if name.hasSuffix(".app") { name.removeLast(4) }
+		return String(name.unicodeScalars.filter { CharacterSet.alphanumerics.contains($0) })
+	}
+
+	/// Finds an entry for apps whose file name does not appear in the cask data.
+	///
+	/// A cask is only accepted if its cleanup metadata lists the app's bundle identifier *and* its token or display name resembles the app's name. Either signal alone produces false positives (identifiers are shared between suites, names between unrelated apps), and a wrong match would update the wrong app.
+	private func fallbackEntry(for bundle: App.Bundle) -> Entry? {
+		let identifier = bundle.bundleIdentifier.lowercased()
+		guard !identifier.isEmpty, !identifier.hasPrefix("com.apple.") else { return nil }
+
+		let appName = Self.normalize(bundle.fileURL.lastPathComponent)
+		guard appName.count >= 4 else { return nil }
+
+		func resembles(_ candidate: String) -> Bool {
+			let candidate = Self.normalize(candidate)
+			guard candidate.count >= 4 else { return false }
+			return appName.contains(candidate) || candidate.contains(appName)
+		}
+
+		let candidates = (entriesByIdentifier[identifier] ?? []).filter { entry in
+			resembles(entry.token) || entry.displayNames.contains(where: resembles)
+		}
+		guard candidates.count > 1 else { return candidates.first }
+
+		// Prefer an exact name match.
+		let exact = candidates.filter { entry in
+			Self.normalize(entry.token) == appName || entry.displayNames.contains { Self.normalize($0) == appName }
+		}
+		if exact.count == 1 { return exact.first }
+
+		// Otherwise prefer the base cask over its variants ("zoom" over "zoom-for-it-admins").
+		guard let base = candidates.min(by: { $0.token.count < $1.token.count }) else { return nil }
+		let isBase = candidates.allSatisfy { $0.token == base.token || $0.token.hasPrefix(base.token + "-") }
+		return isBase ? base : nil
 	}
 	
 	
@@ -137,15 +231,14 @@ class UpdateRepository {
 		RemoteURL.allCases.forEach { urlType in
 			self.fetchCompletedGroup.enter()
 			
-			func handle(_ data: Data) {
-				switch urlType {
-				case .repository:
-					parse(data)
-				case .unsupportedApps:
-					loadUnsupportedApps(from: data)
+			@discardableResult
+			func handle(_ data: Data) -> Bool {
+				let success = self.process(data, for: urlType)
+				if !success, let cacheURL = urlType.cacheURL, let cachedData = try? Data(contentsOf: cacheURL) {
+					_ = self.process(cachedData, for: urlType)
 				}
-				
 				self.fetchCompletedGroup.leave()
+				return success
 			}
 			
 			// Check for valid cache file
@@ -161,15 +254,18 @@ class UpdateRepository {
 			let task = session.dataTask(with: urlType.url) { [weak self] data, response, error in
 				guard let self else { return }
 				guard let data = data ?? urlType.fallbackData else {
+					if let cacheURL = urlType.cacheURL, let cachedData = try? Data(contentsOf: cacheURL) {
+						_ = self.process(cachedData, for: urlType)
+					}
 					self.fetchCompletedGroup.leave()
 					return
 				}
 				
-				handle(data)
+				let remoteSuccess = handle(data)
 				
-				// Store in cache
-				if let cacheURL = urlType.cacheURL {
-					try? data.write(to: cacheURL)
+				// Store only remote data that parsed successfully.
+				if remoteSuccess, let cacheURL = urlType.cacheURL {
+					try? data.write(to: cacheURL, options: .atomic)
 					UserDefaults.standard.setValue(Date.timeIntervalSinceReferenceDate, forKey: urlType.userDefaultsKey)
 				}
 			}
@@ -178,21 +274,52 @@ class UpdateRepository {
 		}
 	}
 	
-	/// Parses the given repository data and finishes loading.
-	private func parse(_ repositoryData: Data) {
-		do {
-			let entries = try JSONDecoder().decode([Entry].self, from: repositoryData)
-		
-			// Filter out any entries without application name
-			self.entries = entries.filter { !$0.names.isEmpty }
-		} catch {
-			self.entries = []
+	/// Parses remote data and reports whether it was usable.
+	private func process(_ data: Data, for urlType: RemoteURL) -> Bool {
+		switch urlType {
+		case .repository:
+			return parse(data)
+		case .unsupportedApps:
+			return loadUnsupportedApps(from: data)
 		}
 	}
-	
-	private func loadUnsupportedApps(from data: Data) {
-		let propertyList = try! PropertyListSerialization.propertyList(from: data, format: nil) as! [String]
+
+	/// Parses the given repository data and finishes loading.
+	@discardableResult
+	private func parse(_ repositoryData: Data) -> Bool {
+		do {
+			let entries = try Self.parseEntries(from: repositoryData)
+
+			stateLock.lock()
+			repositoryLoaded = true
+			stateLock.unlock()
+
+			// Entries without app artifacts can still match through their identifiers and display names.
+			self.entries = entries
+			return true
+		} catch {
+			return false
+		}
+	}
+
+	static func parseEntries(from data: Data) throws -> [Entry] {
+		let decoded = try JSONDecoder().decode([FailableDecodable<Entry>].self, from: data)
+		return decoded.compactMap(\.base)
+	}
+
+	@discardableResult
+	private func loadUnsupportedApps(from data: Data) -> Bool {
+		if let propertyList = try? PropertyListSerialization.propertyList(from: data, format: nil) as? [String] {
+			unsupportedBundleIdentifiers = Set(propertyList)
+			return true
+		}
+
+		guard let fallback = RemoteURL.unsupportedApps.fallbackData,
+			  let propertyList = try? PropertyListSerialization.propertyList(from: fallback, format: nil) as? [String] else {
+			return false
+		}
 		unsupportedBundleIdentifiers = Set(propertyList)
+		return true
 	}
 
 	
@@ -229,7 +356,7 @@ class UpdateRepository {
 			}
 			
 			return FileManager.default.urls(for: .cachesDirectory, in: .userDomainMask).first?
-				.appendingPathComponent(Bundle.main.bundleIdentifier!)
+				.appendingPathComponent(Bundle.main.bundleIdentifier ?? "com.max-langer.Latest")
 				.appendingPathComponent(name).appendingPathExtension(pathExtension)
 		}
 		
@@ -239,7 +366,7 @@ class UpdateRepository {
 			case .repository:
 				return nil
 			case .unsupportedApps:
-				return try! Data(contentsOf: Bundle.main.url(forResource: "ExcludedAppIdentifiers", withExtension: "plist")!)
+				return try? Data(contentsOf: Bundle.main.url(forResource: "ExcludedAppIdentifiers", withExtension: "plist")!)
 			}
 		}
 		

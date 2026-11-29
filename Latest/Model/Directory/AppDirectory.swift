@@ -7,6 +7,7 @@
 //
 
 import Cocoa
+import os
 
 /// The folder listener listens for changes in the given directory and then runs the update checker on changes
 class AppDirectory {
@@ -30,16 +31,17 @@ class AppDirectory {
 	private var collectionQueue = DispatchQueue(label: "DataStoreQueue")
 
 	
-	/// The file system listener
-	private lazy var listener : DispatchSourceFileSystemObject = {
+	/// The file system listener. It is absent when the directory cannot be opened.
+	private lazy var listener: DispatchSourceFileSystemObject? = {
 		let descriptor = open((self.url as NSURL).fileSystemRepresentation, O_EVTONLY)
-		guard descriptor != -1 else { fatalError("Unable to open folder at url") }
-		
+		guard descriptor != -1 else {
+			Logger.update.error("Unable to open directory \(self.url.path, privacy: .public)")
+			return nil
+		}
 		let source = DispatchSource.makeFileSystemObjectSource(fileDescriptor: descriptor,
 															   eventMask: .write)
-		
-		source.setEventHandler(handler: collectBundles)
-		
+		source.setEventHandler(handler: self.collectBundles)
+		source.setCancelHandler { close(descriptor) }
 		return source
 	}()
 	
@@ -52,12 +54,13 @@ class AppDirectory {
 	}
 	
 	deinit {
-		listener.cancel()
+		listener?.cancel()
 	}
 	
 	/// Resumes tracking if it is not already running
 	private func resumeTracking() {
-		listener.activate()
+		guard listener != nil else { return }
+		listener?.activate()
 		collectBundles()
 	}
 	

@@ -7,6 +7,8 @@ This is Latest, a small utility app for the Mac. Latest is a free and open-sourc
 Latest is developed in my free time, so occasional updates may happen. Take a look at the [Issues][2] section to see what's coming. If you have an idea for a new feature, or encounter any bugs, feel free to open a new issue.
 I am thankful for contributions. Check out the section below for more information.
 
+The interface uses a quiet, native AppKit design with dynamic light/dark colors, a compact update list and a card-based detail view.
+
 ![Latest][image-2]
 
 ## Installation
@@ -26,7 +28,7 @@ After that, run `brew install --cask latest` to install the current version of L
 
 ### Build from Source
 
-**To build Latest, Xcode 11 and Swift 5 is required.**
+**To build Latest, Xcode 26 or newer and Swift 5.9 or newer are required.**
 
 You can build Latest directly on your machine. To do that, you have to download the source code by cloning the repository: `git clone --recurse-submodules git@github.com:mangerlahn/Latest.git`.
 

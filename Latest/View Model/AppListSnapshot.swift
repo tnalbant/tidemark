@@ -14,38 +14,74 @@
 /// - A filtered list of apps based on a given filter string
 struct AppListSnapshot {
 	
+	/// The scope selected by the sidebar filter control.
+	enum ListFilter: Int, CaseIterable {
+		case all
+		case updates
+		case installed
+
+		var title: String {
+			switch self {
+			case .all:
+				return NSLocalizedString("ListFilterAll", value: "All", comment: "Sidebar filter showing all apps.")
+			case .updates:
+				return NSLocalizedString("ListFilterUpdates", value: "Updates", comment: "Sidebar filter showing apps with updates.")
+			case .installed:
+				return NSLocalizedString("ListFilterInstalled", value: "Installed", comment: "Sidebar filter showing installed apps without updates.")
+			}
+		}
+	}
+
 	/// The query after which apps can be filtered
 	let filterQuery: String?
 	
+	/// The scope of apps included in the snapshot.
+	let filter: ListFilter
+
 	/// The apps from which the content is created
 	let apps: [App]
-	
+
 	/// Initializes the snapshot with the given list of apps and filter query.
-	init(withApps apps: [App], filterQuery: String?) {
+	init(withApps apps: [App], filterQuery: String?, filter: ListFilter = .all) {
 		self.filterQuery = filterQuery
+		self.filter = filter
 		self.apps = apps
-		self.entries = Self.generateEntries(from: apps, filterQuery: filterQuery)
+		self.entries = Self.generateEntries(from: apps, filterQuery: filterQuery, filter: filter)
 	}
-	
+
 	/// Returns a new snapshot containing an updated filter query.
 	func updated(with filterQuery: String?) -> AppListSnapshot {
-		return AppListSnapshot(withApps: self.apps, filterQuery: filterQuery)
+		return AppListSnapshot(withApps: self.apps, filterQuery: filterQuery, filter: self.filter)
 	}
-	
+
+	/// Returns a snapshot with a different sidebar scope.
+	func updated(filter: ListFilter) -> AppListSnapshot {
+		return AppListSnapshot(withApps: self.apps, filterQuery: self.filterQuery, filter: filter)
+	}
+
 	/// Returns an updated snapshot.
 	func updated() -> AppListSnapshot {
-		return AppListSnapshot(withApps: self.apps, filterQuery: self.filterQuery)
+		return AppListSnapshot(withApps: self.apps, filterQuery: self.filterQuery, filter: self.filter)
 	}
 	
 	/// The user-facable, sorted and filtered list of apps and sections. Observers of the data store will be notified, when this list changes.
 	let entries: [Entry]
 	
 	/// Sorts and filters all available apps based on the given filter criteria.
-	private static func generateEntries(from apps: [App], filterQuery: String?) -> [Entry] {
+	private static func generateEntries(from apps: [App], filterQuery: String?, filter: ListFilter) -> [Entry] {
 		// Mutable copy
 		var visibleApps = apps
 		
 		visibleApps = visibleApps.filter { app in
+			switch filter {
+			case .all:
+				break
+			case .updates:
+				guard app.updateAvailable && !app.isIgnored else { return false }
+			case .installed:
+				guard !app.updateAvailable && !app.isIgnored else { return false }
+			}
+
 			// Apply filter query
 			if let filterQuery = filterQuery, !app.name.localizedCaseInsensitiveContains(filterQuery) {
 				return false
@@ -56,27 +92,8 @@ struct AppListSnapshot {
 				return false
 			}
 
-			// Filter installed updates
-			if !AppListSettings.shared.showInstalledUpdates && !(app.updateAvailable || app.isIgnored) {
-				return false
-			}
-						
-			// Filter ignored apps
-			if !AppListSettings.shared.showIgnoredUpdates && app.isIgnored {
-				return false
-			}
-
-			// Filter unsupported apps
-			if !AppListSettings.shared.includeUnsupportedApps && !app.supported {
-				return false
-			}
-			
-			// Filter apps not using the builtin updater
-			if !AppListSettings.shared.includeAppsWithLimitedSupport && app.updateAvailable && !app.usesBuiltInUpdater {
-				return false
-			}
-			
-			return true
+			// Apply the shared list visibility rules
+			return app.isVisible()
 		}
 		
 		// Sort apps based on setting

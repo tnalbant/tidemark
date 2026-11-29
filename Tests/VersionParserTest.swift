@@ -46,7 +46,9 @@ final class VersionParserTest: XCTestCase {
 		XCTAssertNil(VersionParser.parse(buildNumber: ""))
 		XCTAssertNil(VersionParser.parse(versionNumber: ""))
 		
-		XCTAssertEqual(VersionParser.parse(combinedVersionNumber: ""), Version(versionNumber: nil, buildNumber: nil))
+		let empty = VersionParser.parse(combinedVersionNumber: "")
+		XCTAssertNil(empty.versionNumber)
+		XCTAssertNil(empty.buildNumber)
 	}
 	
 }

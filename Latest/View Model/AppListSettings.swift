@@ -22,8 +22,12 @@ private let UpdateHistoryKey = "UpdateHistoryKey"
 /// instead of the bundle's modification date.
 enum UpdateHistory {
 	
+	private static let lock = NSLock()
+
 	/// The date the given version was first seen, if it was recorded.
 	static func firstSeenDate(for version: Version?, bundleIdentifier: String) -> Date? {
+		lock.lock()
+		defer { lock.unlock() }
 		guard let version, let value = self.stored()[bundleIdentifier]?[self.key(for: version)] else { return nil }
 		return Date(timeIntervalSinceReferenceDate: value)
 	}
@@ -31,7 +35,10 @@ enum UpdateHistory {
 	/// Records the given version as seen now, if it has not been recorded before.
 	static func record(_ version: Version?, for bundleIdentifier: String) {
 		guard let version else { return }
-		
+
+		lock.lock()
+		defer { lock.unlock() }
+
 		var values = self.stored()
 		var versions = values[bundleIdentifier] ?? [:]
 		let versionKey = self.key(for: version)

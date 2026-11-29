@@ -23,17 +23,6 @@ fileprivate enum ReleaseNotesContent {
 		
 		/// Release notes contents should be displayed.
 		case text
-		
-		/// Whether the currently displayed content is scrollable.
-		var isScrollable: Bool {
-			switch self {
-				case .loading, .error:
-					return false
-					
-				case .text:
-					return true
-			}
-		}
 	}
     
     /// The loading screen, presenting an activity indicator
@@ -108,6 +97,33 @@ class ReleaseNotesViewController: NSViewController {
 	/// Button indicating the support state of a given app.
 	@IBOutlet private weak var supportStateButton: NSButton!
 	
+	/// The badge showing where the app is updated from.
+	private let sourceBadgeView = SourceBadgeView()
+
+	private let appInfoTopSpacing: CGFloat = 12
+	private let appInfoContentSpacing: CGFloat = 24
+
+	/// The separate version card and release-notes header.
+	private let versionCardView = NSView()
+	private let versionEyebrowLabel = NSTextField(labelWithString: "")
+	private let versionNoteLabel = NSTextField(labelWithString: "")
+	private let notesHeaderView = NSStackView()
+	private let notesCardBackgroundView = NSView()
+	private let notesTitleLabel = NSTextField(labelWithString: "")
+	private let notesBadgeView = NSView()
+	private let notesBadgeLabel = NSTextField(labelWithString: "")
+
+	/// The constraint pinning the app info card below the window toolbar.
+	///
+	/// It is installed once per window; `viewWillAppear` can run multiple times.
+	private weak var appInfoTopConstraint: NSLayoutConstraint?
+
+	/// The constraint pinning the card contents below the card's top edge.
+	private weak var appInfoContentTopConstraint: NSLayoutConstraint?
+
+	/// Observes appearance changes so the explicit background stays dynamic.
+	private var appearanceObservation: NSKeyValueObservation?
+
 	private let releaseNotesProvider = ReleaseNotesProvider()
     
 	/// The app currently presented
@@ -123,13 +139,197 @@ class ReleaseNotesViewController: NSViewController {
 
     // MARK: - View Lifecycle
     
+    override func viewDidLoad() {
+        super.viewDidLoad()
+
+        // Give the detail pane an explicit dynamic background. Without this, the pane can
+        // briefly render white while the window is still resolving its appearance.
+        self.view.wantsLayer = true
+        self.updateBackgroundColor()
+        self.appearanceObservation = self.view.observe(\.effectiveAppearance, options: [.new]) { [weak self] _, _ in
+            self?.updateBackgroundColor()
+        }
+
+        self.appNameTextField.font = Theme.Font.display()
+        self.appVersionTextField.font = Theme.Font.version()
+        self.appVersionTextField.textColor = .labelColor
+        self.appDateTextField.font = Theme.Font.caption()
+        self.appDateTextField.textColor = .secondaryLabelColor
+        self.externalUpdateLabel.font = Theme.Font.caption()
+        self.externalUpdateLabel.textColor = .secondaryLabelColor
+        self.updateButton.isProminent = true
+        self.updateButton.font = .systemFont(ofSize: 13, weight: .semibold)
+
+        self.appInfoBackgroundView.material = .contentBackground
+        self.appInfoBackgroundView.wantsLayer = true
+        self.appInfoBackgroundView.layer?.cornerRadius = Theme.Radius.panel
+        self.appInfoBackgroundView.layer?.masksToBounds = true
+        self.appInfoBackgroundView.layer?.borderWidth = 0.5
+        self.appInfoBackgroundView.layer?.borderColor = Theme.Color.border.cgColor
+
+        // The badge sits below the app name and above the version, where it reads as a subtitle.
+        if let infoStack = self.appNameTextField.superview?.superview as? NSStackView {
+			infoStack.insertArrangedSubview(self.sourceBadgeView, at: 1)
+		}
+
+        self.setupVersionCard()
+        self.setupNotesHeader()
+        self.sourceBadgeView.isPill = true
+    }
+
     override func viewWillAppear() {
         super.viewWillAppear()
         
-        let constraint = NSLayoutConstraint(item: self.appInfoContentView!, attribute: .top, relatedBy: .equal, toItem: self.view.window?.contentLayoutGuide, attribute: .top, multiplier: 1.0, constant: 0)
-        constraint.isActive = true
+        if self.appInfoTopConstraint == nil, let headerView = self.appInfoBackgroundView, let contentLayoutGuide = self.view.window?.contentLayoutGuide {
+		for constraint in self.view.constraints where (constraint.firstItem === headerView && constraint.firstAttribute == .top) || (constraint.secondItem === headerView && constraint.secondAttribute == .top) {
+			constraint.isActive = false
+		}
+
+		let headerTop = NSLayoutConstraint(item: headerView, attribute: .top, relatedBy: .equal, toItem: contentLayoutGuide, attribute: .top, multiplier: 1.0, constant: appInfoTopSpacing)
+		headerTop.isActive = true
+		self.appInfoTopConstraint = headerTop
+	}
+
+	if self.appInfoContentTopConstraint == nil, let headerView = self.appInfoBackgroundView, let contentView = self.appInfoContentView {
+		let contentTop = contentView.topAnchor.constraint(equalTo: headerView.topAnchor, constant: appInfoContentSpacing)
+		contentTop.isActive = true
+		self.appInfoContentTopConstraint = contentTop
+	}
 
 		self.setEmptyState()
+	}
+
+	/// Builds the separate version card below the app identity row.
+	private func setupVersionCard() {
+		if let infoStack = self.appVersionTextField.superview as? NSStackView {
+			infoStack.removeArrangedSubview(self.appVersionTextField)
+			self.appVersionTextField.removeFromSuperview()
+		}
+
+		self.versionEyebrowLabel.attributedStringValue = NSAttributedString(
+			string: NSLocalizedString("VersionEyebrow", value: "VERSION", comment: "Small uppercase label above the version numbers."),
+			attributes: [
+				.font: NSFont.systemFont(ofSize: 10, weight: .semibold),
+				.foregroundColor: NSColor.tertiaryLabelColor,
+				.kern: 0.6
+			]
+		)
+		self.versionEyebrowLabel.maximumNumberOfLines = 1
+
+		self.versionNoteLabel.font = .systemFont(ofSize: 10, weight: .semibold)
+		self.versionNoteLabel.textColor = Theme.Color.accent
+		self.versionNoteLabel.alignment = .right
+		self.versionNoteLabel.setContentHuggingPriority(.required, for: .horizontal)
+		self.appVersionTextField.setContentCompressionResistancePriority(.defaultLow, for: .horizontal)
+		self.appVersionTextField.lineBreakMode = .byTruncatingTail
+
+		self.versionCardView.translatesAutoresizingMaskIntoConstraints = false
+		self.versionCardView.wantsLayer = true
+		self.versionCardView.layer?.cornerRadius = Theme.Radius.card
+		self.versionCardView.layer?.masksToBounds = true
+		self.versionCardView.layer?.borderWidth = 0.5
+
+		let versionStack = NSStackView(views: [self.versionEyebrowLabel, self.appVersionTextField])
+		versionStack.orientation = .vertical
+		versionStack.alignment = .leading
+		versionStack.spacing = 2
+		versionStack.setContentHuggingPriority(.defaultLow, for: .horizontal)
+
+		let stack = NSStackView(views: [versionStack, self.versionNoteLabel])
+		stack.orientation = .horizontal
+		stack.alignment = .centerY
+		stack.spacing = Theme.Spacing.medium
+		stack.translatesAutoresizingMaskIntoConstraints = false
+		self.versionCardView.addSubview(stack)
+
+		NSLayoutConstraint.activate([
+			stack.leadingAnchor.constraint(equalTo: self.versionCardView.leadingAnchor, constant: 16),
+			stack.trailingAnchor.constraint(equalTo: self.versionCardView.trailingAnchor, constant: -16),
+			stack.topAnchor.constraint(equalTo: self.versionCardView.topAnchor, constant: 10),
+			stack.bottomAnchor.constraint(equalTo: self.versionCardView.bottomAnchor, constant: -10),
+			self.versionCardView.heightAnchor.constraint(greaterThanOrEqualToConstant: 56)
+		])
+
+		self.appInfoBackgroundView.addSubview(self.versionCardView)
+		for constraint in self.appInfoBackgroundView.constraints where (constraint.firstItem === self.appInfoContentView && constraint.firstAttribute == .bottom) || (constraint.secondItem === self.appInfoContentView && constraint.secondAttribute == .bottom) {
+			constraint.isActive = false
+		}
+
+		NSLayoutConstraint.activate([
+			self.versionCardView.leadingAnchor.constraint(equalTo: self.appInfoBackgroundView.leadingAnchor, constant: 24),
+			self.versionCardView.trailingAnchor.constraint(equalTo: self.appInfoBackgroundView.trailingAnchor, constant: -24),
+			self.versionCardView.topAnchor.constraint(equalTo: self.appInfoContentView.bottomAnchor, constant: 16),
+			self.versionCardView.bottomAnchor.constraint(equalTo: self.appInfoBackgroundView.bottomAnchor, constant: -24)
+		])
+	}
+
+	/// Builds the release-notes title and badge above the notes card.
+	private func setupNotesHeader() {
+		self.notesTitleLabel.stringValue = NSLocalizedString("ReleaseNotesTitle", value: "Release notes", comment: "Title above the release-notes card.")
+		self.notesTitleLabel.font = Theme.Font.section()
+		self.notesTitleLabel.textColor = .labelColor
+
+		self.notesBadgeLabel.stringValue = NSLocalizedString("GeneralChangelogBadge", value: "General changelog", comment: "Badge shown when release notes come from a general changelog.")
+		self.notesBadgeLabel.font = .systemFont(ofSize: 10, weight: .semibold)
+		self.notesBadgeLabel.textColor = Theme.Color.accent
+		self.notesBadgeLabel.translatesAutoresizingMaskIntoConstraints = false
+		self.notesBadgeView.wantsLayer = true
+		self.notesBadgeView.layer?.cornerRadius = 12
+		self.notesBadgeView.layer?.masksToBounds = true
+		self.notesBadgeView.addSubview(self.notesBadgeLabel)
+		NSLayoutConstraint.activate([
+			self.notesBadgeLabel.leadingAnchor.constraint(equalTo: self.notesBadgeView.leadingAnchor, constant: 9),
+			self.notesBadgeLabel.trailingAnchor.constraint(equalTo: self.notesBadgeView.trailingAnchor, constant: -9),
+			self.notesBadgeLabel.topAnchor.constraint(equalTo: self.notesBadgeView.topAnchor, constant: 5),
+			self.notesBadgeLabel.bottomAnchor.constraint(equalTo: self.notesBadgeView.bottomAnchor, constant: -5)
+		])
+
+		let spacer = NSView()
+		spacer.setContentHuggingPriority(.defaultLow, for: .horizontal)
+		self.notesHeaderView.orientation = .horizontal
+		self.notesHeaderView.alignment = .centerY
+		self.notesHeaderView.spacing = Theme.Spacing.medium
+		self.notesHeaderView.distribution = .fill
+		self.notesHeaderView.translatesAutoresizingMaskIntoConstraints = false
+		self.notesHeaderView.addArrangedSubview(self.notesTitleLabel)
+		self.notesHeaderView.addArrangedSubview(spacer)
+		self.notesHeaderView.addArrangedSubview(self.notesBadgeView)
+		self.notesHeaderView.isHidden = true
+
+		self.view.addSubview(self.notesHeaderView, positioned: .above, relativeTo: self.appInfoBackgroundView)
+		NSLayoutConstraint.activate([
+			self.notesHeaderView.leadingAnchor.constraint(equalTo: self.view.leadingAnchor, constant: 34),
+			self.notesHeaderView.trailingAnchor.constraint(equalTo: self.view.trailingAnchor, constant: -34),
+			self.notesHeaderView.topAnchor.constraint(equalTo: self.appInfoBackgroundView.bottomAnchor, constant: 24),
+			self.notesHeaderView.heightAnchor.constraint(equalToConstant: 24)
+		])
+
+		self.notesCardBackgroundView.translatesAutoresizingMaskIntoConstraints = false
+		self.notesCardBackgroundView.wantsLayer = true
+		self.notesCardBackgroundView.layer?.cornerRadius = Theme.Radius.card
+		self.notesCardBackgroundView.layer?.masksToBounds = true
+		self.notesCardBackgroundView.layer?.borderWidth = 0.5
+		self.notesCardBackgroundView.isHidden = true
+		self.view.addSubview(self.notesCardBackgroundView, positioned: .below, relativeTo: self.notesHeaderView)
+		NSLayoutConstraint.activate([
+			self.notesCardBackgroundView.leadingAnchor.constraint(equalTo: self.view.leadingAnchor, constant: 20),
+			self.notesCardBackgroundView.trailingAnchor.constraint(equalTo: self.view.trailingAnchor, constant: -20),
+			self.notesCardBackgroundView.topAnchor.constraint(equalTo: self.notesHeaderView.bottomAnchor, constant: 12),
+			self.notesCardBackgroundView.bottomAnchor.constraint(equalTo: self.view.bottomAnchor, constant: -20)
+		])
+	}
+
+	/// Resolves the window background against the current appearance.
+	private func updateBackgroundColor() {
+		self.view.effectiveAppearance.performAsCurrentDrawingAppearance {
+			self.view.layer?.backgroundColor = Theme.Color.windowBackground.cgColor
+			self.appInfoBackgroundView.layer?.borderColor = Theme.Color.border.cgColor
+			self.versionCardView.layer?.backgroundColor = Theme.Color.surface.cgColor
+			self.versionCardView.layer?.borderColor = Theme.Color.border.cgColor
+			self.notesBadgeView.layer?.backgroundColor = Theme.Color.accentSoft.cgColor
+			self.notesCardBackgroundView.layer?.backgroundColor = Theme.Color.surface.cgColor
+			self.notesCardBackgroundView.layer?.borderColor = Theme.Color.border.cgColor
+		}
 	}
 	
     
@@ -194,9 +394,12 @@ class ReleaseNotesViewController: NSViewController {
         self.appNameTextField.stringValue = app.name
         
 		// Version Information
-        if let versionInformation = app.localizedVersionInformation {
-			self.appVersionTextField.stringValue = versionInformation.combined(includeNew: app.updateAvailable)
+		if let versionInformation = app.localizedVersionInformation {
+			self.appVersionTextField.stringValue = versionInformation.compact
 		}
+		self.versionNoteLabel.stringValue = app.updateAvailable
+			? NSLocalizedString("NewVersionReady", value: "New version ready", comment: "Note in the version card when an update is available.")
+			: NSLocalizedString("VersionCurrent", value: "Up to date", comment: "Note in the version card when the installed app is current.")
 		
 		// Support state
 		self.supportStateButton.isHidden = !(AppListSettings.shared.includeUnsupportedApps || AppListSettings.shared.includeAppsWithLimitedSupport)
@@ -204,6 +407,10 @@ class ReleaseNotesViewController: NSViewController {
 			self.supportStateButton.title = app.source.supportState.compactLabel
 			self.supportStateButton.image = app.source.supportState.statusImage
 		}
+
+		// Source badge
+		self.sourceBadgeView.configure(with: app.source)
+		self.sourceBadgeView.isHidden = app.source == .vendor
 		
 		// Icon
 		IconCache.shared.icon(for: app) { (image) in
@@ -251,19 +458,37 @@ class ReleaseNotesViewController: NSViewController {
         
         guard let controller = self.content?.controller else { return }
         let view = controller.view
+		let showsApp = self.app != nil
+		let showsNotesHeader = showsApp && type == .text
+		self.notesHeaderView.isHidden = !showsNotesHeader
+		self.notesCardBackgroundView.isHidden = !showsNotesHeader
         
-        self.addChild(controller)
-        self.view.addSubview(view, positioned: .below, relativeTo: self.view.subviews.first)
+		self.addChild(controller)
+		let relativeView = showsNotesHeader ? self.notesCardBackgroundView : self.appInfoBackgroundView
+		self.view.addSubview(view, positioned: .above, relativeTo: relativeView)
         view.translatesAutoresizingMaskIntoConstraints = false
         
-		let topAnchor = type.isScrollable || self.app == nil ? self.view.topAnchor : appInfoBackgroundView.bottomAnchor
+		let topAnchor: NSLayoutYAxisAnchor
+		let topConstant: CGFloat
+		if showsNotesHeader {
+			topAnchor = self.notesHeaderView.bottomAnchor
+			topConstant = 12
+		} else if showsApp {
+			topAnchor = self.appInfoBackgroundView.bottomAnchor
+			topConstant = appInfoContentSpacing
+		} else {
+			topAnchor = self.view.topAnchor
+			topConstant = 0
+		}
+		let horizontalInset: CGFloat = showsApp ? 20 : 0
+		let bottomInset: CGFloat = showsApp ? 20 : 0
 		
-        var constraints = [NSLayoutConstraint]()
-        
-        constraints.append(topAnchor.constraint(equalTo: view.topAnchor, constant: 0))
-        constraints.append(self.view.bottomAnchor.constraint(equalTo: view.bottomAnchor, constant: 0))
-        constraints.append(self.view.leadingAnchor.constraint(equalTo: view.leadingAnchor, constant: 0))
-        constraints.append(self.view.trailingAnchor.constraint(equalTo: view.trailingAnchor, constant: 0))
+		var constraints = [NSLayoutConstraint]()
+
+		constraints.append(topAnchor.constraint(equalTo: view.topAnchor, constant: topConstant))
+        constraints.append(self.view.bottomAnchor.constraint(equalTo: view.bottomAnchor, constant: -bottomInset))
+        constraints.append(self.view.leadingAnchor.constraint(equalTo: view.leadingAnchor, constant: horizontalInset))
+        constraints.append(self.view.trailingAnchor.constraint(equalTo: view.trailingAnchor, constant: -horizontalInset))
         
         NSLayoutConstraint.activate(constraints)
 		
@@ -293,10 +518,9 @@ class ReleaseNotesViewController: NSViewController {
         self.updateInsets()
     }
     
-    /// Updates the top inset of the release notes scrollView
+    /// Updates the top inset of the release notes scrollView.
     private func updateInsets() {
-        let inset = self.appInfoBackgroundView.frame.size.height
-        self.content?.textController?.updateInsets(with: inset)
+		self.content?.textController?.updateInsets(with: 0)
     }
     
     /// Switches the content to error and displays the localized error

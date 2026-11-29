@@ -26,3 +26,17 @@ class UpdateTableView: NSTableView {
     }
     
 }
+
+/// A quiet, rounded selection treatment for application rows.
+final class UpdateRowView: NSTableRowView {
+	override func drawSelection(in dirtyRect: NSRect) {
+		guard selectionHighlightStyle != .none else { return }
+
+		let inset = NSInsetRect(dirtyRect, 8, 4)
+		let path = NSBezierPath(roundedRect: inset, xRadius: Theme.Radius.row, yRadius: Theme.Radius.row)
+		effectiveAppearance.performAsCurrentDrawingAppearance {
+			Theme.Color.accentSoft.setFill()
+			path.fill()
+		}
+	}
+}

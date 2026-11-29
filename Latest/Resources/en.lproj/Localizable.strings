@@ -2,11 +2,7 @@
 "AppSource" = "Source: %@";
 
 /* Error description when the attempt to update an app from the App Store failed because the user is not signed in with their App Store account. */
-"AppStoreNotSignedInError" = "Not Signed In";
-
 /* Error description when the attempt to update an app from the App Store failed because the user is not signed in with their App Store account. */
-"AppStoreNotSignedInErrorRecoverySuggestion" = "Sign in to the Mac App Store to update this app.";
-
 /* The source name of apps loaded from the App Store. */
 "AppStoreSource" = "Mac App Store";
 
@@ -48,6 +44,9 @@
 
 /* The source name for apps checked via the Homebrew package manager. */
 "HomebrewSource" = "Homebrew";
+
+/* Source badge for apps that publish their own update feed. */
+"VendorSource" = "App";
 
 /* Table Section Header for ignored apps */
 "IgnoredAppsSection" = "Ignored Apps";
@@ -152,28 +151,134 @@
 "UpdateAllToolbarItemToolTip" = "Update all Apps";
 
 /* Shown when the update helper is not installed. */
-"InstallHelperNotFoundErrorDescription" = "To install App Store updates within Latest, a helper must be installed. If you don't want to install the helper, you can update apps via the App Store manually.";
-
 /* Shown when the update helper is installed but disabled, requiring approval. */
-"InstallHelperRequiresApprovalErrorDescription" = "Enable the update helper in Settings to install updates within Latest.";
-
 /* Title of the alert prompting to install or enable the update helper */
-"UpdateInstallHelperAlert.Title" = "Update Helper Required";
-
 /* Checkbox title to always open the App Store instead of using the helper */
-"UpdateInstallHelperAlert.SuppressionTitle" = "Always open App Store";
-
 /* Primary button to install the update helper */
-"UpdateInstallHelperAlert.Primary.InstallHelper" = "Install Helper";
-
 /* Primary button to open Settings to enable the update helper */
-"UpdateInstallHelperAlert.Primary.OpenSettings" = "Open Settings";
-
 /* Button to update the app in the App Store */
-"UpdateInstallHelperAlert.Secondary.AppStore" = "Update In App Store";
-
 /* Cancel button in the helper alert */
-"UpdateInstallHelperAlert.Cancel" = "Cancel";
-
 /* Short description of an error when communicating with the apps install helper. */
-"InstallHelperCommunicationFailedError" = "Latest failed to update this app because a problem with the helper application.";
+/* Empty state title when updates exist but are filtered out by the current settings. */
+"HiddenUpdatesTitle" = "Updates are hidden";
+
+/* Empty state description when one update is hidden by the limited-support setting. */
+"HiddenUpdatesDescriptionOne" = "One app has an update, but limited-support apps are hidden.";
+
+/* Empty state description when multiple updates are hidden by the limited-support setting. The placeholder is the number of apps. */
+"HiddenUpdatesDescriptionMany" = "%d apps have updates, but limited-support apps are hidden.";
+
+/* Button on the empty updates screen that reveals apps with limited support. */
+"ShowLimitedSupportAction" = "Show Limited Support";
+
+/* Additional localized UI and scan-status strings. */
+"AndMoreUpdates" = "and %d more";
+"AutomaticCheckDueNow" = "Automatic check is due";
+"AutomaticChecksDisabled" = "Automatic checks are off";
+"AutomaticallyCheckForUpdates" = "Check for updates automatically";
+"AutomationSettingsTab" = "Automation";
+"BackgroundChecksNote" = "Checks run while Latest is open. Closing the window keeps it running in the menu bar.";
+"BackgroundChecksSection" = "Background Checks";
+"CheckAgainAction" = "Check Again";
+"CheckEvery" = "Check interval";
+"CheckIntervalDaily" = "Every day";
+"CheckIntervalHourly" = "Every hour";
+"CheckIntervalHours" = "Every %d hours";
+"CheckIntervalSixHours" = "Every 6 hours";
+"CheckIntervalTwelveHours" = "Every 12 hours";
+"CheckIntervalWeekly" = "Every week";
+"CheckNowAction" = "Check Now";
+"CheckingForUpdatesDescription" = "Installed apps are being checked. This may take a moment.";
+"CheckingForUpdatesStatus" = "Checking for updates…";
+"CheckingNowAction" = "Checking…";
+"CompactVersionFormat" = "%1$@ → %2$@";
+"EverythingUpToDateTitle" = "Everything is up to date";
+"FirstSeenDateTooltip" = "Latest first saw this version on this date";
+"HomebrewBuiltInUpdateHint" = "Latest installs this update directly through Homebrew.";
+"HomebrewNotInstalledError" = "Homebrew cask package is not installed";
+"HomebrewUpdateFailedError" = "Homebrew could not update this app";
+"LastCheckedFormat" = "Last check: %@";
+"Later" = "Later";
+"LessThanAMinute" = "less than a minute";
+"LoginItemApprovalMessage" = "Allow Latest to open at login in System Settings › General › Login Items.";
+"LoginItemApprovalTitle" = "Approval Required";
+"LoginItemErrorTitle" = "Could not change login item";
+"MenuBarCheckAction" = "Check for Updates";
+"MenuBarChecking" = "Latest — Checking…";
+"MenuBarCheckingAction" = "Checking…";
+"MenuBarNote" = "The menu bar item shows the number of available updates and stays available after the window is closed.";
+"MenuBarOneUpdate" = "Latest — 1 update available";
+"MenuBarOpenLatest" = "Open Latest";
+"MenuBarQuit" = "Quit Latest";
+"MenuBarSection" = "Menu Bar";
+"MenuBarSettings" = "Settings…";
+"MenuBarUpToDate" = "Latest — Up to date";
+"MenuBarUpdateAll" = "Update All";
+"MenuBarUpdateAllCount" = "Update All (%d)";
+"MenuBarUpdatesAvailable" = "Latest — %d updates available";
+"MenuBarUpdatesSection" = "Available Updates";
+"NextAutomaticCheckFormat" = "Next automatic check: in %@";
+"NoSearchResultsDescription" = "Try a different name or search term.";
+"NoSearchResultsTitle" = "No matching apps";
+"NoUpdateChecksYet" = "No update check has run yet";
+"NoUpdatesDescription" = "Check your installed apps for available updates.";
+"NotificationsAllowedStatus" = "System notifications are allowed";
+"NotificationsDeniedStatus" = "Notifications are blocked";
+"NotificationsNotDeterminedStatus" = "Permission has not been requested";
+"NotificationsProvisionalStatus" = "Notifications are delivered quietly";
+"NotifyAboutUpdates" = "Notify me when updates are available";
+"OneUpdateAvailable" = "1 update available";
+"OpenAtLogin" = "Open Latest at login";
+"OpenNotificationSettings" = "Open Settings";
+"OpenSystemSettings" = "Open System Settings";
+"ShowInMenuBar" = "Show Latest in the menu bar";
+"SparkleSource" = "Sparkle";
+"StartupSection" = "Startup";
+"StatusSection" = "Status";
+"UpdateAllToolbarItemCount" = "Update All (%d)";
+"UpdateAllToolbarItemTitle" = "Update All";
+"UpdateSomeAppsCount" = "Update %d Apps";
+"UpdatesAvailable" = "%d updates available";
+"NotManagedByHomebrewError" = "Not managed by Homebrew";
+"ScanPartialTitle" = "Some apps could not be checked";
+"ScanPartialDescription" = "%d apps could not be checked. Available update information is shown, but the list may be incomplete.";
+"ScanFailedTitle" = "Update check failed";
+"ScanFailedDescription" = "%d apps could not be checked. Latest cannot confirm that everything is up to date.";
+"RetryScanAction" = "Try Again";
+"ScanFailedStatus" = "Update check failed";
+"ScanPartialStatus" = "%d apps could not be checked";
+"MenuBarScanFailed" = "Latest — Update check failed";
+"MenuBarScanPartial" = "Latest — %d apps could not be checked";
+"GenericChangelogTitle" = "%@ changelog";
+"GenericChangelogVersionNotice" = "This is a general changelog and may not be specific to the selected version.";
+"GenericChangelogSelectedVersion" = "This is a general changelog and may not be specific to the selected version (%@).";
+
+/* Toolbar, locations, and date semantics. */
+"ToolbarOneUpdate" = "1 update available";
+"ToolbarUpdatesAvailable" = "%d updates available";
+"ReleaseDateTooltip" = "Release date";
+"LocationsColumnTitle" = "Location / app count";
+"LocationColumnTitle" = "Location";
+"AppCountColumnTitle" = "App count";
+"DirectoryActionsAccessibilityLabel" = "Directory actions";
+"DirectoryActionsAccessibilityHelp" = "Add or remove an application directory.";
+"AddDirectoryAction" = "Add directory";
+"RemoveDirectoryAction" = "Remove selected directory";
+"AppCountTooltip" = "%d apps";
+"SystemApplicationsLocation" = "System applications";
+"SystemApplicationsLocationWithPath" = "System applications (%@)";
+"UserApplicationsLocation" = "User applications";
+"UserApplicationsLocationWithPath" = "User applications (%@)";
+
+/* Quiet Pro sidebar and detail cards. */
+"AppUpdatesEyebrow" = "APP UPDATES";
+"AppsWaitingHeadline" = "%d apps waiting for you";
+"EverythingCurrentHeadline" = "Everything is up to date";
+"ListFilterAll" = "All";
+"ListFilterUpdates" = "Updates";
+"ListFilterInstalled" = "Installed";
+"ReleaseNotesTitle" = "Release notes";
+"VersionEyebrow" = "VERSION";
+"GeneralChangelogBadge" = "General changelog";
+"NewVersionReady" = "New version ready";
+"VersionCurrent" = "Up to date";

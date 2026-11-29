@@ -47,6 +47,9 @@ class UpdateButton: NSButton {
 	
 	/// Whether an action button such as "Open" or "Update" should be displayed
 	@IBInspectable var showActionButton: Bool = true
+
+	/// Whether the button uses the larger, solid Quiet Pro action treatment.
+	@IBInspectable var isProminent: Bool = false
 	
 	/// The app for which update progress should be displayed.
 	var app: App? {
@@ -74,7 +77,7 @@ class UpdateButton: NSButton {
 	}
 	
 	/// The background color for this button. Animatable.
-	@objc dynamic var backgroundColor: NSColor = #colorLiteral(red: 0.9488552213, green: 0.9487094283, blue: 0.9693081975, alpha: 1) {
+	@objc dynamic var backgroundColor: NSColor = NSColor.controlAccentColor.withAlphaComponent(0.12) {
 		didSet {
 			self.needsDisplay = true
 		}
@@ -93,7 +96,7 @@ class UpdateButton: NSButton {
 		self.action = #selector(performAction(_:))
 		
 		self.isBordered = false
-		self.contentTintColor = .controlAccentColor
+		self.contentTintColor = Theme.Color.accent
 	}
 	
 	deinit {
@@ -107,15 +110,15 @@ class UpdateButton: NSButton {
 	
 	override var intrinsicContentSize: NSSize {
 		var size = super.intrinsicContentSize
-		
-		if (self.title.count > 0) {
-			size.height = 21
-			size.width += 12
+
+		if self.title.count > 0 {
+			size.height = self.isProminent ? 32 : 24
+			size.width += self.isProminent ? 24 : 10
 		} else {
-			size.height = 31
+			size.height = self.isProminent ? 32 : 31
 			size.width = size.height
 		}
-		
+
 		return size
 	}
 		
@@ -140,8 +143,9 @@ class UpdateButton: NSButton {
 		case .downloading(let loadedSize, let totalSize):
 			self.updateInterfaceVisibility(with: .progress)
 			
-			// Downloading goes to 75% of the progress
-			self.contentCell.updateProgress = (Double(loadedSize) / Double(totalSize)) * 0.75
+			// Downloading goes to 75% of the progress. Unknown total sizes stay at zero.
+			let fraction = totalSize > 0 ? Double(loadedSize) / Double(totalSize) : 0
+			self.contentCell.updateProgress = min(max(fraction, 0), 1) * 0.75
 			
 			let byteFormatter = ByteCountFormatter()
 			byteFormatter.countStyle = .file

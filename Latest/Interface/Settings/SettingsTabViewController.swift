@@ -36,8 +36,24 @@ class SettingsTabViewController: NSTabViewController {
 	
 	// MARK: - View Lifecycle
 	
+	override func viewDidLoad() {
+		super.viewDidLoad()
+
+		let automationItem = NSTabViewItem(viewController: AutomationSettingsViewController())
+		automationItem.label = NSLocalizedString("AutomationSettingsTab", value: "Automation", comment: "Settings tab title for background checks and the menu bar item.")
+		automationItem.image = NSImage(systemSymbolName: "clock.arrow.circlepath", accessibilityDescription: nil)
+		insertTabViewItem(automationItem, at: 1)
+		tabView.tabViewBorderType = .none
+		tabView.controlSize = .regular
+		NSLayoutConstraint.activate([
+			tabView.widthAnchor.constraint(greaterThanOrEqualToConstant: 440),
+			tabView.heightAnchor.constraint(greaterThanOrEqualToConstant: 400)
+		])
+	}
+
 	override func viewWillAppear() {
 		super.viewWillAppear()
+		view.window?.toolbarStyle = .preference
 		prepareForPresentation(of: tabView.selectedTabViewItem)
 	}
 	
@@ -60,15 +76,8 @@ class SettingsTabViewController: NSTabViewController {
 	
 	// MARK: - Animation
 	
-	private lazy var tabViewSizes: [NSTabViewItem: NSSize] = [:]
-	
 	private func prepareForPresentation(of tabViewItem: NSTabViewItem?) {
 		(tabViewItem?.viewController as? SettingsTabItemViewController)?.prepareForAnimation()
-
-		// Cache the size of the tab item
-		if let tabViewItem = tabViewItem, let size = tabViewItem.view?.frame.size {
-			tabViewSizes[tabViewItem] = size
-		}
 	}
 	
 	private func commitPresentation(of tabViewItem: NSTabViewItem?, animated: Bool) {
@@ -78,23 +87,23 @@ class SettingsTabViewController: NSTabViewController {
 		}
 	}
 	
-    /// Resizes the window so that it fits the content of the tab.
+	/// Applies the same content size to the tab controller and its host window.
+	func applySharedContentSize() {
+		view.window?.setContentSize(NSSize(width: 440, height: 400))
+	}
+
+    /// Resizes the window to the shared settings content size.
 	private func resizeWindowToFit(tabViewItem: NSTabViewItem, animated: Bool) {
-        guard let size = tabViewSizes[tabViewItem], let window = view.window else {
+        guard view.window != nil else {
             return
         }
 
-        let contentRect = NSRect(x: 0, y: 0, width: size.width, height: size.height)
-        let contentFrame = window.frameRect(forContentRect: contentRect)
-        let toolbarHeight = window.frame.size.height - contentFrame.size.height
-        let newOrigin = NSPoint(x: window.frame.origin.x, y: window.frame.origin.y + toolbarHeight)
-        let newFrame = NSRect(origin: newOrigin, size: contentFrame.size)
+		applySharedContentSize()
+		let newFrame = view.window?.frame ?? .zero
 		
-		window.setFrame(newFrame, display: false, animate: animated)
-
 		if animated {
 			NSAnimationContext.runAnimationGroup { context in
-				context.duration = window.animationResizeTime(newFrame)
+				context.duration = view.window?.animationResizeTime(newFrame) ?? 0
 			} completionHandler: {
 				(tabViewItem.viewController as? SettingsTabItemViewController)?.commitAnimation()
 			}

@@ -52,13 +52,37 @@ class MainWindowController: NSWindowController, NSMenuItemValidation, NSMenuDele
     
     /// The button that triggers an reload/recheck for updates
     @IBOutlet weak var reloadTouchBarButton: NSButton!
+
+	let updateCountLabel = NSTextField(labelWithString: "0")
+	lazy var updateCountToolbarView: NSView = {
+		let view = UpdateCountToolbarView()
+		view.translatesAutoresizingMaskIntoConstraints = false
+		self.updateCountLabel.translatesAutoresizingMaskIntoConstraints = false
+		self.updateCountLabel.font = .monospacedDigitSystemFont(ofSize: 11, weight: .semibold)
+		self.updateCountLabel.textColor = Theme.Color.accent
+		self.updateCountLabel.alignment = .center
+		self.updateCountLabel.setContentHuggingPriority(.required, for: .horizontal)
+		self.updateCountLabel.setContentCompressionResistancePriority(.required, for: .horizontal)
+		view.addSubview(self.updateCountLabel)
+		NSLayoutConstraint.activate([
+			self.updateCountLabel.centerYAnchor.constraint(equalTo: view.centerYAnchor),
+			self.updateCountLabel.leadingAnchor.constraint(equalTo: view.leadingAnchor, constant: 5),
+			self.updateCountLabel.trailingAnchor.constraint(equalTo: view.trailingAnchor, constant: -5),
+			view.widthAnchor.constraint(greaterThanOrEqualToConstant: 28),
+			view.heightAnchor.constraint(equalToConstant: 24)
+		])
+		return view
+	}()
     
     override func windowDidLoad() {
         super.windowDidLoad()
     
 		self.window?.titlebarAppearsTransparent = true
+		self.window?.titleVisibility = .visible
 		self.window?.title = Bundle.main.localizedInfoDictionary?[kCFBundleNameKey as String] as! String
+		self.window?.backgroundColor = Theme.Color.windowBackground
 		self.window?.toolbarStyle = .unified
+		self.enforceMinimumWindowSize()
 		
 		// Set ourselves as the view menu delegate
 		NSApplication.shared.mainMenu?.item(at: MainMenuItem.view.rawValue)?.submenu?.delegate = self
@@ -79,6 +103,28 @@ class MainWindowController: NSWindowController, NSMenuItemValidation, NSMenuDele
         }
     }
 
+	/// Keeps restored windows from reopening at a cramped size.
+	override func showWindow(_ sender: Any?) {
+		super.showWindow(sender)
+		self.enforceMinimumWindowSize()
+	}
+
+	/// Ensures the split layout has enough room for the sidebar and detail cards.
+	private func enforceMinimumWindowSize() {
+		guard let window = self.window else { return }
+
+		let minimumSize = NSSize(width: 860, height: 560)
+		window.minSize = minimumSize
+
+		guard window.frame.width < minimumSize.width || window.frame.height < minimumSize.height else { return }
+
+		var frame = window.frame
+		frame.size.width = max(frame.width, minimumSize.width)
+		frame.size.height = max(frame.height, minimumSize.height)
+		window.setFrame(frame, display: true)
+		window.center()
+	}
+
     
     // MARK: - Action Methods
     
@@ -87,30 +133,15 @@ class MainWindowController: NSWindowController, NSMenuItemValidation, NSMenuDele
         self.listViewController.checkForUpdates()
     }
     
-    /// Open all apps that have an update available. If apps from the Mac App Store are there as well, open the Mac App Store
+    /// Performs all available built-in updates.
     @IBAction func updateAll(_ sender: Any?) {
 		let apps = UpdateCheckCoordinator.shared.appProvider.updatableApps
 		
-		// Check if there are app store updates
-		if apps.contains(where: { $0.bundle.source == .appStore }) {
-			do {
-				try AppStoreUpdateOperation.prepareForUpdates()
-			} catch {
-				let updatesPage = URL(string: "macappstore://apps.apple.com/updates")!
-				if !AppStoreUpdateSettings.alwaysPerformManualUpdates.active {
-					UpdateInstallHelperAlert.present(with: error, fallbackURL: updatesPage)
-				} else {
-					NSWorkspace.shared.open(updatesPage)
-				}
-			}
-		}
-		
-		// Iterate all updatable apps and perform update
-		apps.forEach({ app in
+		apps.forEach { app in
 			if !app.isUpdating {
 				app.performUpdate(isBulkUpdate: true)
 			}
-		})
+		}
     }
     	
 	@IBAction func performFindPanelAction(_ sender: Any?) {
@@ -194,6 +225,7 @@ class MainWindowController: NSWindowController, NSMenuItemValidation, NSMenuDele
 		self.progressIndicator.startAnimation(updateChecker)
 
 		self.window?.toolbar?.validateVisibleItems()
+		self.listViewController.refreshScanStatus()
 	}
     
     /// This implementation activates the progress indicator, sets its max value and disables the reload button
@@ -212,6 +244,7 @@ class MainWindowController: NSWindowController, NSMenuItemValidation, NSMenuDele
 	func updateCheckerDidFinishCheckingForUpdates(_ updateChecker: UpdateCheckCoordinator) {
 		self.isRunningUpdateCheck = false
 		self.window?.toolbar?.validateVisibleItems()
+		self.listViewController.refreshScanStatus()
 	}
     
 	
@@ -245,6 +278,13 @@ class MainWindowController: NSWindowController, NSMenuItemValidation, NSMenuDele
 		}
 	}
 
+
+    /// Shows the main window and selects the app with the given identifier.
+	func showApp(with identifier: App.Bundle.Identifier) {
+		self.showWindow(nil)
+		self.window?.makeKeyAndOrderFront(nil)
+		self.listViewController.selectApp(with: identifier)
+	}
     
     // MARK: - Private Methods
     	
@@ -281,7 +321,24 @@ extension MainWindowController: NSWindowDelegate {
 
 extension MainWindowController: NSToolbarItemValidation {
 	func validateToolbarItem(_ item: NSToolbarItem) -> Bool {
+		if item.itemIdentifier == .updateAllActionItem {
+			self.updateUpdateAllToolbarItem()
+		}
 		guard let action = item.action else { return true }
 		return validate(action)
+	}
+}
+
+private final class UpdateCountToolbarView: NSView {
+	override func draw(_ dirtyRect: NSRect) {
+		let rect = NSInsetRect(bounds, 1, 1)
+		let path = NSBezierPath(roundedRect: rect, xRadius: Theme.Radius.row, yRadius: Theme.Radius.row)
+		effectiveAppearance.performAsCurrentDrawingAppearance {
+			Theme.Color.accentSoft.setFill()
+			path.fill()
+			Theme.Color.border.setStroke()
+			path.lineWidth = 0.5
+			path.stroke()
+		}
 	}
 }
