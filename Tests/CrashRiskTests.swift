@@ -1,0 +1,221 @@
+//
+//  CrashRiskTests.swift
+//  LatestTests
+//
+//  Regression tests for the crash risks P1-4, P2-7 and P2-11 of the audit.
+//
+
+import XCTest
+@testable import Latest
+
+/// Creates a minimal app bundle that `BundleCollector` and `Bundle(url:)` accept.
+private func makeAppBundle(in directory: URL, name: String, bundleIdentifier: String, version: String) throws -> URL {
+	let appURL = directory.appendingPathComponent("\(name).app", isDirectory: true)
+	let contents = appURL.appendingPathComponent("Contents", isDirectory: true)
+	try FileManager.default.createDirectory(at: contents, withIntermediateDirectories: true)
+	let info: [String: Any] = [
+		"CFBundleIdentifier": bundleIdentifier,
+		"CFBundleName": name,
+		"CFBundleShortVersionString": version,
+		"CFBundleVersion": version,
+		"CFBundlePackageType": "APPL"
+	]
+	let data = try PropertyListSerialization.data(fromPropertyList: info, format: .xml, options: 0)
+	try data.write(to: contents.appendingPathComponent("Info.plist"))
+	return appURL
+}
+
+private func makeTemporaryDirectory() throws -> URL {
+	let url = FileManager.default.temporaryDirectory.appendingPathComponent("LatestTests-\(UUID().uuidString)", isDirectory: true)
+	try FileManager.default.createDirectory(at: url, withIntermediateDirectories: true)
+	return url
+}
+
+// MARK: - P1-4
+
+final class AppDirectoryConcurrencyTest: XCTestCase {
+
+	private var root: URL!
+
+	override func setUpWithError() throws {
+		root = try makeTemporaryDirectory()
+	}
+
+	override func tearDownWithError() throws {
+		try? FileManager.default.removeItem(at: root)
+	}
+
+	func testObservesDeleteAndRenameEvents() {
+		XCTAssertTrue(AppDirectory.observedEvents.contains(.write))
+		XCTAssertTrue(AppDirectory.observedEvents.contains(.delete))
+		XCTAssertTrue(AppDirectory.observedEvents.contains(.rename))
+	}
+
+	func testDuplicateLocationsDoNotTrap() {
+		let folder = root.appendingPathComponent("Apps", isDirectory: true)
+		let sameWithSlash = URL(fileURLWithPath: folder.path + "/")
+		let sameWithDot = folder.appendingPathComponent(".")
+		var created = 0
+
+		let map = AppLibrary.directoryMap(for: [folder, sameWithSlash, sameWithDot, folder], existing: [:]) { url in
+			created += 1
+			return AppDirectory(url: url, updateHandler: {})
+		}
+
+		XCTAssertEqual(map.count, 1)
+		XCTAssertEqual(created, 1)
+	}
+
+	func testValidDirectoriesAreReusedAndMovedOnesReplaced() throws {
+		let folder = root.appendingPathComponent("Apps", isDirectory: true)
+		try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
+		let key = folder.standardizedFileURL
+
+		let first = AppLibrary.directoryMap(for: [folder], existing: [:]) { AppDirectory(url: $0, updateHandler: {}) }
+		let second = AppLibrary.directoryMap(for: [folder], existing: first) { _ in
+			XCTFail("A valid directory must be reused")
+			return AppDirectory(url: key, updateHandler: {})
+		}
+		XCTAssertTrue(first[key] === second[key])
+
+		let missing = root.appendingPathComponent("Missing", isDirectory: true)
+		let invalid = AppDirectory(url: missing, updateHandler: {})
+		XCTAssertFalse(invalid.isValid)
+		var replaced = false
+		_ = AppLibrary.directoryMap(for: [missing], existing: [missing.standardizedFileURL: invalid]) { url in
+			replaced = true
+			return AppDirectory(url: url, updateHandler: {})
+		}
+		XCTAssertTrue(replaced)
+	}
+
+	func testUnopenableDirectoryStillReportsOnce() {
+		let reported = expectation(description: "handler called")
+		let directory = AppDirectory(url: root.appendingPathComponent("Missing"), updateHandler: { reported.fulfill() })
+		wait(for: [reported], timeout: 1)
+		XCTAssertEqual(directory.bundles.count, 0)
+	}
+
+	func testConcurrentCollectionAndReadsAreSafe() throws {
+		for index in 0..<5 {
+			_ = try makeAppBundle(in: root, name: "App\(index)", bundleIdentifier: "com.example.app\(index)", version: "1.\(index)")
+		}
+		let directory = AppDirectory(url: root, updateHandler: {})
+		XCTAssertEqual(directory.bundles.count, 5)
+
+		DispatchQueue.concurrentPerform(iterations: 200) { iteration in
+			if iteration.isMultiple(of: 4) {
+				directory.collectBundles()
+			} else {
+				XCTAssertEqual(directory.bundles.count, 5)
+			}
+		}
+	}
+
+	func testRenamedDirectoryIsMarkedInvalid() throws {
+		let folder = root.appendingPathComponent("Apps", isDirectory: true)
+		try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
+		_ = try makeAppBundle(in: folder, name: "App", bundleIdentifier: "com.example.app", version: "1.0")
+
+		let invalidated = expectation(description: "directory invalidated")
+		invalidated.assertForOverFulfill = false
+		var directory: AppDirectory?
+		directory = AppDirectory(url: folder) {
+			if directory?.isValid == false { invalidated.fulfill() }
+		}
+		XCTAssertEqual(directory?.bundles.count, 1)
+
+		try FileManager.default.moveItem(at: folder, to: root.appendingPathComponent("Renamed", isDirectory: true))
+		wait(for: [invalidated], timeout: 5)
+		XCTAssertEqual(directory?.bundles.count, 0)
+	}
+
+	func testDirectoryIsReleasedWithoutRetainCycle() throws {
+		weak var weakDirectory: AppDirectory?
+		autoreleasepool {
+			let directory = AppDirectory(url: root, updateHandler: {})
+			weakDirectory = directory
+			XCTAssertTrue(directory.isValid)
+		}
+		XCTAssertNil(weakDirectory)
+	}
+
+}
+
+// MARK: - P2-7
+
+final class SortOrderDefaultsTest: XCTestCase {
+
+	private let key = "SortOptionsKey"
+	private var previous: Any?
+
+	override func setUp() {
+		previous = UserDefaults.standard.object(forKey: key)
+	}
+
+	override func tearDown() {
+		if let previous {
+			UserDefaults.standard.set(previous, forKey: key)
+		} else {
+			UserDefaults.standard.removeObject(forKey: key)
+		}
+	}
+
+	func testUnknownSortOrderFallsBackToDefault() {
+		UserDefaults.standard.set(99, forKey: key)
+		XCTAssertEqual(AppListSettings.shared.sortOrder, .updateDate)
+
+		UserDefaults.standard.set(-1, forKey: key)
+		XCTAssertEqual(AppListSettings.shared.sortOrder, .updateDate)
+	}
+
+	func testKnownSortOrderIsKept() {
+		UserDefaults.standard.set(AppListSettings.SortOptions.name.rawValue, forKey: key)
+		XCTAssertEqual(AppListSettings.shared.sortOrder, .name)
+	}
+
+}
+
+// MARK: - P2-11
+
+final class SparkleHostBundleTest: XCTestCase {
+
+	private var root: URL!
+
+	override func setUpWithError() throws {
+		root = try makeTemporaryDirectory()
+	}
+
+	override func tearDownWithError() throws {
+		try? FileManager.default.removeItem(at: root)
+	}
+
+	func testHostBundleIsTheCopyAtTheGivenLocation() throws {
+		let identifier = "com.example.duplicate-\(UUID().uuidString)"
+		let stableFolder = root.appendingPathComponent("Stable", isDirectory: true)
+		let betaFolder = root.appendingPathComponent("Beta", isDirectory: true)
+		try FileManager.default.createDirectory(at: stableFolder, withIntermediateDirectories: true)
+		try FileManager.default.createDirectory(at: betaFolder, withIntermediateDirectories: true)
+		let stable = try makeAppBundle(in: stableFolder, name: "Dup", bundleIdentifier: identifier, version: "1.0")
+		let beta = try makeAppBundle(in: betaFolder, name: "Dup", bundleIdentifier: identifier, version: "2.0-beta")
+
+		let stableBundle = try XCTUnwrap(Sparke.hostBundle(at: stable))
+		let betaBundle = try XCTUnwrap(Sparke.hostBundle(at: beta))
+
+		XCTAssertEqual(stableBundle.bundleURL.resolvingSymlinksInPath(), stable.resolvingSymlinksInPath())
+		XCTAssertEqual(betaBundle.bundleURL.resolvingSymlinksInPath(), beta.resolvingSymlinksInPath())
+		XCTAssertEqual(stableBundle.infoDictionary?["CFBundleShortVersionString"] as? String, "1.0")
+		XCTAssertEqual(betaBundle.infoDictionary?["CFBundleShortVersionString"] as? String, "2.0-beta")
+	}
+
+	func testMissingAppHasNoHostBundle() {
+		XCTAssertNil(Sparke.hostBundle(at: root.appendingPathComponent("Missing.app")))
+	}
+
+	func testStableChannelIsFollowedButBetaIsNot() {
+		// OBS tags every regular release with `stable`; without it the newest release is skipped.
+		XCTAssertTrue(Sparke.allowedChannels.contains("stable"))
+		XCTAssertFalse(Sparke.allowedChannels.contains("beta"))
+	}
+
+}

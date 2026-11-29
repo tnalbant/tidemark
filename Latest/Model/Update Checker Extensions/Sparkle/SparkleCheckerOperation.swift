@@ -62,7 +62,7 @@ class SparkleUpdateCheckerOperation: StatefulOperation, UpdateCheckerOperation, 
 	
 	override func execute() {
 		// Gather app and app bundle
-		guard let bundle = Bundle(identifier: self.app.bundleIdentifier) else {
+		guard let bundle = Sparke.hostBundle(at: self.app.fileURL) else {
 			self.finish(with: LatestError.updateInfoUnavailable)
 			return
 		}
@@ -176,4 +176,8 @@ extension SparkleUpdateCheckerOperation: SPUUpdaterDelegate {
 		return url?.absoluteString
 	}
 	
+	func allowedChannels(for updater: SPUUpdater) -> Set<String> {
+		return Sparke.allowedChannels
+	}
+
 }

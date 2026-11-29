@@ -146,7 +146,8 @@ struct AppListSettings: Observable {
 		}
 		
 		get {
-			SortOptions(rawValue: UserDefaults.standard.integer(forKey: SortOptionsKey))!
+			// Unknown values (old versions, damaged defaults) fall back to the default order instead of crashing.
+			SortOptions(rawValue: UserDefaults.standard.integer(forKey: SortOptionsKey)) ?? .updateDate
 		}
 	}
 	

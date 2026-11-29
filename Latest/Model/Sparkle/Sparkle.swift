@@ -10,6 +10,25 @@ import Foundation
 
 struct Sparke {
 	
+	/// The appcast channels Latest follows in addition to items without a channel.
+	///
+	/// Sparkle ignores every item that carries a `sparkle:channel` unless the updater allows that channel.
+	/// Some apps (OBS, for example) tag even their regular releases as `stable`, so without this the newest
+	/// release is skipped and an old untagged item is reported instead. Beta-like channels stay excluded.
+	static let allowedChannels: Set<String> = ["stable", "release"]
+
+	/// Returns the bundle of the app at the given location.
+	///
+	/// The location is used instead of the bundle identifier, because several copies of an app with the
+	/// same identifier may exist (stable and beta, or a backup) and the identifier may resolve to the wrong one.
+	static func hostBundle(at url: URL) -> Bundle? {
+		guard let bundle = Bundle(url: url),
+			  bundle.bundleURL.resolvingSymlinksInPath().standardizedFileURL == url.resolvingSymlinksInPath().standardizedFileURL else {
+			return nil
+		}
+		return bundle
+	}
+
 	/// Returns the Sparkle feed url for the app at the given URL, if available.
 	static func feedURL(from bundle: Bundle) -> URL? {
 		guard let information = bundle.infoDictionary, let identifier = bundle.bundleIdentifier else {

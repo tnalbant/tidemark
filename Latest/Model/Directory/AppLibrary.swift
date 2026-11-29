@@ -15,13 +15,19 @@ class AppLibrary {
 	typealias UpdateHandler = ([App.Bundle]) -> Void
 	let updateHandler: UpdateHandler
 	
-	/// A list of all application bundles that are available locally.
+	/// A list of all application bundles that are available locally. Safe to read from any thread.
 	var bundles: [App.Bundle] {
-		directories.flatMap { $0.value.bundles}
+		let directories = lock.withLock { self.directories }
+		return directories.flatMap { $0.value.bundles }
 	}
-		
+
+	/// Guards `directories`.
+	private let lock = NSLock()
 	private var directories = [URL: AppDirectory]()
 	
+	/// Serializes directory setup so two queries never rebuild the observers at the same time.
+	private let setupQueue = DispatchQueue(label: "com.max-langer.Latest.AppLibrary")
+
 	/// Initializes the library with the given handler for updates.
 	init(handler: @escaping UpdateHandler) {
 		self.updateHandler = handler
@@ -48,41 +54,60 @@ class AppLibrary {
 	
 	/// Starts the update checking process
 	func startQuery() {
-		DispatchQueue.global().async {
-			self.setupDirectoryObservers()
+		setupQueue.async { [weak self] in
+			self?.setupDirectoryObservers()
 		}
 	}
 		
 	private func setupDirectoryObservers() {
+		let existing = lock.withLock { self.directories }
+		let urls = directoryStore.URLs.filter { directoryStore.isReachable($0) }
+
 		// Use a dispatch group for the initial setup to get contents for all directories before gathering apps
-		var dispatchGroup: DispatchGroup? = self.directories.isEmpty ? DispatchGroup() : nil
+		let dispatchGroup: DispatchGroup? = existing.isEmpty ? DispatchGroup() : nil
 		
-		// Setup directories
-		directories = Dictionary(uniqueKeysWithValues: directoryStore.URLs.compactMap { url in
-			// Skip unreachable directories
-			guard directoryStore.isReachable(url) else { return nil }
-			
+		let directories = Self.directoryMap(for: urls, existing: existing) { url in
 			dispatchGroup?.enter()
+			let initialCollection = OneShot()
 			
-			// Reuse existing directory observations if possible
-			return (url, directories[url] ?? AppDirectory(url: url) {
-				if let dispatchGroup {
-					// Initial mode, notify dispatch group
+			return AppDirectory(url: url) { [weak self] in
+				if let dispatchGroup, initialCollection.fire() {
+					// Initial mode, notify dispatch group once per directory
 					dispatchGroup.leave()
 				} else {
 					// Schedule update
-					self.updateScheduler.add(data: 1)
+					self?.updateScheduler.add(data: 1)
 				}
-			})
-		})
+			}
+		}
+
+		lock.withLock { self.directories = directories }
 		
-		dispatchGroup?.notify(queue: .global()) {
+		dispatchGroup?.notify(queue: .global()) { [weak self] in
 			// Call update immediately. Using the scheduler delays the update.
-			self.performUpdate()
-			dispatchGroup = nil
+			self?.performUpdate()
 		}
 	}
 	
+	/// Builds the directory observers for the given locations.
+	///
+	/// Locations are normalized, so the same folder written twice (for example with a trailing slash) is observed
+	/// once instead of trapping. Observers that are still valid are reused; moved or deleted ones are replaced.
+	static func directoryMap(for urls: [URL], existing: [URL: AppDirectory], make: (URL) -> AppDirectory) -> [URL: AppDirectory] {
+		var result = [URL: AppDirectory]()
+		for url in urls {
+			let key = url.standardizedFileURL
+			guard result[key] == nil else { continue }
+
+			if let directory = existing[key], directory.isValid {
+				result[key] = directory
+			} else {
+				result[key] = make(key)
+			}
+		}
+		return result
+	}
+
 	private func performUpdate() {
 		updateHandler(bundles)
 	}
@@ -93,7 +118,21 @@ class AppLibrary {
 	
 	/// The store handling application directories.
 	private lazy var directoryStore = {
-		AppDirectoryStore(updateHandler: self.startQuery)
+		AppDirectoryStore(updateHandler: { [weak self] in self?.startQuery() })
 	}()
 	
+}
+
+/// A flag that can be fired exactly once, from any thread.
+final class OneShot: @unchecked Sendable {
+	private let lock = NSLock()
+	private var hasFired = false
+
+	/// Returns true for the first call only.
+	func fire() -> Bool {
+		lock.withLock {
+			defer { hasFired = true }
+			return !hasFired
+		}
+	}
 }

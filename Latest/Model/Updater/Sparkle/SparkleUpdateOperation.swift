@@ -47,7 +47,7 @@ class SparkleUpdateOperation: UpdateOperation, @unchecked Sendable {
 		super.execute()
 		
 		// Gather app and app bundle
-		guard let bundle = Bundle(identifier: self.bundleIdentifier) else {
+		guard let bundle = Sparke.hostBundle(at: self.appIdentifier) else {
 			self.finish(with: LatestError.updateInfoUnavailable)
 			return
 		}
@@ -99,7 +99,8 @@ class SparkleUpdateOperation: UpdateOperation, @unchecked Sendable {
 	
 	/// One instance of the currently updating application.
 	fileprivate var runningApplication: NSRunningApplication? {
-		return NSWorkspace.shared.runningApplications.first(where: { $0.bundleIdentifier == self.bundleIdentifier })
+		let appURL = self.appIdentifier.standardizedFileURL
+		return NSWorkspace.shared.runningApplications.first(where: { $0.bundleURL?.standardizedFileURL == appURL })
 	}
 
 }
@@ -214,4 +215,8 @@ extension SparkleUpdateOperation: SPUUpdaterDelegate {
 		return Sparke.feedURL(from: updater.hostBundle)?.absoluteString
 	}
 	
+	func allowedChannels(for updater: SPUUpdater) -> Set<String> {
+		return Sparke.allowedChannels
+	}
+
 }

@@ -15,11 +15,15 @@ class AppDirectory {
 	/// The url on which the listener reacts to changes on
 	let url : URL
 	
-	/// The bundles collected within this directory.
-	var bundles = [App.Bundle]() {
-		didSet {
-			handler()
-		}
+	/// The bundles collected within this directory. Safe to read from any thread.
+	var bundles: [App.Bundle] {
+		lock.withLock { storedBundles }
+	}
+
+	/// Whether the directory is still observed. It turns false once the folder is deleted, renamed or unmounted,
+	/// because the open descriptor then no longer points at the folder at `url`. Such a directory should be replaced.
+	var isValid: Bool {
+		lock.withLock { storedIsValid }
 	}
 	
 	typealias UpdateHandler = () -> Void
@@ -27,23 +31,19 @@ class AppDirectory {
 	/// The handler to be called once the directory contents change.
 	let handler: UpdateHandler
 	
-	/// The queue on which updates to the collection are being performed.
-	private var collectionQueue = DispatchQueue(label: "DataStoreQueue")
+	/// The file system events that cause a new collection of the directory contents.
+	static let observedEvents: DispatchSource.FileSystemEvent = [.write, .delete, .rename, .revoke]
 
+	/// Guards `storedBundles` and `storedIsValid`.
+	private let lock = NSLock()
+	private var storedBundles = [App.Bundle]()
+	private var storedIsValid = true
+
+	/// The serial queue on which file system events are handled.
+	private let collectionQueue = DispatchQueue(label: "com.max-langer.Latest.AppDirectory")
 	
 	/// The file system listener. It is absent when the directory cannot be opened.
-	private lazy var listener: DispatchSourceFileSystemObject? = {
-		let descriptor = open((self.url as NSURL).fileSystemRepresentation, O_EVTONLY)
-		guard descriptor != -1 else {
-			Logger.update.error("Unable to open directory \(self.url.path, privacy: .public)")
-			return nil
-		}
-		let source = DispatchSource.makeFileSystemObjectSource(fileDescriptor: descriptor,
-															   eventMask: .write)
-		source.setEventHandler(handler: self.collectBundles)
-		source.setCancelHandler { close(descriptor) }
-		return source
-	}()
+	private var listener: DispatchSourceFileSystemObject?
 	
 	/// Initializes the class and resumes the listener automatically
 	init(url: URL, updateHandler: @escaping UpdateHandler) {
@@ -57,16 +57,47 @@ class AppDirectory {
 		listener?.cancel()
 	}
 	
-	/// Resumes tracking if it is not already running
+	/// Starts observing the directory and collects its current contents.
 	private func resumeTracking() {
-		guard listener != nil else { return }
-		listener?.activate()
+		let descriptor = open((self.url as NSURL).fileSystemRepresentation, O_EVTONLY)
+		guard descriptor != -1 else {
+			Logger.update.error("Unable to open directory \(self.url.path, privacy: .public)")
+			lock.withLock { storedIsValid = false }
+			// Still report once, so callers waiting for the first collection are not blocked.
+			collectBundles()
+			return
+		}
+
+		let source = DispatchSource.makeFileSystemObjectSource(fileDescriptor: descriptor, eventMask: Self.observedEvents, queue: collectionQueue)
+		source.setEventHandler { [weak self, weak source] in
+			guard let self, let source else { return }
+			self.handle(events: source.data)
+		}
+		source.setCancelHandler { close(descriptor) }
+		listener = source
+		source.activate()
+
 		collectBundles()
 	}
 	
-	/// Triggers an update run
-	private func collectBundles() {
-		bundles = BundleCollector.collectBundles(at: self.url)
+	/// Reacts to file system events of the observed directory.
+	private func handle(events: DispatchSource.FileSystemEvent) {
+		if !events.isDisjoint(with: [.delete, .rename, .revoke]) {
+			Logger.update.notice("Directory \(self.url.path, privacy: .public) moved or disappeared")
+			lock.withLock { storedIsValid = false }
+			listener?.cancel()
+		}
+
+		collectBundles()
+	}
+
+	/// Collects the bundles in the directory and notifies the handler.
+	func collectBundles() {
+		let bundles = isValid ? BundleCollector.collectBundles(at: self.url) : []
+		lock.withLock { storedBundles = bundles }
+
+		// Called outside the lock so the handler can read `bundles` again.
+		handler()
 	}
 	
 }
