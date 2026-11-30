@@ -25,12 +25,6 @@
                                                 <action selector="orderFrontStandardAboutPanel:" target="Ady-hI-5gd" id="Exp-CZ-Vem"/>
                                             </connections>
                                         </menuItem>
-                                        <menuItem title="Update Latest…" image="arrow.trianglehead.2.clockwise.rotate.90" catalog="system" id="4vf-ia-dzo">
-                                            <modifierMask key="keyEquivalentModifierMask"/>
-                                            <connections>
-                                                <action selector="checkForUpdates:" target="ZIQ-oE-e1U" id="6ax-If-3sD"/>
-                                            </connections>
-                                        </menuItem>
                                         <menuItem isSeparatorItem="YES" id="VOq-y0-SEH"/>
                                         <menuItem title="Settings…" image="gear" catalog="system" keyEquivalent="," id="BOF-NM-1cW">
                                             <connections>
@@ -414,7 +408,6 @@
                     </connections>
                 </application>
                 <customObject id="Voe-Tx-rLC" customClass="AppDelegate" customModule="Latest" customModuleProvider="target"/>
-                <customObject id="ZIQ-oE-e1U" customClass="SPUStandardUpdaterController"/>
                 <customObject id="Ady-hI-5gd" userLabel="First Responder" customClass="NSResponder" sceneMemberID="firstResponder"/>
             </objects>
             <point key="canvasLocation" x="75" y="-207"/>
@@ -1369,7 +1362,7 @@
                             </gridView>
                         </subviews>
                         <constraints>
-                            <constraint firstAttribute="bottom" secondItem="crg-Gw-gZ5" secondAttribute="bottom" constant="10" id="WC9-FJ-gfc"/>
+                            <constraint firstAttribute="bottom" relation="greaterThanOrEqual" secondItem="crg-Gw-gZ5" secondAttribute="bottom" constant="10" id="WC9-FJ-gfc"/>
                             <constraint firstItem="crg-Gw-gZ5" firstAttribute="top" secondItem="4Hf-JC-45B" secondAttribute="top" constant="20" symbolic="YES" id="kh5-R2-oHV"/>
                             <constraint firstItem="crg-Gw-gZ5" firstAttribute="leading" secondItem="4Hf-JC-45B" secondAttribute="leading" constant="20" symbolic="YES" id="tcN-Ue-Dgt"/>
                             <constraint firstAttribute="trailing" secondItem="crg-Gw-gZ5" secondAttribute="trailing" constant="20" symbolic="YES" id="unh-aR-t5g"/>

@@ -14,8 +14,6 @@
 /* Class = "NSMenuItem"; title = "Quit Latest"; ObjectID = "4sb-4s-VLi"; */
 "4sb-4s-VLi.title" = "Latest'ten Çık";
 
-/* Class = "NSMenuItem"; title = "Update Latest…"; ObjectID = "4vf-ia-dzo"; */
-"4vf-ia-dzo.title" = "Latest’i Güncelle…";
 
 /* Class = "NSMenuItem"; title = "Copy"; ObjectID = "5cs-kb-AQj"; */
 "5cs-kb-AQj.title" = "Kopyala";

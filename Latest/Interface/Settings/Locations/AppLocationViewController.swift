@@ -61,6 +61,12 @@ class AppDirectoryViewController: SettingsTabItemViewController, NSTableViewData
 		headerRow.translatesAutoresizingMaskIntoConstraints = false
 		view.addSubview(headerRow)
 
+		// The settings window gives every tab the same height. The extra space belongs to the list,
+		// not to the header row, which would otherwise drift away from the list.
+		headerRow.setHuggingPriority(.required, for: .vertical)
+		descriptionLabel.setContentHuggingPriority(.required, for: .vertical)
+		scrollView.setContentHuggingPriority(.defaultLow - 1, for: .vertical)
+
 		NSLayoutConstraint.activate([
 			headerRow.topAnchor.constraint(equalTo: descriptionLabel.bottomAnchor, constant: 6),
 			headerRow.leadingAnchor.constraint(equalTo: scrollView.leadingAnchor),
