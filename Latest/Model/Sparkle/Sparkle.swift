@@ -36,6 +36,9 @@ struct Sparke {
 		}
 
 		if let urlString = information["SUFeedURL"] as? String, let feedURL = URL(string: urlString.unquoted)  {
+			// Only web feeds. Plain HTTP is kept so the check fails visibly (App Transport Security
+			// blocks it); `file:` and other schemes would let an app point Tidemark at local files.
+			guard ["https", "http"].contains(feedURL.scheme?.lowercased() ?? "") else { return nil }
 			return feedURL
 		} else { // Maybe the app is built using DevMate
 			// Check for the DevMate framework

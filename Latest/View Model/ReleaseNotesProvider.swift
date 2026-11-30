@@ -156,7 +156,9 @@ class ReleaseNotesProvider {
 	
 	/// Returns rich text from the given HTML string.
 	private func releaseNotes(from html: String, baseURL: URL?) -> ReleaseNotes {
-		guard let data = html.data(using: .utf16) else {
+		// Release notes come from feeds and web pages Tidemark does not control. The HTML importer
+		// loads images and style sheets on its own, so strip everything that would make a request.
+		guard let data = ReleaseNotesSanitizer.sanitizedHTML(html).data(using: .utf16) else {
 			return .failure(LatestError.releaseNotesUnavailable)
 		}
 		
@@ -173,7 +175,13 @@ class ReleaseNotesProvider {
 
 	/// Extracts release notes from the given data.
 	private func releaseNotes(from data: Data) -> ReleaseNotes {
-		var options : [NSAttributedString.DocumentReadingOptionKey: Any] = [.documentType: NSAttributedString.DocumentType.html]
+		// Same reason as above: strip anything the HTML importer would load by itself.
+		let text = String(data: data, encoding: .utf8) ?? String(decoding: data, as: UTF8.self)
+		let data = Data(ReleaseNotesSanitizer.sanitizedHTML(text).utf8)
+		var options : [NSAttributedString.DocumentReadingOptionKey: Any] = [
+			.documentType: NSAttributedString.DocumentType.html,
+			.characterEncoding: String.Encoding.utf8.rawValue
+		]
 		
 		var string: NSAttributedString
 		do {
@@ -303,4 +311,64 @@ enum AtomFeed {
 		
 	}
 	
+}
+
+// MARK: - Sanitizing
+
+/// Makes release notes from untrusted sources safe to show.
+///
+/// Release notes come from app feeds and web pages that Tidemark does not control. The HTML
+/// importer of `NSAttributedString` fetches images, style sheets and frames on its own as soon as
+/// the notes are shown, which lets any third party see who reads them. Links are kept, but only
+/// web and mail links stay clickable.
+enum ReleaseNotesSanitizer {
+
+	/// Elements removed together with their content.
+	private static let pairedElements = "script|style|iframe|frame|frameset|object|video|audio|svg|math|template|noscript|canvas|map"
+
+	/// Elements that load something or point the importer elsewhere. Removed wherever they appear.
+	private static let loadingElements = "img|image|picture|source|track|link|meta|base|embed|input|applet|param|" + pairedElements
+
+	/// Attributes that load something, or carry styles that can (`url(...)`).
+	private static let loadingAttributes = "src|srcset|lowsrc|dynsrc|poster|background|style|data|codebase|formaction|xlink:href"
+
+	private static let pairedPattern = try! NSRegularExpression(pattern: "<(\(pairedElements))\\b[^>]*>.*?</\\1\\s*>", options: [.caseInsensitive, .dotMatchesLineSeparators])
+	private static let elementPattern = try! NSRegularExpression(pattern: "</?(?:\(loadingElements))\\b[^>]*>", options: [.caseInsensitive])
+	private static let attributePattern = try! NSRegularExpression(pattern: "\\s(?:\(loadingAttributes))\\s*=\\s*(?:\"[^\"]*\"|'[^']*'|[^\\s>]+)", options: [.caseInsensitive])
+
+	/// Returns the HTML without anything that would make a request when it is rendered.
+	static func sanitizedHTML(_ html: String) -> String {
+		var result = html
+		for pattern in [pairedPattern, elementPattern, attributePattern] {
+			result = pattern.stringByReplacingMatches(in: result, range: NSRange(result.startIndex..., in: result), withTemplate: "")
+		}
+		return result
+	}
+
+	/// The link schemes that may be opened from release notes.
+	private static let allowedLinkSchemes: Set<String> = ["https", "http", "mailto"]
+
+	/// Whether a link from release notes may be opened. Anything else (`file:`, `ssh:`, custom app
+	/// schemes) could start an action on the Mac with a single click.
+	static func isAllowedLink(_ value: Any) -> Bool {
+		let url: URL?
+		switch value {
+		case let value as URL: url = value
+		case let value as String: url = URL(string: value)
+		default: url = nil
+		}
+		guard let scheme = url?.scheme?.lowercased() else { return false }
+		return allowedLinkSchemes.contains(scheme)
+	}
+
+	/// Removes links that may not be opened, leaving their text in place.
+	static func removeDisallowedLinks(from string: NSMutableAttributedString) {
+		let range = NSRange(location: 0, length: string.length)
+		string.enumerateAttribute(.link, in: range) { value, range, _ in
+			if let value, !isAllowedLink(value) {
+				string.removeAttribute(.link, range: range)
+			}
+		}
+	}
+
 }

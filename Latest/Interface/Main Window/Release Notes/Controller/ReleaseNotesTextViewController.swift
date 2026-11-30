@@ -104,7 +104,10 @@ class ReleaseNotesTextViewController: NSViewController {
 			}
         }
 
-		attributedString.enumerateAttribute(.link, in: textRange) { value, range, _ in
+		// Only web and mail links stay clickable; a `file:` or custom-scheme link would act on the Mac.
+		ReleaseNotesSanitizer.removeDisallowedLinks(from: string)
+
+		string.enumerateAttribute(.link, in: textRange) { value, range, _ in
 			if value != nil {
 				string.addAttribute(.foregroundColor, value: Theme.Color.accent, range: range)
 			}

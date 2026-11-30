@@ -39,4 +39,9 @@ class AppDelegate: NSObject, NSApplicationDelegate {
 		SettingsWindowManager.shared.show()
 	}
 
+	/// Tidemark has no Help Book, so the Help menu opens the README instead of an empty help window.
+	@IBAction func openHelp(_ sender: Any?) {
+		NSWorkspace.shared.open(URL(string: "https://github.com/tnalbant/tidemark#readme")!)
+	}
+
 }

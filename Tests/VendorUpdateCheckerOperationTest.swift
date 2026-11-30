@@ -282,3 +282,130 @@ final class VendorUpdateCheckerOperationTest: XCTestCase {
 	}
 
 }
+
+// MARK: - Untrusted Bundle Values
+
+extension VendorUpdateCheckerOperationTest {
+
+	func testRejectsUpdateServersOnThisMacOrTheLocalNetwork() {
+		for address in ["https://localhost/api", "https://127.0.0.1/api", "https://192.168.1.10/api", "https://[::1]/api", "https://printer.local/api", "https://nas.lan/api", "https://intranet/api"] {
+			XCTAssertNil(VSCodeProduct.validatedHTTPSURL(address), address)
+		}
+		XCTAssertNotNil(VSCodeProduct.validatedHTTPSURL("https://update.code.visualstudio.com"))
+		XCTAssertNotNil(VSCodeProduct.validatedHTTPSURL("https://api2.cursor.sh/updates"))
+	}
+
+	func testRejectsElectronChannelThatChangesThePath() throws {
+		let appURL = try makeAppBundle(resources: [
+			"app-update.yml": """
+			provider: generic
+			url: 'https://updates.example.test/app/'
+			channel: ../../other
+			"""
+		])
+		XCTAssertNil(VendorUpdateSource(appURL: appURL))
+	}
+
+	func testRejectsGitHubOwnerOrRepoThatChangesTheAddress() throws {
+		for (owner, repo) in [("standardnotes", "app?x=1"), ("../evil", "app"), ("owner", "repo#frag"), ("owner/other", "repo")] {
+			let appURL = try makeAppBundle(resources: [
+				"app-update.yml": """
+				owner: \(owner)
+				repo: \(repo)
+				provider: github
+				"""
+			])
+			XCTAssertNil(VendorUpdateSource(appURL: appURL), "\(owner)/\(repo)")
+		}
+	}
+
+	func testRejectsProductQualityThatChangesThePath() throws {
+		let appURL = try makeAppBundle(resources: [
+			"app/product.json": """
+			{"updateUrl": "https://update.code.visualstudio.com", "quality": "../stable", "version": "1.0.0", "commit": "0123456789abcdef", "nameShort": "Code"}
+			"""
+		])
+		XCTAssertNil(VendorUpdateSource(appURL: appURL))
+	}
+
+	func testSparkleFeedMustBeAWebAddress() throws {
+		func bundle(feed: String) throws -> Bundle {
+			let appURL = FileManager.default.temporaryDirectory.appendingPathComponent("TidemarkFeedTest-\(UUID().uuidString).app")
+			let contents = appURL.appendingPathComponent("Contents")
+			try FileManager.default.createDirectory(at: contents, withIntermediateDirectories: true)
+			addTeardownBlock { try? FileManager.default.removeItem(at: appURL) }
+			let info: [String: Any] = ["CFBundleIdentifier": "test.feed.\(UUID().uuidString)", "CFBundlePackageType": "APPL", "SUFeedURL": feed]
+			try PropertyListSerialization.data(fromPropertyList: info, format: .xml, options: 0).write(to: contents.appendingPathComponent("Info.plist"))
+			return try XCTUnwrap(Bundle(url: appURL))
+		}
+
+		XCTAssertEqual(Sparke.feedURL(from: try bundle(feed: "https://example.test/appcast.xml"))?.absoluteString, "https://example.test/appcast.xml")
+		XCTAssertNotNil(Sparke.feedURL(from: try bundle(feed: "http://example.test/appcast.xml")), "Plain HTTP stays visible as a failed check")
+		XCTAssertNil(Sparke.feedURL(from: try bundle(feed: "file:///etc/passwd")))
+		XCTAssertNil(Sparke.feedURL(from: try bundle(feed: "ftp://example.test/appcast.xml")))
+	}
+
+}
+
+// MARK: - Release Notes Sanitizing
+
+final class ReleaseNotesSanitizerTest: XCTestCase {
+
+	func testRemovesEverythingThatLoadsRemoteContent() {
+		let html = """
+		<h2>New</h2><p style="background:url(https://track.example.test/a.png)">Faster <b>scans</b>.</p>
+		<img src="https://track.example.test/pixel.gif"><IMG SRC=http://track.example.test/b.gif>
+		<link rel="stylesheet" href="https://track.example.test/s.css">
+		<script>fetch('https://track.example.test')</script>
+		<iframe src="https://track.example.test/frame"></iframe>
+		<style>@import url(https://track.example.test/i.css);</style>
+		<table background="https://track.example.test/bg.png"><tr><td>Cell</td></tr></table>
+		<picture><source srcset="https://track.example.test/p.webp"></picture>
+		<a href="https://example.test/notes">Full notes</a>
+		"""
+
+		let sanitized = ReleaseNotesSanitizer.sanitizedHTML(html)
+
+		XCTAssertFalse(sanitized.contains("track.example.test"), sanitized)
+		XCTAssertTrue(sanitized.contains("Faster <b>scans</b>."))
+		XCTAssertTrue(sanitized.contains("<a href=\"https://example.test/notes\">Full notes</a>"))
+		XCTAssertTrue(sanitized.contains("Cell"))
+	}
+
+	func testKeepsPlainText() {
+		let text = "Version 2.0\n- Fixed a crash\n- Images now load faster"
+		XCTAssertEqual(ReleaseNotesSanitizer.sanitizedHTML(text), text)
+	}
+
+	func testOnlyWebAndMailLinksStayClickable() {
+		XCTAssertTrue(ReleaseNotesSanitizer.isAllowedLink(URL(string: "https://example.test")!))
+		XCTAssertTrue(ReleaseNotesSanitizer.isAllowedLink("http://example.test"))
+		XCTAssertTrue(ReleaseNotesSanitizer.isAllowedLink("mailto:dev@example.test"))
+		for link in ["file:///Applications/Calculator.app", "ssh://example.test", "vnc://example.test", "x-apple.systempreferences:", "javascript:alert(1)", "relative/path"] {
+			XCTAssertFalse(ReleaseNotesSanitizer.isAllowedLink(link), link)
+		}
+
+		let string = NSMutableAttributedString(string: "web file")
+		string.addAttribute(.link, value: URL(string: "https://example.test")!, range: NSRange(location: 0, length: 3))
+		string.addAttribute(.link, value: URL(string: "file:///etc/hosts")!, range: NSRange(location: 4, length: 4))
+		ReleaseNotesSanitizer.removeDisallowedLinks(from: string)
+
+		XCTAssertNotNil(string.attribute(.link, at: 0, effectiveRange: nil))
+		XCTAssertNil(string.attribute(.link, at: 5, effectiveRange: nil))
+		XCTAssertEqual(string.string, "web file")
+	}
+
+	func testRenderedNotesMakeNoRequests() throws {
+		// End to end: the HTML importer gets no element that could fetch anything.
+		let html = "<p>Hi</p><img src=\"https://track.example.test/p.gif\">"
+		let data = try XCTUnwrap(ReleaseNotesSanitizer.sanitizedHTML(html).data(using: .utf16))
+		let string = try XCTUnwrap(NSAttributedString(html: data, documentAttributes: nil))
+		var attachments = 0
+		string.enumerateAttribute(.attachment, in: NSRange(location: 0, length: string.length)) { value, _, _ in
+			if value != nil { attachments += 1 }
+		}
+		XCTAssertEqual(attachments, 0)
+		XCTAssertTrue(string.string.contains("Hi"))
+	}
+
+}

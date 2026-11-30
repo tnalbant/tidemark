@@ -329,9 +329,9 @@ struct VSCodeProduct {
 			  let updateURL = Self.validatedHTTPSURL(json["updateUrl"] as? String),
 			  let host = updateURL.host?.lowercased(),
 			  host != "example.com",
-			  let quality = json["quality"] as? String, !quality.isEmpty,
+			  let quality = json["quality"] as? String, Self.isSafePathComponent(quality),
 			  let version = json["version"] as? String, !version.isEmpty,
-			  let commit = json["commit"] as? String, commit.count >= 7,
+			  let commit = json["commit"] as? String, commit.count >= 7, Self.isSafePathComponent(commit),
 			  let name = (json["nameShort"] as? String) ?? (json["applicationName"] as? String),
 			  !name.isEmpty else {
 			return nil
@@ -348,13 +348,37 @@ struct VSCodeProduct {
 	/// Returns the address only if it is a secure web address.
 	///
 	/// Plain HTTP would let anyone on the network fake a version or release notes.
+	/// The address must also name a public host: any app on the Mac can write this file, and it
+	/// should not be able to make Tidemark send requests to this Mac or the local network.
 	static func validatedHTTPSURL(_ string: String?) -> URL? {
 		guard let url = string.flatMap(URL.init(string:)),
 			  url.scheme?.lowercased() == "https",
-			  url.host?.isEmpty == false else {
+			  let host = url.host, isPublicHostName(host) else {
 			return nil
 		}
 		return url
+	}
+
+	/// Whether the host is a public name, not `localhost`, a `.local` name or an IP address.
+	///
+	/// Real update services are reached by name, so IP addresses are rejected outright.
+	static func isPublicHostName(_ host: String) -> Bool {
+		let host = host.lowercased().trimmingCharacters(in: CharacterSet(charactersIn: "[]."))
+		guard !host.isEmpty, host.contains("."), !host.contains(":") else { return false }
+		for suffix in ["localhost", ".local", ".internal", ".lan", ".home.arpa"] where host == suffix || host.hasSuffix(suffix) {
+			return false
+		}
+		let isIPv4 = host.split(separator: ".").allSatisfy { !$0.isEmpty && $0.allSatisfy(\.isNumber) }
+		return !isIPv4
+	}
+
+	/// Whether a value from an app bundle is safe to use as one segment of an update address.
+	///
+	/// Rejects anything that could change the path or query, such as `/`, `..`, `?` or `#`.
+	static func isSafePathComponent(_ value: String) -> Bool {
+		guard !value.isEmpty, value.count <= 100, value != ".", value != ".." else { return false }
+		let allowed = CharacterSet(charactersIn: "abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789._-")
+		return value.unicodeScalars.allSatisfy(allowed.contains)
 	}
 
 	/// Returns the update endpoints to query, primary endpoint first.
@@ -400,6 +424,7 @@ struct ElectronFeed {
 
 		guard let provider = values["provider"]?.lowercased() else { return nil }
 		let channel = values["channel"] ?? "latest"
+		guard VSCodeProduct.isSafePathComponent(channel) else { return nil }
 
 		switch provider {
 		case "generic":
@@ -410,7 +435,8 @@ struct ElectronFeed {
 			self.feedURL = baseURL.appendingPathComponent("\(channel)-mac.yml")
 
 		case "github":
-			guard let owner = values["owner"], let repo = values["repo"] else { return nil }
+			guard let owner = values["owner"], let repo = values["repo"],
+				  VSCodeProduct.isSafePathComponent(owner), VSCodeProduct.isSafePathComponent(repo) else { return nil }
 
 			let string = "https://github.com/\(owner)/\(repo)/releases/latest/download/\(channel)-mac.yml"
 			guard let feedURL = URL(string: string) else { return nil }

@@ -1,4 +1,21 @@
-# Unreleased Changes
+# Tidemark 0.13
+
+The first release under the name Tidemark, a modified version of Latest 0.10.3.
+
+- Checks apps with their own updater: VS Code–based apps and Electron apps built with electron-builder.
+- Updates Homebrew casks through Homebrew, not just checks them.
+- Menu bar item, scheduled background checks and notifications.
+- Says "up to date" only after a scan that proves it. Failed or partial scans are reported as such, and a scan or Homebrew update can no longer hang forever.
+- Follows stable Sparkle channels, so apps that tag their releases "stable" are no longer reported as up to date by mistake.
+- Skip This Version, first-seen dates when no release date exists, and GitHub release notes matched to the shown version.
+- Release notes no longer load images or other content from the web, and only web and mail links in them can be opened.
+- Requires HTTPS for update feeds and release notes.
+- A quieter, native redesign with better contrast and VoiceOver labels, and a new icon.
+- Mac App Store updates and the privileged install helper were removed.
+
+# Latest history
+
+The entries below are from Latest, the project Tidemark is based on.
 
 # 0.10.3
 Fixes a crash that may occur after updating to 0.10.2.

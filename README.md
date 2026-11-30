@@ -32,7 +32,7 @@ There are no published releases yet. You can build Tidemark from source.
 Xcode 26 or newer is required.
 
 ```bash
-git clone --recurse-submodules https://github.com/tnalbant/tidemark.git
+git clone https://github.com/tnalbant/tidemark.git
 ```
 
 Open `Latest.xcodeproj`, select the `Latest` scheme, choose your own development team under *Signing & Capabilities*, and hit *Build and Run*. The project and module keep the name `Latest` so the history of the original project stays easy to follow; the built app is `Tidemark.app`.

@@ -11,21 +11,21 @@
 /* Class = "NSMenuItem"; title = "Enter Full Screen"; ObjectID = "4J7-dP-txa"; */
 "4J7-dP-txa.title" = "Tam Ekran Modu";
 
-/* Class = "NSMenuItem"; title = "Quit Latest"; ObjectID = "4sb-4s-VLi"; */
-"4sb-4s-VLi.title" = "Latest'ten Çık";
+/* Class = "NSMenuItem"; title = "Quit Tidemark"; ObjectID = "4sb-4s-VLi"; */
+"4sb-4s-VLi.title" = "Tidemark'tan Çık";
 
 
 /* Class = "NSMenuItem"; title = "Copy"; ObjectID = "5cs-kb-AQj"; */
 "5cs-kb-AQj.title" = "Kopyala";
 
-/* Class = "NSMenuItem"; title = "About Latest"; ObjectID = "5kV-Vb-QxS"; */
-"5kV-Vb-QxS.title" = "Latest Hakkında";
+/* Class = "NSMenuItem"; title = "About Tidemark"; ObjectID = "5kV-Vb-QxS"; */
+"5kV-Vb-QxS.title" = "Tidemark Hakkında";
 
 /* Class = "NSMenuItem"; title = "Correct Spelling Automatically"; ObjectID = "63s-Hc-NQY"; */
 "63s-Hc-NQY.title" = "Yazımı Otomatik Doğrula";
 
-/* Class = "NSMenuItem"; title = "Latest"; ObjectID = "1Xt-HY-uBw"; */
-"1Xt-HY-uBw.title" = "Latest";
+/* Class = "NSMenuItem"; title = "Tidemark"; ObjectID = "1Xt-HY-uBw"; */
+"1Xt-HY-uBw.title" = "Tidemark";
 
 /* Class = "NSMenuItem"; title = "Undo"; ObjectID = "Ah1-jH-gCv"; */
 "Ah1-jH-gCv.title" = "Geri Al";
@@ -54,8 +54,8 @@
 /* Class = "NSMenu"; title = "Help"; ObjectID = "F2S-fz-NVQ"; */
 "F2S-fz-NVQ.title" = "Yardım";
 
-/* Class = "NSMenuItem"; title = "Latest Help"; ObjectID = "FKE-Sm-Kum"; */
-"FKE-Sm-Kum.title" = "Latest Yardım";
+/* Class = "NSMenuItem"; title = "Tidemark Help"; ObjectID = "FKE-Sm-Kum"; */
+"FKE-Sm-Kum.title" = "Tidemark Yardım";
 
 /* Class = "NSButton"; ibShadowedToolTip = "Reload"; ObjectID = "FM4-aR-lhK"; */
 "FM4-aR-lhK.ibShadowedToolTip" = "Tekrar yükle";
@@ -72,8 +72,8 @@
 /* Class = "NSMenuItem"; title = "View"; ObjectID = "H8h-7b-M4v"; */
 "H8h-7b-M4v.title" = "Görüntüle";
 
-/* Class = "NSMenuItem"; title = "Visit Latest-Website"; ObjectID = "7c2-6r-Saw"; */
-"7c2-6r-Saw.title" = "Latest web sayfasını ziyaret et";
+/* Class = "NSMenuItem"; title = "Visit Tidemark-Website"; ObjectID = "7c2-6r-Saw"; */
+"7c2-6r-Saw.title" = "GitHub'da Tidemark";
 
 /* Class = "NSMenu"; title = "Main Menu"; ObjectID = "AYu-sK-qS6"; */
 "AYu-sK-qS6.title" = "Ana Menü";
@@ -84,8 +84,8 @@
 /* Class = "NSMenu"; title = "Sort By"; ObjectID = "1fA-1k-qER"; */
 "1fA-1k-qER.title" = "Sırala";
 
-/* Class = "NSMenu"; title = "Latest"; ObjectID = "uQy-DD-JDr"; */
-"uQy-DD-JDr.title" = "Latest";
+/* Class = "NSMenu"; title = "Tidemark"; ObjectID = "uQy-DD-JDr"; */
+"uQy-DD-JDr.title" = "Tidemark";
 
 /* Class = "NSTextFieldCell"; title = "Loading Release Notes"; ObjectID = "iLi-Yb-UfX"; */
 "iLi-Yb-UfX.title" = "Sürüm Notları Yükleniyor";
@@ -255,8 +255,8 @@
 /* Class = "NSMenuItem"; title = "Redo"; ObjectID = "Yj4-SM-ocg"; */
 "Yj4-SM-ocg.title" = "Yinele";
 
-/* Class = "NSMenuItem"; title = "Hide Latest"; ObjectID = "Olw-nP-bQN"; */
-"Olw-nP-bQN.title" = "Latest'i Gizle";
+/* Class = "NSMenuItem"; title = "Hide Tidemark"; ObjectID = "Olw-nP-bQN"; */
+"Olw-nP-bQN.title" = "Tidemark'ı Gizle";
 
 /* Class = "NSMenuItem"; title = "Paste and Match Style"; ObjectID = "x6Q-gr-lO2"; */
 "x6Q-gr-lO2.title" = "Yapıştır ve Stili Eşleştir";
@@ -309,10 +309,10 @@
 "Ntm-I4-heJ.title" = "Sınırlı destekli uygulamalar";
 "NvM-TY-Zhn.title" = "<dnl>";
 "pNJ-Hl-Qxz.title" = "Sorunu Bildir…";
-"rG3-x9-kec.title" = "Sınırlı destekli uygulamaları listele. Güncelleme bilgileri eski veya hatalı olabilir ve güncellemeler Latest üzerinden doğrudan gerçekleştirilemez.\n";
+"rG3-x9-kec.title" = "Sınırlı destekli uygulamaları listele. Güncelleme bilgileri eski veya hatalı olabilir ve güncellemeler Tidemark üzerinden doğrudan gerçekleştirilemez.\n";
 
 /* Class = "NSMenuItem"; title = "Skip This Version"; ObjectID = "Skp-v1-aBc"; */
 "Skp-v1-aBc.title" = "Bu Sürümü Atla";
 
 /* Tooltip of the date column, shown when the update source provides no release date. */
-"FirstSeenDateTooltip" = "Bu sürümü Latest ilk kez bu tarihte gördü";
+"FirstSeenDateTooltip" = "Bu sürümü Tidemark ilk kez bu tarihte gördü";
