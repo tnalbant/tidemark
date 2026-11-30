@@ -260,3 +260,6 @@
 
 /* Empty state description when the last update check had no apps to check. */
 "NothingToCheckDescription" = "Latest, izlenen klasörlerde denetleyebileceği bir uygulama bulamadı.";
+
+"VersionSchemeMismatchError" = "Sürüm numaraları Homebrew ile karşılaştırılamıyor";
+"VersionSchemeMismatchErrorFailureReason" = "Homebrew cask'i bu uygulamadan farklı bir sürüm numaralandırması kullanıyor, örneğin yayın yılı. Latest hangisinin daha yeni olduğunu belirleyemediği için güncelleme bildirmiyor.";

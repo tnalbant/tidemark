@@ -287,3 +287,6 @@
 
 /* Empty state description when the last update check had no apps to check. */
 "NothingToCheckDescription" = "Latest found no apps it can check in the watched folders.";
+
+"VersionSchemeMismatchError" = "Version numbers cannot be compared with Homebrew";
+"VersionSchemeMismatchErrorFailureReason" = "The Homebrew cask uses a different version numbering than this app, for example a release year. Latest cannot tell whether it is newer, so it does not report an update.";

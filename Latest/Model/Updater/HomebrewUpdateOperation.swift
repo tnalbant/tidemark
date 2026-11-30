@@ -27,7 +27,7 @@ class HomebrewUpdateOperation: UpdateOperation, @unchecked Sendable {
 
 	init(bundleIdentifier: String, appIdentifier: App.Bundle.Identifier, caskToken: String,
 		 timeout: TimeInterval = HomebrewUpdateOperation.defaultTimeout,
-		 brewResolver: @escaping (String) -> URL? = { HomebrewUpdateOperation.brewURL(forInstalledCask: $0) }) {
+		 brewResolver: @escaping (String) -> URL? = { HomebrewUpdateOperation.brewURL(forInstalledCask: $0, requireInstalledVersion: true) }) {
 		self.caskToken = caskToken
 		self.timeout = timeout
 		self.brewResolver = brewResolver
@@ -57,6 +57,16 @@ class HomebrewUpdateOperation: UpdateOperation, @unchecked Sendable {
 		return caskrooms.contains { FileManager.default.fileExists(atPath: $0.appendingPathComponent(token).path) }
 	}
 
+	/// Whether the cask folder holds an installed version, not just an empty or leftover folder.
+	///
+	/// Homebrew keeps one non-hidden folder per installed version, next to the hidden `.metadata` folder.
+	static func hasInstalledVersion(caskToken token: String, in caskroom: URL) -> Bool {
+		guard isValid(caskToken: token) else { return false }
+		let url = caskroom.appendingPathComponent(token)
+		let entries = (try? FileManager.default.contentsOfDirectory(at: url, includingPropertiesForKeys: [.isDirectoryKey], options: [.skipsHiddenFiles])) ?? []
+		return entries.contains { (try? $0.resourceValues(forKeys: [.isDirectoryKey]).isDirectory) == true }
+	}
+
 	/// The tokens of all casks Homebrew manages, from every Homebrew installation.
 	static func installedCaskTokens(in caskrooms: [URL] = prefixes.map { URL(fileURLWithPath: $0).appendingPathComponent("Caskroom") }) -> Set<String> {
 		var tokens = Set<String>()
@@ -73,13 +83,18 @@ class HomebrewUpdateOperation: UpdateOperation, @unchecked Sendable {
 	}
 
 	/// Select the brew executable belonging to the same installation as the cask.
-	static func brewURL(forInstalledCask token: String, prefixes: [String] = prefixes) -> URL? {
+	///
+	/// Scanning only needs to know that the cask folder exists. Right before an upgrade
+	/// `requireInstalledVersion` also demands an installed version, because the folder may have
+	/// changed or been emptied since the scan (the app could have been removed or replaced by hand).
+	static func brewURL(forInstalledCask token: String, prefixes: [String] = prefixes, requireInstalledVersion: Bool = false) -> URL? {
 		guard isValid(caskToken: token) else { return nil }
 		for prefix in prefixes {
 			let root = URL(fileURLWithPath: prefix)
 			let brew = root.appendingPathComponent("bin/brew")
 			if FileManager.default.isExecutableFile(atPath: brew.path),
-			   isInstalled(caskToken: token, in: [root.appendingPathComponent("Caskroom")]) {
+			   isInstalled(caskToken: token, in: [root.appendingPathComponent("Caskroom")]),
+			   !requireInstalledVersion || hasInstalledVersion(caskToken: token, in: root.appendingPathComponent("Caskroom")) {
 				return brew
 			}
 		}

@@ -89,49 +89,40 @@ class VendorUpdateCheckerOperation: StatefulOperation, UpdateCheckerOperation, @
 			return
 		}
 
-		let group = DispatchGroup()
-		let lock = NSLock()
-		var results = [VSCodeUpdate]()
+		self.queryVSCodeEndpoints(urls[...], product: product)
+	}
 
-		for url in urls {
-			group.enter()
-			self.session.dataTask(with: url) { data, response, error in
-				defer { group.leave() }
-
-				guard let response = response as? HTTPURLResponse,
-					  (200..<300).contains(response.statusCode),
-					  let data,
-					  let result = Self.vsCodeUpdateInfo(from: data) else {
-					return
-				}
-
-				lock.lock()
-				results.append(result)
-				lock.unlock()
-			}.resume()
+	/// Asks the endpoints one after another and uses the first usable answer.
+	///
+	/// The endpoints can serve different release channels. Taking the newest answer of several could
+	/// report a version the app itself never offers, so the later endpoints are only a fallback.
+	private func queryVSCodeEndpoints(_ urls: ArraySlice<URL>, product: VSCodeProduct) {
+		guard let url = urls.first else {
+			self.finish(with: LatestError.updateInfoUnavailable)
+			return
 		}
 
-		group.notify(queue: .global()) { [weak self] in
+		self.session.dataTask(with: url) { [weak self] data, response, error in
 			guard let self else { return }
-
-			lock.lock()
-			let result = results.max(by: { $0.version < $1.version })
-			lock.unlock()
 
 			guard !self.isCancelled else {
 				self.finish()
 				return
 			}
 
-			guard let result else {
-				self.finish(with: LatestError.updateInfoUnavailable)
-				return
-			}
-
 			let releaseNotes = product.releaseNotesURL.map { App.Update.ReleaseNotes.url(url: $0) }
-			self.update = self.makeUpdate(version: result.version, date: result.date, releaseNotes: releaseNotes)
-			self.finish()
-		}
+			switch Self.vsCodeEndpointAnswer(data: data, response: response) {
+			case .update(let result):
+				self.update = self.makeUpdate(version: result.version, date: result.date, releaseNotes: releaseNotes)
+				self.finish()
+			case .upToDate:
+				// The endpoint knows the installed build and has nothing newer, so the app is current.
+				self.update = self.makeUpdate(version: self.app.version, date: nil, releaseNotes: releaseNotes)
+				self.finish()
+			case .unusable:
+				self.queryVSCodeEndpoints(urls.dropFirst(), product: product)
+			}
+		}.resume()
 	}
 
 	/// Reads the electron-updater feed shipped with the app.
@@ -178,6 +169,25 @@ class VendorUpdateCheckerOperation: StatefulOperation, UpdateCheckerOperation, @
 	///
 	/// The endpoint returns the newest available version, even when the calling app is already up
 	/// to date, so callers compare the result against the installed version.
+	/// What a VS Code-compatible update endpoint answered.
+	enum VSCodeEndpointAnswer {
+		/// The endpoint offers this version.
+		case update(VSCodeUpdate)
+		/// The endpoint answered "204 No Content": there is nothing newer than the installed build.
+		case upToDate
+		/// The endpoint does not exist for this product or failed. The next endpoint is asked.
+		case unusable
+	}
+
+	static func vsCodeEndpointAnswer(data: Data?, response: URLResponse?) -> VSCodeEndpointAnswer {
+		guard let response = response as? HTTPURLResponse else { return .unusable }
+		if response.statusCode == 204 { return .upToDate }
+		guard (200..<300).contains(response.statusCode), let data, let result = vsCodeUpdateInfo(from: data) else {
+			return .unusable
+		}
+		return .update(result)
+	}
+
 	static func vsCodeUpdateInfo(from data: Data) -> VSCodeUpdate? {
 		guard let json = try? JSONSerialization.jsonObject(with: data) as? [String: Any] else { return nil }
 
@@ -347,26 +357,24 @@ struct VSCodeProduct {
 		return url
 	}
 
-	/// Returns the update endpoints to query.
+	/// Returns the update endpoints to query, primary endpoint first.
 	///
-	/// Cursor uses an extended path, while VS Code uses the standard endpoint. Only one of them is
-	/// expected to answer, so both are queried and the response with the newest version wins.
+	/// Cursor uses an extended path below a service path (`/updates`), while VS Code uses the
+	/// standard endpoint on a bare host. The service path tells which one is primary; the other one
+	/// is only a fallback for when the primary fails.
 	func updateURLs(installedVersion: String, platform: String) -> [URL] {
-		var urls = [URL]()
-
 		var extended = self.updateURL
 		for component in ["api", "update", platform, self.slug, installedVersion, "0.0.0", self.quality] {
 			extended.appendPathComponent(component)
 		}
-		urls.append(extended)
 
 		var standard = self.updateURL
 		for component in ["api", "update", platform, self.quality, self.commit] {
 			standard.appendPathComponent(component)
 		}
-		urls.append(standard)
 
-		return urls
+		let hasServicePath = self.updateURL.pathComponents.contains { $0 != "/" }
+		return hasServicePath ? [extended, standard] : [standard, extended]
 	}
 
 }

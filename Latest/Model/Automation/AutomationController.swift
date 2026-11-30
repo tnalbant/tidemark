@@ -50,7 +50,11 @@ final class UpdateScheduler {
 
 		let lastCheck = AutomationSettings.lastCheckDate ?? .distantPast
 		let nextCheck = lastCheck.addingTimeInterval(AutomationSettings.checkInterval)
-		let delay = max(30, nextCheck.timeIntervalSinceNow)
+		var delay = max(30, nextCheck.timeIntervalSinceNow)
+		// After failed scans, wait longer each time instead of retrying every 30 seconds.
+		if let notBefore = AutomationSettings.retryNotBefore {
+			delay = max(delay, notBefore.timeIntervalSinceNow)
+		}
 
 		let timer = Timer(timeInterval: delay, repeats: false) { [weak self] _ in
 			self?.runAutomaticCheck()

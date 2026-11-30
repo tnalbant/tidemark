@@ -89,9 +89,43 @@ enum AutomationSettings {
 		}
 	}
 
+	/// How many full checks in a row failed completely. Kept in memory only: a new launch starts fresh.
+	nonisolated(unsafe) static var consecutiveFailedChecks = 0
+
+	/// When the most recent failed full check ended.
+	nonisolated(unsafe) static var lastFailedCheckDate: Date?
+
+	/// The wait before the next automatic attempt after the given number of failed checks in a row.
+	///
+	/// A check that failed as a whole (e.g. while offline) never sets `lastCheckDate`, so without a
+	/// back-off the scheduler would repeat a full scan every 30 seconds. The wait doubles from
+	/// 30 seconds up to one hour.
+	static func retryDelay(afterFailures failures: Int) -> TimeInterval {
+		guard failures > 0 else { return 0 }
+		return min(30 * pow(2, Double(min(failures - 1, 7))), 3600)
+	}
+
+	/// Records how a full check ended, to space out the next attempts after failures.
+	static func recordCheckResult(failed: Bool, at date: Date = Date()) {
+		if failed {
+			consecutiveFailedChecks += 1
+			lastFailedCheckDate = date
+		} else {
+			consecutiveFailedChecks = 0
+			lastFailedCheckDate = nil
+		}
+	}
+
+	/// The earliest time the next automatic attempt may start after failed checks.
+	static var retryNotBefore: Date? {
+		guard consecutiveFailedChecks > 0, let last = lastFailedCheckDate else { return nil }
+		return last.addingTimeInterval(retryDelay(afterFailures: consecutiveFailedChecks))
+	}
+
 	/// Whether an automatic check should run now.
 	static var isCheckDue: Bool {
-		isCheckDue(enabled: automaticallyChecksForUpdates, lastCheck: lastCheckDate, interval: checkInterval, now: Date())
+		if let notBefore = retryNotBefore, Date() < notBefore { return false }
+		return isCheckDue(enabled: automaticallyChecksForUpdates, lastCheck: lastCheckDate, interval: checkInterval, now: Date())
 	}
 
 	static func isCheckDue(enabled: Bool, lastCheck: Date?, interval: TimeInterval, now: Date) -> Bool {

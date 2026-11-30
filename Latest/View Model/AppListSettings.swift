@@ -28,7 +28,7 @@ enum UpdateHistory {
 	static func firstSeenDate(for version: Version?, bundleIdentifier: String) -> Date? {
 		lock.lock()
 		defer { lock.unlock() }
-		guard let version, let value = self.stored()[bundleIdentifier]?[self.key(for: version)] else { return nil }
+		guard let version, let value = self.stored()?[bundleIdentifier]?[self.key(for: version)] else { return nil }
 		return Date(timeIntervalSinceReferenceDate: value)
 	}
 	
@@ -39,7 +39,8 @@ enum UpdateHistory {
 		lock.lock()
 		defer { lock.unlock() }
 
-		var values = self.stored()
+		// Unreadable stored data is left alone instead of being replaced by a nearly empty history.
+		guard var values = self.stored() else { return }
 		var versions = values[bundleIdentifier] ?? [:]
 		let versionKey = self.key(for: version)
 		
@@ -56,8 +57,10 @@ enum UpdateHistory {
 		UserDefaults.standard.set(values, forKey: UpdateHistoryKey)
 	}
 	
-	private static func stored() -> [String: [String: Double]] {
-		return UserDefaults.standard.dictionary(forKey: UpdateHistoryKey) as? [String: [String: Double]] ?? [:]
+	/// The stored history, empty if there is none, or `nil` if the stored value has an unexpected type.
+	private static func stored() -> [String: [String: Double]]? {
+		guard let raw = UserDefaults.standard.object(forKey: UpdateHistoryKey) else { return [:] }
+		return raw as? [String: [String: Double]]
 	}
 	
 	private static func key(for version: Version) -> String {
@@ -72,9 +75,14 @@ enum UpdateHistory {
 /// shows up again without any further user interaction.
 enum SkippedVersions {
 	
+	/// Serializes read-modify-write cycles, as skips can come from several threads.
+	private static let lock = NSLock()
+
 	/// Whether the given version is skipped for the given bundle.
 	static func isSkipped(_ version: Version?, for bundleIdentifier: String) -> Bool {
-		guard let version, let skipped = self.stored()[bundleIdentifier] else { return false }
+		lock.lock()
+		defer { lock.unlock() }
+		guard let version, let skipped = self.stored()?[bundleIdentifier] else { return false }
 		return skipped == self.key(for: version)
 	}
 	
@@ -82,21 +90,29 @@ enum SkippedVersions {
 	static func skip(_ version: Version?, for bundleIdentifier: String) {
 		guard let version else { return }
 		
-		var values = self.stored()
+		lock.lock()
+		defer { lock.unlock() }
+
+		// Unreadable stored data is left alone instead of being replaced by a single entry.
+		guard var values = self.stored() else { return }
 		values[bundleIdentifier] = self.key(for: version)
 		UserDefaults.standard.set(values, forKey: SkippedVersionsKey)
 	}
 	
 	/// Removes a stored skip marker.
 	static func reset(for bundleIdentifier: String) {
-		var values = self.stored()
+		lock.lock()
+		defer { lock.unlock() }
+
+		guard var values = self.stored() else { return }
 		values.removeValue(forKey: bundleIdentifier)
 		UserDefaults.standard.set(values, forKey: SkippedVersionsKey)
 	}
 	
-	/// All stored skip markers.
-	private static func stored() -> [String: String] {
-		return UserDefaults.standard.dictionary(forKey: SkippedVersionsKey) as? [String: String] ?? [:]
+	/// All stored skip markers, empty if there are none, or `nil` if the stored value has an unexpected type.
+	private static func stored() -> [String: String]? {
+		guard let raw = UserDefaults.standard.object(forKey: SkippedVersionsKey) else { return [:] }
+		return raw as? [String: String]
 	}
 	
 	/// A stable representation of the given version.

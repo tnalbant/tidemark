@@ -221,3 +221,200 @@ final class RepositoryConditionalRequestTest: XCTestCase {
 		XCTAssertNil(UpdateRepository.CacheValidators.stored(for: "Test", in: defaults))
 	}
 }
+
+// MARK: - P2-25
+
+final class VendorEndpointOrderTest: XCTestCase {
+
+	private func product(updateURL: String) throws -> VSCodeProduct {
+		let directory = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString)
+		try FileManager.default.createDirectory(at: directory, withIntermediateDirectories: true)
+		defer { try? FileManager.default.removeItem(at: directory) }
+		let json = """
+		{"updateUrl": "\(updateURL)", "quality": "stable", "version": "1.0.0", "commit": "0123456789abcdef", "nameShort": "Example Editor"}
+		"""
+		let file = directory.appendingPathComponent("product.json")
+		try json.write(to: file, atomically: true, encoding: .utf8)
+		return try XCTUnwrap(VSCodeProduct(url: file))
+	}
+
+	func testServicePathMakesExtendedEndpointPrimary() throws {
+		let urls = try product(updateURL: "https://updates.example.test/updates").updateURLs(installedVersion: "1.0.0", platform: "darwin-arm64")
+		XCTAssertEqual(urls.count, 2)
+		XCTAssertEqual(urls.first?.absoluteString, "https://updates.example.test/updates/api/update/darwin-arm64/example-editor/1.0.0/0.0.0/stable")
+		XCTAssertEqual(urls.last?.absoluteString, "https://updates.example.test/updates/api/update/darwin-arm64/stable/0123456789abcdef")
+	}
+
+	func testBareHostMakesStandardEndpointPrimary() throws {
+		let urls = try product(updateURL: "https://updates.example.test").updateURLs(installedVersion: "1.0.0", platform: "darwin-arm64")
+		XCTAssertEqual(urls.first?.absoluteString, "https://updates.example.test/api/update/darwin-arm64/stable/0123456789abcdef")
+		XCTAssertEqual(urls.count, 2)
+	}
+}
+
+// MARK: - P2-26
+
+final class VersionSchemeMismatchTest: XCTestCase {
+
+	private func scheme(_ installed: String, _ remote: String) -> Bool {
+		HomebrewCheckerOperation.versionSchemesAreIncompatible(
+			installed: Version(versionNumber: installed, buildNumber: nil),
+			remote: Version(versionNumber: remote, buildNumber: nil))
+	}
+
+	func testYearSchemeVersusNormalVersionIsMismatch() {
+		XCTAssertTrue(scheme("5.2.1", "2025.3"))
+		XCTAssertTrue(scheme("2024.1", "5.2"))
+	}
+
+	func testSameSchemeIsComparable() {
+		XCTAssertFalse(scheme("5.2.1", "5.3.0"))
+		XCTAssertFalse(scheme("2024.1", "2025.3"))
+	}
+
+	func testMismatchHasOwnReadableErrorAndIsNotAFailure() {
+		let error = LatestError.versionSchemeMismatch
+		XCTAssertNotEqual(error, .notManagedByHomebrew)
+		XCTAssertFalse(error.localizedDescription.isEmpty)
+		XCTAssertNotEqual(error.localizedDescription, LatestError.notManagedByHomebrew.localizedDescription)
+		XCTAssertNotNil(error.failureReason)
+		XCTAssertTrue(UpdateCheckCoordinator.isExpectedNonResult(error))
+		XCTAssertTrue(UpdateCheckCoordinator.isExpectedNonResult(LatestError.notManagedByHomebrew))
+		XCTAssertFalse(UpdateCheckCoordinator.isExpectedNonResult(LatestError.updateInfoUnavailable))
+	}
+}
+
+// MARK: - P2-27
+
+final class StoredSettingsSafetyTest: XCTestCase {
+
+	private let skippedKey = "SkippedVersionsKey"
+	private let historyKey = "UpdateHistoryKey"
+	private var savedSkipped: Any?
+	private var savedHistory: Any?
+
+	override func setUp() {
+		savedSkipped = UserDefaults.standard.object(forKey: skippedKey)
+		savedHistory = UserDefaults.standard.object(forKey: historyKey)
+	}
+
+	override func tearDown() {
+		UserDefaults.standard.set(savedSkipped, forKey: skippedKey)
+		UserDefaults.standard.set(savedHistory, forKey: historyKey)
+	}
+
+	func testSkipDoesNotOverwriteUnexpectedStoredType() {
+		UserDefaults.standard.set("not a dictionary", forKey: skippedKey)
+		SkippedVersions.skip(Version(versionNumber: "2.0", buildNumber: nil), for: "com.example.app")
+		SkippedVersions.reset(for: "com.example.app")
+		XCTAssertEqual(UserDefaults.standard.string(forKey: skippedKey), "not a dictionary")
+		XCTAssertFalse(SkippedVersions.isSkipped(Version(versionNumber: "2.0", buildNumber: nil), for: "com.example.app"))
+	}
+
+	func testHistoryDoesNotOverwriteUnexpectedStoredType() {
+		UserDefaults.standard.set(["unexpected"], forKey: historyKey)
+		UpdateHistory.record(Version(versionNumber: "2.0", buildNumber: nil), for: "com.example.app")
+		XCTAssertEqual(UserDefaults.standard.array(forKey: historyKey) as? [String], ["unexpected"])
+	}
+
+	func testConcurrentSkipsAreAllKept() {
+		UserDefaults.standard.removeObject(forKey: skippedKey)
+		let version = Version(versionNumber: "2.0", buildNumber: nil)
+		DispatchQueue.concurrentPerform(iterations: 50) { index in
+			SkippedVersions.skip(version, for: "com.example.app\(index)")
+		}
+		for index in 0..<50 {
+			XCTAssertTrue(SkippedVersions.isSkipped(version, for: "com.example.app\(index)"))
+		}
+	}
+}
+
+// MARK: - P2-23
+
+final class CaskInstalledVersionTest: XCTestCase {
+
+	func testEmptyCaskFolderIsNotAnInstalledVersion() throws {
+		let root = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString)
+		defer { try? FileManager.default.removeItem(at: root) }
+		let caskroom = root.appendingPathComponent("Caskroom")
+		let fm = FileManager.default
+		try fm.createDirectory(at: caskroom.appendingPathComponent("leftover/.metadata"), withIntermediateDirectories: true)
+		try fm.createDirectory(at: caskroom.appendingPathComponent("example/1.2.3"), withIntermediateDirectories: true)
+
+		XCTAssertFalse(HomebrewUpdateOperation.hasInstalledVersion(caskToken: "leftover", in: caskroom))
+		XCTAssertTrue(HomebrewUpdateOperation.hasInstalledVersion(caskToken: "example", in: caskroom))
+		XCTAssertFalse(HomebrewUpdateOperation.hasInstalledVersion(caskToken: "../example", in: caskroom))
+	}
+
+	func testBrewIsOnlyResolvedForInstalledVersionWhenRequired() throws {
+		let root = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString)
+		defer { try? FileManager.default.removeItem(at: root) }
+		let fm = FileManager.default
+		try fm.createDirectory(at: root.appendingPathComponent("bin"), withIntermediateDirectories: true)
+		let brew = root.appendingPathComponent("bin/brew")
+		try "#!/bin/sh\n".write(to: brew, atomically: true, encoding: .utf8)
+		try fm.setAttributes([.posixPermissions: 0o755], ofItemAtPath: brew.path)
+		try fm.createDirectory(at: root.appendingPathComponent("Caskroom/example"), withIntermediateDirectories: true)
+
+		XCTAssertNotNil(HomebrewUpdateOperation.brewURL(forInstalledCask: "example", prefixes: [root.path]))
+		XCTAssertNil(HomebrewUpdateOperation.brewURL(forInstalledCask: "example", prefixes: [root.path], requireInstalledVersion: true))
+		try fm.createDirectory(at: root.appendingPathComponent("Caskroom/example/1.0"), withIntermediateDirectories: true)
+		XCTAssertNotNil(HomebrewUpdateOperation.brewURL(forInstalledCask: "example", prefixes: [root.path], requireInstalledVersion: true))
+	}
+}
+
+// MARK: - P2-4
+
+final class FailedScanBackoffTest: XCTestCase {
+
+	override func tearDown() {
+		AutomationSettings.recordCheckResult(failed: false)
+	}
+
+	func testRetryDelayDoublesAndIsCapped() {
+		XCTAssertEqual(AutomationSettings.retryDelay(afterFailures: 0), 0)
+		XCTAssertEqual(AutomationSettings.retryDelay(afterFailures: 1), 30)
+		XCTAssertEqual(AutomationSettings.retryDelay(afterFailures: 2), 60)
+		XCTAssertEqual(AutomationSettings.retryDelay(afterFailures: 4), 240)
+		XCTAssertEqual(AutomationSettings.retryDelay(afterFailures: 50), 3600)
+	}
+
+	func testFailuresDelayNextAttemptAndSuccessResets() throws {
+		let now = Date()
+		AutomationSettings.recordCheckResult(failed: true, at: now)
+		AutomationSettings.recordCheckResult(failed: true, at: now)
+		XCTAssertEqual(try XCTUnwrap(AutomationSettings.retryNotBefore).timeIntervalSince(now), 60, accuracy: 0.001)
+		AutomationSettings.recordCheckResult(failed: false)
+		XCTAssertNil(AutomationSettings.retryNotBefore)
+	}
+}
+
+// MARK: - Vendor "no content" answer
+
+final class VendorUpToDateAnswerTest: XCTestCase {
+	private let url = URL(string: "https://update.example.test/api/update/darwin-arm64/stable/abcdef1")!
+
+	private func response(_ status: Int) -> HTTPURLResponse {
+		HTTPURLResponse(url: url, statusCode: status, httpVersion: "HTTP/1.1", headerFields: nil)!
+	}
+
+	func testNoContentMeansUpToDate() {
+		guard case .upToDate = VendorUpdateCheckerOperation.vsCodeEndpointAnswer(data: Data(), response: response(204)) else {
+			return XCTFail("204 must mean the installed build is current")
+		}
+	}
+
+	func testMissingRouteIsUnusable() {
+		guard case .unusable = VendorUpdateCheckerOperation.vsCodeEndpointAnswer(data: Data("{}".utf8), response: response(404)) else {
+			return XCTFail("404 must fall back to the next endpoint")
+		}
+	}
+
+	func testUpdateIsParsed() {
+		let json = Data(#"{"productVersion":"1.140.0","timestamp":1764460800000}"#.utf8)
+		guard case .update(let update) = VendorUpdateCheckerOperation.vsCodeEndpointAnswer(data: json, response: response(200)) else {
+			return XCTFail("200 with a version must be an update")
+		}
+		XCTAssertEqual(update.version.versionNumber, "1.140.0")
+	}
+}

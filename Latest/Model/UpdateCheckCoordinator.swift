@@ -114,10 +114,17 @@ class UpdateCheckCoordinator {
 			return
 		}
 		completedChecks += 1
-		if case .failure(let error) = result, error as? LatestError != .notManagedByHomebrew {
+		// Apps without a usable Homebrew cask are an expected result, not a failed check.
+		if case .failure(let error) = result, !Self.isExpectedNonResult(error) {
 			failedChecks += 1
 		}
 		scanLock.unlock()
+	}
+
+	/// Whether an error describes an app that simply has nothing to check, rather than a failure.
+	static func isExpectedNonResult(_ error: Error) -> Bool {
+		guard let error = error as? LatestError else { return false }
+		return error == .notManagedByHomebrew || error == .versionSchemeMismatch
 	}
 
 	/// The outcome of the running scan. Operations that did not finish count as failed.
@@ -290,6 +297,7 @@ class UpdateCheckCoordinator {
 			if !outcome.isFailed {
 				AutomationSettings.lastCheckDate = Date()
 			}
+			AutomationSettings.recordCheckResult(failed: outcome.isFailed)
 			self.progressDelegate?.updateCheckerDidFinishCheckingForUpdates(self)
 			NotificationCenter.default.post(name: .updateCheckDidFinish, object: self)
 		}

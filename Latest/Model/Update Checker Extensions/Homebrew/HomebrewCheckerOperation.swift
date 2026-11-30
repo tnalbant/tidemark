@@ -83,7 +83,7 @@ class HomebrewCheckerOperation: StatefulOperation, UpdateCheckerOperation, @unch
 			// release year. Comparing those always reports an update that can never be installed.
 			if Self.versionSchemesAreIncompatible(installed: bundle.version, remote: version) {
 				Logger.update.notice("Ignoring update for \(bundle.name, privacy: .public): incompatible version schemes \(bundle.version.versionNumber ?? "-", privacy: .public) and \(version.versionNumber ?? "-", privacy: .public)")
-				self.finish(with: LatestError.notManagedByHomebrew)
+				self.finish(with: LatestError.versionSchemeMismatch)
 				return
 			}
 			
@@ -155,7 +155,7 @@ class HomebrewCheckerOperation: StatefulOperation, UpdateCheckerOperation, @unch
 	}
 	
 	/// Whether two version numbers use different schemes, e.g. a release year instead of a version.
-	private static func versionSchemesAreIncompatible(installed: Version, remote: Version) -> Bool {
+	static func versionSchemesAreIncompatible(installed: Version, remote: Version) -> Bool {
 		guard let installedNumber = Self.leadingNumber(of: installed),
 			  let remoteNumber = Self.leadingNumber(of: remote) else {
 			return false

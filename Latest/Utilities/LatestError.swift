@@ -15,6 +15,10 @@ enum LatestError: LocalizedError, Equatable {
 	/// The app is not managed by Homebrew, so no update check applies.
 	case notManagedByHomebrew
 
+	/// The app and the Homebrew cask number their releases differently (e.g. a release year versus a
+	/// version), so they cannot be compared and no update is reported.
+	case versionSchemeMismatch
+
 	/// An error to be used when no release notes were found for a given app.
 	case releaseNotesUnavailable
 
@@ -32,6 +36,9 @@ enum LatestError: LocalizedError, Equatable {
 			case .notManagedByHomebrew:
 				return NSLocalizedString("NotManagedByHomebrewError", value: "Not managed by Homebrew", comment: "Internal result for apps that have no Homebrew cask.")
 				
+			case .versionSchemeMismatch:
+				return NSLocalizedString("VersionSchemeMismatchError", value: "Version numbers cannot be compared with Homebrew", comment: "Shown for apps whose Homebrew cask numbers releases differently than the app itself, so no update is reported.")
+
 			case .releaseNotesUnavailable:
 				return NSLocalizedString("ReleaseNotesUnavailableError", comment: "Short description of error that no release notes were found.")
 			
@@ -52,6 +59,9 @@ enum LatestError: LocalizedError, Equatable {
 		case .notManagedByHomebrew:
 			return nil
 			
+		case .versionSchemeMismatch:
+			return NSLocalizedString("VersionSchemeMismatchErrorFailureReason", value: "The Homebrew cask uses a different version numbering than this app, for example a release year. Latest cannot tell whether it is newer, so it does not report an update.", comment: "Explains why no update is reported when the cask and the app use different version schemes.")
+
 		case .releaseNotesUnavailable:
 			return NSLocalizedString("ReleaseNotesUnavailableErrorFailureReason", comment: "Error message that no release notes were found.")
 			
@@ -65,7 +75,7 @@ enum LatestError: LocalizedError, Equatable {
 		case .updateInfoUnavailable:
 			return nil
 			
-		case .notManagedByHomebrew:
+		case .notManagedByHomebrew, .versionSchemeMismatch:
 			return nil
 			
 		case .releaseNotesUnavailable:
