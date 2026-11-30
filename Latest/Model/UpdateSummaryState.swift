@@ -96,7 +96,7 @@ extension UpdateCheckCoordinator {
 	/// The current summary state, derived from the live scan state and the data store.
 	var summaryState: UpdateSummaryState {
 		let provider = self.appProvider
-		let visible = provider.visibleAppsWithUpdates.count
+		let visible = provider.visibleUpdateCount
 		return UpdateSummaryState.make(
 			isChecking: self.isChecking,
 			lastOutcome: self.lastOutcome,

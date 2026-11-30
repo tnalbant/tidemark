@@ -96,12 +96,14 @@ struct AppListSnapshot {
 			return app.isVisible()
 		}
 		
-		// Sort apps based on setting
-		let filteredApps = visibleApps.sorted(by: { (app1, app2) -> Bool in
-			switch AppListSettings.shared.sortOrder {
-			case .updateDate:
+		// Sort apps based on setting. Sort keys are computed once per app instead of inside the comparator, which
+		// runs O(n log n) times and would repeat lookups like the first-seen date for every comparison.
+		let sortByName = AppListSettings.shared.sortOrder == .name
+		let keyed = visibleApps.map { (app: $0, name: $0.name.lowercased(), date: sortByName ? nil : $0.displayDate) }
+		let sorted = keyed.sorted { (item1, item2) -> Bool in
+			if !sortByName {
 				// Apps without a known date sort after the known ones.
-				switch (app1.displayDate, app2.displayDate) {
+				switch (item1.date, item2.date) {
 				case let (date1?, date2?):
 					return date1 > date2
 				case (_?, nil):
@@ -109,27 +111,34 @@ struct AppListSnapshot {
 				case (nil, _?):
 					return false
 				case (nil, nil):
-					return app1.name.lowercased() < app2.name.lowercased()
+					break
 				}
-			case .name:
-				return app1.name.lowercased() < app2.name.lowercased()
 			}
-		})
+			return item1.name < item2.name
+		}
 		
-		// Build final list. This is a very inefficient solution. Find a better one
-		var availableUpdates = filteredApps.filter({ $0.updateAvailable && !$0.isIgnored }).map({ Entry.app($0) })
+		// Build the final list in one pass over the sorted apps.
+		var availableUpdates = [Entry]()
+		var installedUpdates = [Entry]()
+		var ignoredUpdates = [Entry]()
+		for app in sorted.map(\.app) {
+			if app.isIgnored {
+				ignoredUpdates.append(.app(app))
+			} else if app.updateAvailable {
+				availableUpdates.append(.app(app))
+			} else {
+				installedUpdates.append(.app(app))
+			}
+		}
+		
 		if !availableUpdates.isEmpty {
-			availableUpdates = [.section(Self.updatableAppsSection(withCount: availableUpdates.count))] + availableUpdates
+			availableUpdates.insert(.section(Self.updatableAppsSection(withCount: availableUpdates.count)), at: 0)
 		}
-		
-		var installedUpdates = filteredApps.filter({ !$0.updateAvailable && !$0.isIgnored }).map({ Entry.app($0) })
 		if !installedUpdates.isEmpty {
-			installedUpdates = [.section(Self.updatedAppsSection(withCount: installedUpdates.count))] + installedUpdates
+			installedUpdates.insert(.section(Self.updatedAppsSection(withCount: installedUpdates.count)), at: 0)
 		}
-		
-		var ignoredUpdates = filteredApps.filter({ $0.isIgnored }).map({ Entry.app($0) })
 		if !ignoredUpdates.isEmpty {
-			ignoredUpdates = [.section(Self.ignoredAppsSection(withCount: ignoredUpdates.count))] + ignoredUpdates
+			ignoredUpdates.insert(.section(Self.ignoredAppsSection(withCount: ignoredUpdates.count)), at: 0)
 		}
 		
 		return availableUpdates + installedUpdates + ignoredUpdates

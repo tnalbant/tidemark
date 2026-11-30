@@ -114,6 +114,19 @@ extension App {
 		return self.source != .none && self.source != .appStore
 	}
 	
+	/// A key for caches that must survive the app object being replaced.
+	///
+	/// Every data store change creates a new `App` object for the same app, so keying a cache by object identity
+	/// misses constantly. The installed version is part of the key, because updating an app replaces its icon.
+	var iconCacheKey: String {
+		return "\(self.identifier.absoluteString)|\(self.version.versionNumber ?? "")|\(self.version.buildNumber ?? "")"
+	}
+
+	/// A key for cached release notes: the app, its installed version and the version the notes belong to.
+	var releaseNotesCacheKey: String {
+		return "\(self.iconCacheKey)|\(self.remoteVersion?.versionNumber ?? "")|\(self.remoteVersion?.buildNumber ?? "")"
+	}
+
 	/// Whether the user chose to skip the currently available version.
 	var isVersionSkipped: Bool {
 		return SkippedVersions.isSkipped(self.remoteVersion, for: self.bundleIdentifier)

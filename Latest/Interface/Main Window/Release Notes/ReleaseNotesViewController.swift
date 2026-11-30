@@ -442,7 +442,9 @@ class ReleaseNotesViewController: NSViewController {
 		self.sourceBadgeView.isHidden = app.source == .vendor
 		
 		// Icon
-		IconCache.shared.icon(for: app) { (image) in
+		IconCache.shared.icon(for: app) { [weak self] (image) in
+			// The icon can arrive after another app was selected.
+			guard let self, self.app?.identifier == app.identifier else { return }
 			self.appIconImageView.image = image
 		}
 		
@@ -565,7 +567,8 @@ class ReleaseNotesViewController: NSViewController {
 	override func prepare(for segue: NSStoryboardSegue, sender: Any?) {
 		switch segue.identifier {
 		case "presentSupportStateInfo":
-			guard let controller = segue.destinationController as? SupportStatusInfoViewController else { fatalError("Unknown controller for segue \(String(describing: segue.identifier))")}
+			// An unexpected destination only means the info popover is not shown.
+			guard let controller = segue.destinationController as? SupportStatusInfoViewController else { return }
 			controller.app = self.app
 		default:
 			break

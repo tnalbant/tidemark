@@ -7,6 +7,7 @@
 //
 
 import Cocoa
+import os
 
 /**
  This is the class handling the update process and displaying its results
@@ -54,10 +55,13 @@ class UpdateTableViewController: NSViewController, NSMenuItemValidation, NSTable
 	private var sidebarAppearanceObservation: NSKeyValueObservation?
 
 	/// The currently selected app within the UI.
+	///
+	/// Selection only happens through `selectApp(at:)`, which takes the app from the snapshot. If an app that is not
+	/// part of the snapshot is ever assigned, that is logged instead of crashing the app.
 	var selectedApp: App? {
-		willSet {
-			if let app = newValue, !self.snapshot.contains(app) {
-				fatalError("Attempted to select app that is not available.")
+		didSet {
+			if let app = self.selectedApp, !self.snapshot.contains(app) {
+				Logger.update.error("Selected an app that is not part of the list: \(app.bundleIdentifier, privacy: .public)")
 			}
 		}
 	}
@@ -100,6 +104,7 @@ class UpdateTableViewController: NSViewController, NSMenuItemValidation, NSTable
 
 		self.setupSidebarHeader()
 		self.setupEmptyState()
+		self.restoreListFilter()
 		self.view.wantsLayer = true
 		self.sidebarAppearanceObservation = self.view.observe(\.effectiveAppearance, options: [.new]) { [weak self] _, _ in
 			self?.view.effectiveAppearance.performAsCurrentDrawingAppearance {
@@ -165,13 +170,16 @@ class UpdateTableViewController: NSViewController, NSMenuItemValidation, NSTable
         }
 		
 		// Only update image if needed, as this might result in flicker
-		if cell.app != app {
-			IconCache.shared.icon(for: app) { (image) in
+		let needsIcon = cell.app != app
+		cell.app = app
+
+		if needsIcon {
+			IconCache.shared.icon(for: app) { [weak cell] (image) in
+				// The icon can arrive after the cell was reused for another app.
+				guard let cell, cell.app?.identifier == app.identifier else { return }
 				cell.imageView?.image = image
 			}
 		}
-
-		cell.app = app
 		cell.filterQuery = self.snapshot.filterQuery
 
         return cell
@@ -685,7 +693,22 @@ class UpdateTableViewController: NSViewController, NSMenuItemValidation, NSTable
 		self.headlineLabel.attributedStringValue = attributed
 	}
 
+	/// Selects the scope chip that was active when Latest was last used.
+	///
+	/// The View menu's "Show Installed" switch hides installed apps in every scope. With it off, the "Installed" chip
+	/// would open to an empty list, so that one case starts on "All" instead.
+	private func restoreListFilter() {
+		var filter = AppListSettings.shared.listFilter
+		if filter == .installed && !AppListSettings.shared.showInstalledUpdates {
+			filter = .all
+		}
+
+		self.snapshot = self.snapshot.updated(filter: filter)
+		self.listFilterControl.selectedFilter = filter
+	}
+
 	private func applyListFilter(_ filter: AppListSnapshot.ListFilter) {
+		AppListSettings.shared.listFilter = filter
 		self.scheduleTableViewUpdate(with: self.snapshot.updated(filter: filter), animated: false)
 		self.updateSidebarHeadline()
 	}
@@ -731,7 +754,7 @@ class UpdateTableViewController: NSViewController, NSMenuItemValidation, NSTable
 
     /// Updates the title in the toolbar and the badge of the app icon
     private func updateTitleAndBatch() {
-		let count = UpdateCheckCoordinator.shared.appProvider.visibleAppsWithUpdates.count
+		let count = UpdateCheckCoordinator.shared.appProvider.visibleUpdateCount
 		self.updateSidebarHeadline()
 
 		// Update dock badge

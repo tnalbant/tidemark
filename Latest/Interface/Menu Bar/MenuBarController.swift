@@ -164,7 +164,7 @@ final class MenuBarController: NSObject, NSMenuDelegate {
 
 	func menuNeedsUpdate(_ menu: NSMenu) {
 		let coordinator = UpdateCheckCoordinator.shared
-		let count = coordinator.appProvider.visibleAppsWithUpdates.count
+		let count = coordinator.appProvider.visibleUpdateCount
 		let updatableCount = coordinator.appProvider.updatableApps.count
 		let isChecking = coordinator.isChecking
 

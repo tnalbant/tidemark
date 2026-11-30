@@ -49,9 +49,13 @@ struct Version : Hashable, Comparable {
 	
 	// MARK: - Hashing
 	
+	/// Equal versions must hash equally. `==` compares parsed segments ("1.2" equals "1.2.0") and, depending on
+	/// which numbers both sides provide, compares either the build numbers or the version numbers. Two versions can
+	/// therefore be equal while differing in every raw string (for example ("1.0", "5") and ("2.0", "5"), or
+	/// ("1.0", "5") and ("1.0.0", nil)), so no value derived from the strings is safe to hash. Hashing nothing keeps
+	/// the contract; `Version` is not used as a dictionary or set key where bucket distribution would matter.
 	func hash(into hasher: inout Hasher) {
-		hasher.combine(versionNumber)
-		hasher.combine(buildNumber)
+		hasher.combine(0 as UInt8)
 	}
 	
 	

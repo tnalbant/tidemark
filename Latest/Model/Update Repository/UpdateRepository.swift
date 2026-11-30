@@ -39,6 +39,7 @@ class UpdateRepository {
 	init(entries: [Entry]) {
 		self.entries = entries
 		self.entriesByIdentifier = Self.index(entries)
+		self.entriesByName = Self.indexByName(entries)
 		self.unsupportedBundleIdentifiers = []
 		self.pendingRequests = nil
 		stateLock.lock()
@@ -83,7 +84,10 @@ class UpdateRepository {
 	
 	/// List of entries stored within the repository.
 	private var entries = [Entry]() {
-		didSet { entriesByIdentifier = Self.index(entries) }
+		didSet {
+			entriesByIdentifier = Self.index(entries)
+			entriesByName = Self.indexByName(entries)
+		}
 	}
 
 	private let stateLock = NSLock()
@@ -109,6 +113,23 @@ class UpdateRepository {
 		return index
 	}
 	
+	/// The entries by lowercased app name (for example "telegram.app"), in the order of `entries`.
+	///
+	/// Built once when the entries are set, so looking up an app does not compare its name with the names of
+	/// every cask (about 7,900) for every app of every scan.
+	private var entriesByName = [String: [Entry]]()
+
+	private static func indexByName(_ entries: [Entry]) -> [String: [Entry]] {
+		var index = [String: [Entry]]()
+		for entry in entries {
+			// A cask listing the same name twice (or in different case) must still count as one candidate.
+			for name in Set(entry.names.map { $0.lowercased() }) {
+				index[name, default: []].append(entry)
+			}
+		}
+		return index
+	}
+
 	/// A list of requests being performed while the repository was still fetching data.
 	///
 	/// It also acts as a flag for whether initialization finished. The array is initialized when the repository is created. It will be set to nil once `finalize()` is being called.
@@ -146,12 +167,8 @@ class UpdateRepository {
 		// - Bundle Identifiers: Might occur multiple times for apps in bundles (com.microsoft.word in Word.app and Office bundle)
 		//
 		// Strategy: Find all entries that point to the given app name. If only one entry comes up, return that. Otherwise, try to match bundle identifiers to narrow it down.
-		let name = bundle.fileURL.lastPathComponent
-		var possibleEntries = entries.filter { entry in
-			return entry.names.contains { n in
-				return n.caseInsensitiveCompare(name) == .orderedSame
-			}
-		}
+		let name = bundle.fileURL.lastPathComponent.lowercased()
+		var possibleEntries = entriesByName[name] ?? []
 		
 		guard !possibleEntries.isEmpty else { return fallbackEntry(for: bundle) }
 		if possibleEntries.count == 1 {

@@ -13,8 +13,69 @@ private let ShowIgnoredUpdatesKey = "ShowIgnoredUpdatesKey"
 private let IncludeUnsupportedAppsKey = "ShowUnsupportedUpdatesKey"
 private let IncludeAppsWithLimitedSupportKey = "IncludeAppsWithLimitedSupportKey"
 
+private let ListFilterKey = "ListFilterKey"
+
 private let SkippedVersionsKey = "SkippedVersionsKey"
 private let UpdateHistoryKey = "UpdateHistoryKey"
+
+/// Keeps the parsed form of one UserDefaults dictionary in memory.
+///
+/// Decoding the stored dictionaries on every call was expensive: the app list asks for the skipped version and
+/// the first-seen date of every app on every refresh and inside sort comparators. `UserDefaults` hands out the same
+/// object as long as the value is unchanged, so one identity check tells whether the parsed copy is still valid.
+/// Changes made elsewhere (another process, a reset of the defaults) change that object and are picked up on the
+/// next read. Callers must serialize access, the cache itself is not thread safe.
+private struct StoredDictionaryCache<Value> {
+
+	let key: String
+
+	/// The stored object the parsed copy was made from.
+	private var raw: AnyObject?
+
+	/// The parsed copy, or `nil` if there is none yet or the stored value is unreadable.
+	private var parsed: [String: Value]?
+
+	init(key: String) {
+		self.key = key
+	}
+
+	/// The stored dictionary, empty if there is none, or `nil` if the stored value has an unexpected type.
+	mutating func read() -> [String: Value]? {
+		let current = UserDefaults.standard.object(forKey: key) as AnyObject?
+		if let parsed, Self.isSame(current, raw) { return parsed }
+
+		guard let current else {
+			raw = nil
+			parsed = [:]
+			return [:]
+		}
+
+		guard let values = current as? [String: Value] else {
+			// Unreadable data is never cached, so a repaired value is noticed immediately.
+			raw = nil
+			parsed = nil
+			return nil
+		}
+
+		raw = current
+		parsed = values
+		return values
+	}
+
+	/// Writes the dictionary to the defaults and keeps it in memory.
+	mutating func write(_ values: [String: Value]) {
+		UserDefaults.standard.set(values, forKey: key)
+		raw = UserDefaults.standard.object(forKey: key) as AnyObject?
+		parsed = values
+	}
+
+	private static func isSame(_ lhs: AnyObject?, _ rhs: AnyObject?) -> Bool {
+		if lhs === rhs { return true }
+		guard let lhs, let rhs else { return false }
+		return lhs.isEqual(rhs)
+	}
+
+}
 
 /// Remembers when Latest first saw a version being available.
 ///
@@ -23,6 +84,9 @@ private let UpdateHistoryKey = "UpdateHistoryKey"
 enum UpdateHistory {
 	
 	private static let lock = NSLock()
+
+	/// The parsed history. Guarded by `lock`.
+	nonisolated(unsafe) private static var cache = StoredDictionaryCache<[String: Double]>(key: UpdateHistoryKey)
 
 	/// The date the given version was first seen, if it was recorded.
 	static func firstSeenDate(for version: Version?, bundleIdentifier: String) -> Date? {
@@ -54,13 +118,14 @@ enum UpdateHistory {
 		}
 		
 		values[bundleIdentifier] = versions
-		UserDefaults.standard.set(values, forKey: UpdateHistoryKey)
+		cache.write(values)
 	}
 	
 	/// The stored history, empty if there is none, or `nil` if the stored value has an unexpected type.
+	///
+	/// Must be called with the lock held.
 	private static func stored() -> [String: [String: Double]]? {
-		guard let raw = UserDefaults.standard.object(forKey: UpdateHistoryKey) else { return [:] }
-		return raw as? [String: [String: Double]]
+		return cache.read()
 	}
 	
 	private static func key(for version: Version) -> String {
@@ -77,6 +142,9 @@ enum SkippedVersions {
 	
 	/// Serializes read-modify-write cycles, as skips can come from several threads.
 	private static let lock = NSLock()
+
+	/// The parsed skip markers. Guarded by `lock`.
+	nonisolated(unsafe) private static var cache = StoredDictionaryCache<String>(key: SkippedVersionsKey)
 
 	/// Whether the given version is skipped for the given bundle.
 	static func isSkipped(_ version: Version?, for bundleIdentifier: String) -> Bool {
@@ -96,7 +164,7 @@ enum SkippedVersions {
 		// Unreadable stored data is left alone instead of being replaced by a single entry.
 		guard var values = self.stored() else { return }
 		values[bundleIdentifier] = self.key(for: version)
-		UserDefaults.standard.set(values, forKey: SkippedVersionsKey)
+		cache.write(values)
 	}
 	
 	/// Removes a stored skip marker.
@@ -106,13 +174,14 @@ enum SkippedVersions {
 
 		guard var values = self.stored() else { return }
 		values.removeValue(forKey: bundleIdentifier)
-		UserDefaults.standard.set(values, forKey: SkippedVersionsKey)
+		cache.write(values)
 	}
 	
 	/// All stored skip markers, empty if there are none, or `nil` if the stored value has an unexpected type.
+	///
+	/// Must be called with the lock held.
 	private static func stored() -> [String: String]? {
-		guard let raw = UserDefaults.standard.object(forKey: SkippedVersionsKey) else { return [:] }
-		return raw as? [String: String]
+		return cache.read()
 	}
 	
 	/// A stable representation of the given version.
@@ -167,6 +236,20 @@ struct AppListSettings: Observable {
 		}
 	}
 	
+	/// The sidebar scope chip that was selected last, restored on the next launch.
+	///
+	/// Unlike the other settings this one is only read when the sidebar is set up, so changing it does not notify observers.
+	var listFilter: AppListSnapshot.ListFilter {
+		set {
+			UserDefaults.standard.set(newValue.rawValue, forKey: ListFilterKey)
+		}
+
+		get {
+			// Unknown values (damaged defaults, future versions) fall back to showing everything.
+			AppListSnapshot.ListFilter(rawValue: UserDefaults.standard.integer(forKey: ListFilterKey)) ?? .all
+		}
+	}
+
 	/// Whether installed apps should be visible
 	var showInstalledUpdates: Bool {
 		set {

@@ -57,7 +57,7 @@ extension MainWindowController: NSToolbarDelegate {
 	
 	/// Shows the number of visible updates next to the Update All icon.
 	func updateUpdateAllToolbarItem() {
-		let count = UpdateCheckCoordinator.shared.appProvider.visibleAppsWithUpdates.count
+		let count = UpdateCheckCoordinator.shared.appProvider.visibleUpdateCount
 		let updateAllCount = UpdateCheckCoordinator.shared.appProvider.updatableApps.count
 		self.updateCountLabel.stringValue = "\(count)"
 		self.updateCountToolbarView.toolTip = count == 1

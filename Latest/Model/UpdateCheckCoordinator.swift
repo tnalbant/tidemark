@@ -236,17 +236,25 @@ class UpdateCheckCoordinator {
 		}
 	}
 
+	/// Serial queue that prepares scans, so scans are still started in the order they were requested.
+	private let scanSetupQueue = DispatchQueue(label: "com.max-langer.Latest.ScanSetup", qos: .userInitiated)
+
 	private func runUpdateCheck(on bundles: [App.Bundle], isFullCheck: Bool) {
-		// The cask list is about 20 MB and only matters for apps that Homebrew manages.
-		let repository = HomebrewCheckerOperation.installedCaskTokens().isEmpty ? nil : UpdateRepository.newRepository()
+		// The generation is read here, on the main thread that also started the scan, so it always belongs to this scan.
 		let generation = self.currentScanGeneration
-		let operations = bundles.compactMap { bundle in
-			return Self.operation(forChecking: bundle, repository: repository) { result in
-				self.didCheck(bundle, result, generation: generation)
+
+		// Listing Homebrew's Caskroom, loading the cask list from its cache file and reading every app's Info.plist,
+		// product.json and app-update.yml (done by the operations' initializers) is disk work that must not block the
+		// main thread. The initializers only read files, so they are safe to run off the main thread.
+		self.scanSetupQueue.async {
+			// The cask list is about 20 MB and only matters for apps that Homebrew manages.
+			let repository = HomebrewCheckerOperation.installedCaskTokens().isEmpty ? nil : UpdateRepository.newRepository()
+			let operations = bundles.compactMap { bundle in
+				return Self.operation(forChecking: bundle, repository: repository) { result in
+					self.didCheck(bundle, result, generation: generation)
+				}
 			}
-		}
-		
-		DispatchQueue.global().async {
+
 			self.performUpdateCheck(with: operations, isFullCheck: isFullCheck)
 		}
 	}

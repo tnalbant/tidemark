@@ -33,14 +33,20 @@ class AppLibrary {
 		self.updateHandler = handler
 	}
 	
+	/// How long to wait after a folder event before the bundles are published, to merge bursts of events.
+	static let eventCoalescingDelay: TimeInterval = 2
+
 	private lazy var updateScheduler: DispatchSourceUserDataAdd = {
 		let scheduler = DispatchSource.makeUserDataAddSource(queue: .global())
 		
 		scheduler.setEventHandler() { [weak self] in
 			guard let self else { return }
 			
-			// Multiple content changes can, coalesc futher updates
-			Thread.sleep(forTimeInterval: 10)
+			// Multiple content changes can coalesce further updates: events that arrive while this handler sleeps
+			// are merged into one more run. The delay does not wait for copies to finish: each directory collects its
+			// bundles when the event arrives (`AppDirectory.collectBundles`), this only publishes the latest result.
+			// A short pause is enough to merge a burst of events and keeps new or updated apps from showing up late.
+			Thread.sleep(forTimeInterval: Self.eventCoalescingDelay)
 			
 			self.performUpdate()
 		}

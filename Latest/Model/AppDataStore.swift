@@ -23,8 +23,8 @@ protocol AppProviding {
 	/// Returns the number of apps with an available update that the current list settings hide.
 	var hiddenUpdateCount: Int { get }
 
-	/// Returns the number of apps with updates available.
-	func countOfAvailableUpdates(where condition: (App) -> Bool) -> Int
+	/// Returns the number of apps in `visibleAppsWithUpdates`, without building and sorting that list.
+	var visibleUpdateCount: Int { get }
 	
 	/// The handler for notifying observers about changes to the update state.
 	typealias ObserverHandler = (_ newValue: [App]) -> Void
@@ -120,10 +120,14 @@ class AppDataStore: AppProviding {
 		}
 	}
 		
-	/// The cached count of apps with updates available
-	func countOfAvailableUpdates(where condition: (App) -> Bool) -> Int {
+	/// The number of apps with an available update that are visible in the app list.
+	///
+	/// Badges and titles only need the count, so this skips the array and the sort of `visibleAppsWithUpdates`.
+	var visibleUpdateCount: Int {
 		updateQueue.sync {
-			return self.apps.filter({ $0.updateAvailable && !$0.isIgnored && !$0.isVersionSkipped && condition($0) }).count
+			return self.apps.reduce(0) { count, app in
+				app.updateAvailable && !app.isIgnored && !app.isVersionSkipped && app.isVisible() ? count + 1 : count
+			}
 		}
 	}
 	

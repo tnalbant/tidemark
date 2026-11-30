@@ -531,3 +531,165 @@ final class GenericChangelogBadgeTest: XCTestCase {
 		XCTAssertFalse(provider.isGenericChangelog(for: app))
 	}
 }
+
+// MARK: - P2-15 / P2-16 / P3 performance and invariants
+
+final class RepositoryNameIndexTest: XCTestCase {
+
+	private func cask(_ token: String, app: String, zap: String) -> String {
+		"{\"token\":\"\(token)\",\"name\":[\"\(token)\"],\"version\":\"1.0\",\"depends_on\":{},\"artifacts\":[{\"app\":[\"\(app)\"]},{\"zap\":[{\"trash\":[\"~/Library/Preferences/\(zap).plist\"]}]}]}"
+	}
+
+	private func repository(_ casks: [String]) throws -> UpdateRepository {
+		let json = "[" + casks.joined(separator: ",") + "]"
+		return UpdateRepository(entries: try JSONDecoder().decode([UpdateRepository.Entry].self, from: Data(json.utf8)))
+	}
+
+	private func bundle(_ file: String, id: String) -> App.Bundle {
+		App.Bundle(version: Version(versionNumber: "1", buildNumber: nil), name: file, bundleIdentifier: id, fileURL: URL(fileURLWithPath: "/Applications/\(file)"), source: .none)
+	}
+
+	func testNameLookupIgnoresCase() throws {
+		let repository = try repository([cask("example-tool", app: "Example Tool.app", zap: "com.example.tool")])
+		XCTAssertEqual(repository.entry(for: bundle("example tool.APP", id: "com.example.tool"))?.token, "example-tool")
+	}
+
+	func testAmbiguousNameIsResolvedByBundleIdentifier() throws {
+		let repository = try repository([
+			cask("telegram-desktop", app: "Telegram.app", zap: "org.telegram.desktop"),
+			cask("telegram", app: "Telegram.app", zap: "ru.keepcoder.Telegram")
+		])
+		XCTAssertEqual(repository.entry(for: bundle("TELEGRAM.app", id: "ru.keepcoder.Telegram"))?.token, "telegram")
+		XCTAssertEqual(repository.entry(for: bundle("Telegram.app", id: "org.telegram.desktop"))?.token, "telegram-desktop")
+	}
+
+	func testEntryListingTheSameNameTwiceIsNotAmbiguous() throws {
+		let json = "[{\"token\":\"double\",\"name\":[\"Double\"],\"version\":\"1.0\",\"depends_on\":{},\"artifacts\":[{\"app\":[\"Double.app\",\"double.app\"]}]}]"
+		let repository = UpdateRepository(entries: try JSONDecoder().decode([UpdateRepository.Entry].self, from: Data(json.utf8)))
+		XCTAssertEqual(repository.entry(for: bundle("Double.app", id: "com.example.double"))?.token, "double")
+	}
+}
+
+final class VersionHashContractTest: XCTestCase {
+
+	func testEqualVersionsHashEqually() {
+		let pairs: [(Version, Version)] = [
+			(Version(versionNumber: "1.2", buildNumber: nil), Version(versionNumber: "1.2.0", buildNumber: nil)),
+			(Version(versionNumber: "1.2", buildNumber: "5"), Version(versionNumber: "1.2.0", buildNumber: "5")),
+			// Compared by build number, although the version numbers differ.
+			(Version(versionNumber: "1.0", buildNumber: "5"), Version(versionNumber: "2.0", buildNumber: "5")),
+			// Compared by version number, because one side has no build number.
+			(Version(versionNumber: "1.0", buildNumber: "5"), Version(versionNumber: "1.0.0", buildNumber: nil))
+		]
+		for (lhs, rhs) in pairs {
+			XCTAssertEqual(lhs, rhs)
+			XCTAssertEqual(lhs.hashValue, rhs.hashValue)
+			XCTAssertEqual(Set([lhs, rhs]).count, 1)
+		}
+	}
+}
+
+final class CachedStoredValuesTest: XCTestCase {
+
+	private let skippedKey = "SkippedVersionsKey"
+	private var saved: Any?
+
+	override func setUp() {
+		saved = UserDefaults.standard.object(forKey: skippedKey)
+	}
+
+	override func tearDown() {
+		UserDefaults.standard.set(saved, forKey: skippedKey)
+	}
+
+	func testCachedSkipsFollowChangesMadeToTheDefaults() {
+		let version = Version(versionNumber: "3.0", buildNumber: nil)
+		UserDefaults.standard.removeObject(forKey: skippedKey)
+		XCTAssertFalse(SkippedVersions.isSkipped(version, for: "com.example.cache"))
+
+		SkippedVersions.skip(version, for: "com.example.cache")
+		XCTAssertTrue(SkippedVersions.isSkipped(version, for: "com.example.cache"))
+		XCTAssertNotNil(UserDefaults.standard.dictionary(forKey: skippedKey)?["com.example.cache"], "writes must reach the defaults")
+
+		// A change made behind the cache's back is picked up.
+		UserDefaults.standard.removeObject(forKey: skippedKey)
+		XCTAssertFalse(SkippedVersions.isSkipped(version, for: "com.example.cache"))
+
+		SkippedVersions.skip(version, for: "com.example.cache")
+		SkippedVersions.reset(for: "com.example.cache")
+		XCTAssertFalse(SkippedVersions.isSkipped(version, for: "com.example.cache"))
+	}
+
+	func testUnreadableValueStaysUntouchedAfterTheCacheWasFilled() {
+		let version = Version(versionNumber: "3.0", buildNumber: nil)
+		SkippedVersions.skip(version, for: "com.example.cache")
+		UserDefaults.standard.set("damaged", forKey: skippedKey)
+
+		SkippedVersions.skip(version, for: "com.example.other")
+		XCTAssertEqual(UserDefaults.standard.string(forKey: skippedKey), "damaged")
+	}
+}
+
+final class AppCacheKeyTest: XCTestCase {
+
+	func testReplacedAppObjectsShareTheirCacheKeys() {
+		let bundle = makeBundle(name: "Keyed")
+		let first = App(bundle: bundle, update: nil, isIgnored: false)
+		let second = first.with(ignoredState: true)
+		XCTAssertEqual(first.iconCacheKey, second.iconCacheKey)
+		XCTAssertEqual(first.releaseNotesCacheKey, second.releaseNotesCacheKey)
+
+		let updated = App.Bundle(version: Version(versionNumber: "2.0", buildNumber: nil), name: bundle.name, bundleIdentifier: bundle.bundleIdentifier, fileURL: bundle.fileURL, source: bundle.source)
+		XCTAssertNotEqual(first.iconCacheKey, App(bundle: updated, update: nil, isIgnored: false).iconCacheKey, "an updated app may have a new icon")
+	}
+}
+
+final class ListFilterPersistenceTest: XCTestCase {
+
+	func testSelectedFilterIsStoredAndFallsBackWhenDamaged() {
+		let key = "ListFilterKey"
+		let previous = UserDefaults.standard.object(forKey: key)
+		addTeardownBlock {
+			if let previous { UserDefaults.standard.set(previous, forKey: key) } else { UserDefaults.standard.removeObject(forKey: key) }
+		}
+
+		AppListSettings.shared.listFilter = .updates
+		XCTAssertEqual(AppListSettings.shared.listFilter, .updates)
+
+		UserDefaults.standard.set(99, forKey: key)
+		XCTAssertEqual(AppListSettings.shared.listFilter, .all)
+	}
+}
+
+final class SnapshotSortTest: XCTestCase {
+
+	func testSortsByNameAndKeepsSectionsInOrder() {
+		let key = "SortOptionsKey"
+		let previous = UserDefaults.standard.object(forKey: key)
+		let visibility = ["ShowUnsupportedUpdatesKey", "IncludeAppsWithLimitedSupportKey", "ShowInstalledUpdatesKey", "ShowIgnoredUpdatesKey"]
+		let previousVisibility = visibility.map { UserDefaults.standard.object(forKey: $0) }
+		addTeardownBlock {
+			if let previous { UserDefaults.standard.set(previous, forKey: key) } else { UserDefaults.standard.removeObject(forKey: key) }
+			for (key, value) in zip(visibility, previousVisibility) {
+				if let value { UserDefaults.standard.set(value, forKey: key) } else { UserDefaults.standard.removeObject(forKey: key) }
+			}
+		}
+		AppListSettings.shared.sortOrder = .name
+		AppListSettings.shared.includeUnsupportedApps = true
+		AppListSettings.shared.includeAppsWithLimitedSupport = true
+		AppListSettings.shared.showInstalledUpdates = true
+		AppListSettings.shared.showIgnoredUpdates = true
+
+		let apps = ["Zeta", "alpha", "Mid"].map { App(bundle: makeBundle(name: $0), update: nil, isIgnored: false) }
+		let ignored = App(bundle: makeBundle(name: "Aardvark"), update: nil, isIgnored: true)
+		let snapshot = AppListSnapshot(withApps: apps + [ignored], filterQuery: nil)
+
+		let names = snapshot.entries.map { entry -> String in
+			switch entry {
+			case .app(let app): return app.name
+			case .section: return "-"
+			}
+		}
+		XCTAssertEqual(names, ["-", "alpha", "Mid", "Zeta", "-", "Aardvark"])
+	}
+}
