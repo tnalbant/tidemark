@@ -279,3 +279,9 @@
 "CancelUpdateHint" = "Güncellemeyi iptal etmek için tıklayın";
 "CancelUpdateAccessibilityLabel" = "Güncellemeyi iptal et";
 "OpenInBrowserAction" = "Tarayıcıda Aç";
+
+/* Note in the version card when the update check for the app failed. */
+"VersionCheckFailed" = "Denetlenemedi";
+
+/* Note in the version card for apps Latest cannot check, e.g. Mac App Store apps. */
+"VersionNotChecked" = "Denetlenmiyor";

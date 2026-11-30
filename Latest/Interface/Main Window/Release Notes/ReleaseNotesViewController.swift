@@ -393,12 +393,14 @@ class ReleaseNotesViewController: NSViewController {
 					// Only a rolling changelog gets the badge, not every text note.
 					self.notesBadgeView.isHidden = !self.releaseNotesProvider.isGenericChangelog(for: app)
 				case .failure(let error):
-					// Offer a retry, and the page itself when the app points to one.
+					// Only notes loaded from a page can succeed on a second try, so only then a retry
+					// and the page itself are offered. Apps without notes get neither.
 					var pageURL: URL?
 					if case .url(let url)? = app.releaseNotes, ["http", "https"].contains(url.scheme?.lowercased()) {
 						pageURL = url
 					}
-					self.show(error, retry: { self.display(releaseNotesFor: app) }, openURL: pageURL)
+					let retry: (() -> Void)? = pageURL == nil ? nil : { self.display(releaseNotesFor: app) }
+					self.show(error, retry: retry, openURL: pageURL)
 			}
 		}
     }
@@ -426,9 +428,7 @@ class ReleaseNotesViewController: NSViewController {
 		if let versionInformation = app.localizedVersionInformation {
 			self.appVersionTextField.stringValue = versionInformation.compact(updateAvailable: app.updateAvailable)
 		}
-		self.versionNoteLabel.stringValue = app.updateAvailable
-			? NSLocalizedString("NewVersionReady", value: "New version ready", comment: "Note in the version card when an update is available.")
-			: NSLocalizedString("VersionCurrent", value: "Up to date", comment: "Note in the version card when the installed app is current.")
+		self.versionNoteLabel.stringValue = Self.versionNote(for: app)
 		
 		// Support state
 		self.supportStateButton.isHidden = !(AppListSettings.shared.includeUnsupportedApps || AppListSettings.shared.includeAppsWithLimitedSupport)
@@ -556,6 +556,20 @@ class ReleaseNotesViewController: NSViewController {
     }
     
     /// Switches the content to error and displays the localized error
+	/// The note in the version card. "Up to date" is only claimed after a check found the current version.
+	static func versionNote(for app: App) -> String {
+		if app.updateAvailable {
+			return NSLocalizedString("NewVersionReady", value: "New version ready", comment: "Note in the version card when an update is available.")
+		}
+		if app.remoteVersion != nil {
+			return NSLocalizedString("VersionCurrent", value: "Up to date", comment: "Note in the version card when the installed app is current.")
+		}
+		if let error = app.error, !UpdateCheckCoordinator.isExpectedNonResult(error) {
+			return NSLocalizedString("VersionCheckFailed", value: "Could not check", comment: "Note in the version card when the update check for the app failed.")
+		}
+		return NSLocalizedString("VersionNotChecked", value: "Not checked", comment: "Note in the version card for apps Latest cannot check, e.g. Mac App Store apps.")
+	}
+
     private func show(_ error: Error, retry: (() -> Void)? = nil, openURL: URL? = nil) {
         self.loadContent(.error)
         self.content?.errorController?.show(error, retry: retry, openURL: openURL)

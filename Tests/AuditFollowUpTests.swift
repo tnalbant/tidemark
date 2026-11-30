@@ -710,3 +710,24 @@ final class AppDataStoreLifetimeTest: XCTestCase {
 		XCTAssertNil(weakStore)
 	}
 }
+
+// MARK: - Version card note
+
+final class VersionCardNoteTest: XCTestCase {
+	private let bundle = App.Bundle(version: Version(versionNumber: "1.0", buildNumber: nil), name: "Note Test", bundleIdentifier: "com.example.note", fileURL: URL(fileURLWithPath: "/Applications/Note Test.app"), source: .vendor)
+
+	private func update(_ version: String) -> App.Update {
+		App.Update(app: bundle, remoteVersion: Version(versionNumber: version, buildNumber: nil), minimumOSVersion: nil, source: .vendor, date: nil, releaseNotes: nil, updateAction: .external(label: "Note Test", block: { _ in }))
+	}
+
+	func testUpToDateIsOnlyClaimedAfterACheck() {
+		let notChecked = ReleaseNotesViewController.versionNote(for: App(bundle: bundle, update: nil, isIgnored: false))
+		let failed = ReleaseNotesViewController.versionNote(for: App(bundle: bundle, update: .failure(LatestError.updateInfoUnavailable), isIgnored: false))
+		let notManaged = ReleaseNotesViewController.versionNote(for: App(bundle: bundle, update: .failure(LatestError.notManagedByHomebrew), isIgnored: false))
+		let current = ReleaseNotesViewController.versionNote(for: App(bundle: bundle, update: .success(update("1.0")), isIgnored: false))
+		let newer = ReleaseNotesViewController.versionNote(for: App(bundle: bundle, update: .success(update("2.0")), isIgnored: false))
+
+		XCTAssertEqual(Set([notChecked, failed, current, newer]).count, 4, "Each state needs its own note")
+		XCTAssertEqual(notManaged, notChecked, "Apps Latest cannot check are not a failure")
+	}
+}

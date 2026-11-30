@@ -306,3 +306,9 @@
 "CancelUpdateHint" = "Click to cancel the update";
 "CancelUpdateAccessibilityLabel" = "Cancel update";
 "OpenInBrowserAction" = "Open in Browser";
+
+/* Note in the version card when the update check for the app failed. */
+"VersionCheckFailed" = "Could not check";
+
+/* Note in the version card for apps Latest cannot check, e.g. Mac App Store apps. */
+"VersionNotChecked" = "Not checked";
