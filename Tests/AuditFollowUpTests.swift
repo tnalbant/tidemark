@@ -693,3 +693,20 @@ final class SnapshotSortTest: XCTestCase {
 		XCTAssertEqual(names, ["-", "alpha", "Mid", "Zeta", "-", "Aardvark"])
 	}
 }
+
+// MARK: - Scheduler after release
+
+final class AppDataStoreLifetimeTest: XCTestCase {
+	func testPendingNotificationAfterReleaseDoesNotCrash() {
+		weak var weakStore: AppDataStore?
+		autoreleasepool {
+			let store = AppDataStore()
+			weakStore = store
+			let bundle = App.Bundle(version: Version(versionNumber: "1.0", buildNumber: nil), name: "Lifetime Test", bundleIdentifier: "com.example.lifetime", fileURL: URL(fileURLWithPath: "/Applications/Lifetime Test.app"), source: .vendor)
+			_ = store.set(appBundles: [bundle])
+		}
+		// Give a scheduled notification the chance to fire after the store is gone.
+		RunLoop.current.run(until: Date().addingTimeInterval(1))
+		XCTAssertNil(weakStore)
+	}
+}

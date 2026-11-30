@@ -52,6 +52,10 @@ class AppDataStore: AppProviding {
 		self.setupScheduler()
 	}
 
+	deinit {
+		updateScheduler.cancel()
+	}
+
 	
 	// MARK: - Delegate Scheduling
 
@@ -61,8 +65,10 @@ class AppDataStore: AppProviding {
 	/// Sets up the scheduler.
 	private func setupScheduler() {
 		// Delay notifying observers to only let that notification occur in a certain interval
-		updateScheduler.setEventHandler() { [unowned self] in
-			updateQueue.sync {
+		// Weak, not unowned: the event can still fire after the store is gone, which crashed with unowned.
+		updateScheduler.setEventHandler() { [weak self] in
+			guard let self else { return }
+			self.updateQueue.sync {
 				let apps = Array(self.apps)
 				self.notifyObservers(apps)
 			}
