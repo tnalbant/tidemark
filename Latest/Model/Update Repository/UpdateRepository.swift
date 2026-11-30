@@ -238,6 +238,9 @@ class UpdateRepository {
 		let configuration = URLSessionConfiguration.default
 		configuration.timeoutIntervalForRequest = requestTimeout
 		configuration.timeoutIntervalForResource = resourceTimeout
+		// The repository keeps its own cache file. A second 20 MB copy in URLCache is not needed.
+		configuration.urlCache = nil
+		configuration.requestCachePolicy = .reloadIgnoringLocalCacheData
 		return configuration
 	}
 
@@ -273,25 +276,34 @@ class UpdateRepository {
 				return
 			}
 			
-			// Fetch data from server
+			// Fetch data from server. With a cache file, the server only sends data that changed since.
+			let hasCache = urlType.cacheURL.map { FileManager.default.fileExists(atPath: $0.path) } ?? false
+			let validators = hasCache ? CacheValidators.stored(for: urlType.rawValue) : nil
+			let request = Self.request(for: urlType.url, validators: validators)
 			let session = URLSession(configuration: Self.makeSessionConfiguration())
-			let task = session.dataTask(with: urlType.url) { [weak self] data, response, error in
+			let task = session.dataTask(with: request) { [weak self] data, response, error in
 				defer { session.finishTasksAndInvalidate() }
-				
-				// Errors and timeouts fall back to the bundled data and then the cache.
-				let received = data ?? urlType.fallbackData
-				let remoteSuccess = handle(received, in: self)
-				
-				// Store only remote data that parsed successfully.
-				if remoteSuccess, let data = received, let cacheURL = urlType.cacheURL {
-					do {
-						try FileManager.default.createDirectory(at: cacheURL.deletingLastPathComponent(), withIntermediateDirectories: true)
-						try data.write(to: cacheURL, options: .atomic)
+
+				switch Self.fetchResult(data: data, response: response, error: error) {
+				case .notModified:
+					// The cached data is still current.
+					let cachedData = urlType.cacheURL.flatMap { try? Data(contentsOf: $0) }
+					if handle(cachedData, in: self) {
 						UserDefaults.standard.setValue(Date.timeIntervalSinceReferenceDate, forKey: urlType.userDefaultsKey)
-					} catch {
-						// Without a cache file the next scan downloads the data again: slower, but correct.
-						Logger.update.error("Could not cache \(urlType.rawValue, privacy: .public): \(error.localizedDescription, privacy: .public)")
+					} else {
+						// The cache is unusable, so the next request must download everything again.
+						CacheValidators.remove(for: urlType.rawValue)
 					}
+
+				case .data(let data):
+					// Store only remote data that parsed successfully.
+					if handle(data, in: self) {
+						Self.store(data, validators: CacheValidators(response: response), for: urlType)
+					}
+
+				case .failed:
+					// Errors and timeouts fall back to the bundled data and then the cache.
+					handle(urlType.fallbackData, in: self)
 				}
 			}
 			task.resume()
@@ -299,6 +311,97 @@ class UpdateRepository {
 		}
 	}
 	
+	/// The headers a server uses to tell whether cached data is still current.
+	struct CacheValidators: Equatable {
+		let entityTag: String?
+		let lastModified: String?
+
+		init(entityTag: String?, lastModified: String?) {
+			self.entityTag = entityTag
+			self.lastModified = lastModified
+		}
+
+		/// Reads the validators from a response. Returns nil if the server sent none.
+		init?(response: URLResponse?) {
+			guard let response = response as? HTTPURLResponse else { return nil }
+			let entityTag = response.value(forHTTPHeaderField: "ETag")
+			let lastModified = response.value(forHTTPHeaderField: "Last-Modified")
+			guard entityTag != nil || lastModified != nil else { return nil }
+			self.init(entityTag: entityTag, lastModified: lastModified)
+		}
+
+		private static func entityTagKey(_ name: String) -> String { name + "ETagKey" }
+		private static func lastModifiedKey(_ name: String) -> String { name + "LastModifiedKey" }
+
+		static func stored(for name: String, in defaults: UserDefaults = .standard) -> CacheValidators? {
+			let validators = CacheValidators(entityTag: defaults.string(forKey: entityTagKey(name)), lastModified: defaults.string(forKey: lastModifiedKey(name)))
+			return validators.entityTag == nil && validators.lastModified == nil ? nil : validators
+		}
+
+		func store(for name: String, in defaults: UserDefaults = .standard) {
+			defaults.set(entityTag, forKey: Self.entityTagKey(name))
+			defaults.set(lastModified, forKey: Self.lastModifiedKey(name))
+		}
+
+		static func remove(for name: String, in defaults: UserDefaults = .standard) {
+			defaults.removeObject(forKey: entityTagKey(name))
+			defaults.removeObject(forKey: lastModifiedKey(name))
+		}
+	}
+
+	/// What a repository request returned.
+	enum FetchResult: Equatable {
+		/// The server confirmed that the cached data is current.
+		case notModified
+		/// The server sent new data.
+		case data(Data)
+		/// The request failed or returned an error page.
+		case failed
+	}
+
+	/// Builds the request, asking only for changed data if validators are known.
+	///
+	/// The request bypasses URLSession's own cache, so the repository's cache file is the only copy.
+	static func request(for url: URL, validators: CacheValidators?) -> URLRequest {
+		var request = URLRequest(url: url, cachePolicy: .reloadIgnoringLocalCacheData, timeoutInterval: requestTimeout)
+		if let entityTag = validators?.entityTag {
+			request.setValue(entityTag, forHTTPHeaderField: "If-None-Match")
+		}
+		if let lastModified = validators?.lastModified {
+			request.setValue(lastModified, forHTTPHeaderField: "If-Modified-Since")
+		}
+		return request
+	}
+
+	static func fetchResult(data: Data?, response: URLResponse?, error: Error?) -> FetchResult {
+		guard error == nil else { return .failed }
+		if let response = response as? HTTPURLResponse {
+			if response.statusCode == 304 { return .notModified }
+			guard (200..<300).contains(response.statusCode) else { return .failed }
+		}
+		guard let data, !data.isEmpty else { return .failed }
+		return .data(data)
+	}
+
+	/// Writes data that parsed successfully to the cache, together with its validators.
+	private static func store(_ data: Data, validators: CacheValidators?, for urlType: RemoteURL) {
+		guard let cacheURL = urlType.cacheURL else { return }
+		do {
+			try FileManager.default.createDirectory(at: cacheURL.deletingLastPathComponent(), withIntermediateDirectories: true)
+			try data.write(to: cacheURL, options: .atomic)
+			UserDefaults.standard.setValue(Date.timeIntervalSinceReferenceDate, forKey: urlType.userDefaultsKey)
+			if let validators {
+				validators.store(for: urlType.rawValue)
+			} else {
+				CacheValidators.remove(for: urlType.rawValue)
+			}
+		} catch {
+			// Without a cache file the next scan downloads the data again: slower, but correct.
+			CacheValidators.remove(for: urlType.rawValue)
+			Logger.update.error("Could not cache \(urlType.rawValue, privacy: .public): \(error.localizedDescription, privacy: .public)")
+		}
+	}
+
 	/// Parses remote data and reports whether it was usable.
 	private func process(_ data: Data, for urlType: RemoteURL) -> Bool {
 		switch urlType {

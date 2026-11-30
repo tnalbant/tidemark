@@ -42,10 +42,9 @@ class WebContentLoader: NSObject {
 	/// How long a page may take until it delivers content.
 	static let loadTimeout: TimeInterval = 20
 
-	/// Whether the page may be loaded as release notes. Only web pages are allowed.
+	/// Whether the page may be loaded as release notes. Only secure web pages are allowed.
 	static func isAllowedPageURL(_ url: URL?) -> Bool {
-		guard let scheme = url?.scheme?.lowercased() else { return false }
-		return scheme == "http" || scheme == "https"
+		url?.scheme?.lowercased() == "https"
 	}
 
 

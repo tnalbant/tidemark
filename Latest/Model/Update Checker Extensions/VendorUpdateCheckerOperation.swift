@@ -316,10 +316,7 @@ struct VSCodeProduct {
 	init?(url: URL) {
 		guard let data = try? Data(contentsOf: url),
 			  let json = try? JSONSerialization.jsonObject(with: data) as? [String: Any],
-			  let updateURLString = json["updateUrl"] as? String,
-			  let updateURL = URL(string: updateURLString),
-			  let scheme = updateURL.scheme?.lowercased(),
-			  scheme == "http" || scheme == "https",
+			  let updateURL = Self.validatedHTTPSURL(json["updateUrl"] as? String),
 			  let host = updateURL.host?.lowercased(),
 			  host != "example.com",
 			  let quality = json["quality"] as? String, !quality.isEmpty,
@@ -335,13 +332,16 @@ struct VSCodeProduct {
 		self.version = version
 		self.commit = commit
 		self.slug = name.lowercased().replacingOccurrences(of: " ", with: "-")
-		self.releaseNotesURL = Self.validatedHTTPURL(json["releaseNotesUrl"] as? String)
+		self.releaseNotesURL = Self.validatedHTTPSURL(json["releaseNotesUrl"] as? String)
 	}
 
-	static func validatedHTTPURL(_ string: String?) -> URL? {
+	/// Returns the address only if it is a secure web address.
+	///
+	/// Plain HTTP would let anyone on the network fake a version or release notes.
+	static func validatedHTTPSURL(_ string: String?) -> URL? {
 		guard let url = string.flatMap(URL.init(string:)),
-			  let scheme = url.scheme?.lowercased(),
-			  scheme == "http" || scheme == "https" else {
+			  url.scheme?.lowercased() == "https",
+			  url.host?.isEmpty == false else {
 			return nil
 		}
 		return url
@@ -395,11 +395,7 @@ struct ElectronFeed {
 
 		switch provider {
 		case "generic":
-			guard let base = values["url"],
-				  let baseURL = URL(string: base),
-				  let scheme = baseURL.scheme?.lowercased(),
-				  scheme == "http" || scheme == "https",
-				  baseURL.host != nil else {
+			guard let baseURL = VSCodeProduct.validatedHTTPSURL(values["url"]) else {
 				return nil
 			}
 

@@ -48,14 +48,20 @@ enum BundleCollector {
 		
 	/// Returns a bundle representation for the app at the given url, without Spotlight Metadata.
 	static private func bundle(forAppAt url: URL) -> App.Bundle? {
-		guard let appBundle = Bundle(url: url),
-			  let buildNumber = appBundle.uncachedBundleVersion,
-			  let identifier = appBundle.bundleIdentifier,
-			  let versionNumber = appBundle.versionNumber,
-			  let appName = appBundle.bundleName else {
+		// Read Info.plist from disk. The shared `Bundle` instance caches its values and may show the
+		// version from before an update. Its cache is also flushed below, and another thread flushing
+		// it at the same time could make the values briefly disappear, so they are not taken from it.
+		guard let info = CFBundleCopyInfoDictionaryForURL(url as CFURL) as? [String: Any],
+			  let buildNumber = info["CFBundleVersion"] as? String,
+			  let identifier = info["CFBundleIdentifier"] as? String,
+			  let versionNumber = info["CFBundleShortVersionString"] as? String,
+			  let appName = info["CFBundleName"] as? String else {
 			return nil
 		}
 		
+		// Other parts of the app read the shared bundle, e.g. Sparkle. They should see the new version, too.
+		Bundle(url: url)?.flushCaches()
+
 		// Find update source
 		guard let source = UpdateCheckCoordinator.source(forAppAt: url) else {
 			return nil
@@ -80,24 +86,11 @@ enum BundleCollector {
 
 fileprivate extension Bundle {
 	
-	/// Returns the bundle version which is guaranteed to be current.
-	var uncachedBundleVersion: String? {
-		let bundleRef = CFBundleCreate(.none, self.bundleURL as CFURL)
-		
-		// (NS)Bundle has a cache for (all?) properties, presumably to reduce disk access. Therefore, after updating an app, the old bundle version may be
-		// returned. Flushing the cache (private method) resolves this.
+	/// Drops the cached Info.plist values, so the next read returns the version on disk.
+	///
+	/// (NS)Bundle caches its properties. After an app was updated, it would keep returning the old version.
+	func flushCaches() {
+		guard let bundleRef = CFBundleCreate(.none, self.bundleURL as CFURL) else { return }
 		_CFBundleFlushBundleCaches(bundleRef)
-		
-		return infoDictionary?["CFBundleVersion"] as? String
-	}
-	
-	/// Returns the bundle name when working without Spotlight.
-	var bundleName: String? {
-		return infoDictionary?["CFBundleName"] as? String
-	}
-	
-	/// Returns the short version string when working without Spotlight.
-	var versionNumber: String? {
-		return infoDictionary?["CFBundleShortVersionString"] as? String
 	}
 }

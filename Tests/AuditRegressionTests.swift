@@ -174,11 +174,11 @@ final class AppDataStoreRegressionTest: XCTestCase {
 
 final class ReleaseNotesSecurityRegressionTest: XCTestCase {
 	func testReleaseNotesURLRejectsUnsafeSchemes() {
-		XCTAssertNotNil(VSCodeProduct.validatedHTTPURL("https://cursor.com/changelog"))
-		XCTAssertNotNil(VSCodeProduct.validatedHTTPURL("http://example.com/changelog"))
-		XCTAssertNil(VSCodeProduct.validatedHTTPURL("file:///etc/passwd"))
-		XCTAssertNil(VSCodeProduct.validatedHTTPURL("data:text/html,<h1>test</h1>"))
-		XCTAssertNil(VSCodeProduct.validatedHTTPURL("javascript:alert(1)"))
+		XCTAssertNotNil(VSCodeProduct.validatedHTTPSURL("https://cursor.com/changelog"))
+		XCTAssertNil(VSCodeProduct.validatedHTTPSURL("http://example.com/changelog"), "Plain HTTP can be faked on the network")
+		XCTAssertNil(VSCodeProduct.validatedHTTPSURL("file:///etc/passwd"))
+		XCTAssertNil(VSCodeProduct.validatedHTTPSURL("data:text/html,<h1>test</h1>"))
+		XCTAssertNil(VSCodeProduct.validatedHTTPSURL("javascript:alert(1)"))
 	}
 
 	func testGenericChangelogClassification() throws {

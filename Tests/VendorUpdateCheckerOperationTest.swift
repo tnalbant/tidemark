@@ -118,10 +118,10 @@ final class VendorUpdateCheckerOperationTest: XCTestCase {
 	}
 
 	func testRejectsUnsafeReleaseNotesURLSchemes() {
-		XCTAssertNil(VSCodeProduct.validatedHTTPURL("file:///etc/passwd"))
-		XCTAssertNil(VSCodeProduct.validatedHTTPURL("data:text/html,<h1>test</h1>"))
-		XCTAssertNil(VSCodeProduct.validatedHTTPURL("javascript:alert(1)"))
-		XCTAssertNotNil(VSCodeProduct.validatedHTTPURL("https://cursor.com/changelog"))
+		XCTAssertNil(VSCodeProduct.validatedHTTPSURL("file:///etc/passwd"))
+		XCTAssertNil(VSCodeProduct.validatedHTTPSURL("data:text/html,<h1>test</h1>"))
+		XCTAssertNil(VSCodeProduct.validatedHTTPSURL("javascript:alert(1)"))
+		XCTAssertNotNil(VSCodeProduct.validatedHTTPSURL("https://cursor.com/changelog"))
 	}
 
 	func testClassifiesGenericChangelogSeparatelyFromVersionPage() throws {
