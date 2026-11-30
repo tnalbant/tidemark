@@ -145,7 +145,7 @@ class UpdateCell: NSTableCellView {
 		self.newVersionTextField.stringValue = ""
 		self.newVersionTextField.isHidden = true
 		self.currentVersionTextField.toolTip = app.source == .homebrew && app.usesBuiltInUpdater
-			? NSLocalizedString("HomebrewBuiltInUpdateHint", value: "Latest installs this update directly through Homebrew.", comment: "Tooltip explaining an in-app Homebrew update.")
+			? NSLocalizedString("HomebrewBuiltInUpdateHint", value: "Tidemark installs this update directly through Homebrew.", comment: "Tooltip explaining an in-app Homebrew update.")
 			: nil
         
 		// Show the release date when the source provides one, otherwise the date this version was

@@ -28,3 +28,11 @@ open sketches/003-luminous/index.html
 ```
 
 Her mockup'ta satır seçimi, arama/filtre, tema değişimi ve aksiyon geri bildirimi bulunur.
+
+## Tidemark ikonu (2026-11-30)
+
+- `004-icon-directions`: beş ikon yönü (Kardeş, Gelgit iskelesi, Yükselen dalga, Mühür, Dalgalı T). **Mühür** seçildi.
+- `005-seal-large-t`: Mühür'de dört T boyutu. İlk boyut (%60) seçildi.
+- `006-seal-green-t`: aynı boyutta renk denemeleri. **Koyu yeşil T + deniz yeşili rozet** seçildi.
+
+Uygulanan ikon `Latest/Resources/App.icon` içinde katmanlı Icon Composer dosyası olarak duruyor (halka, harf, rozet; açık ve koyu mod renkleri `icon.json` içinde). Not: Icon Composer bir katmanın rengini değiştirirken çizgi (stroke) yerine şeklin içini doldurur; bu yüzden halka çizgileri dolu şekil olarak çizildi. Menü çubuğu sembolü `Assets.xcassets/MenuBarIcon.imageset`.

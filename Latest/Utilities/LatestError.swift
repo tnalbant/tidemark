@@ -60,7 +60,7 @@ enum LatestError: LocalizedError, Equatable {
 			return nil
 			
 		case .versionSchemeMismatch:
-			return NSLocalizedString("VersionSchemeMismatchErrorFailureReason", value: "The Homebrew cask uses a different version numbering than this app, for example a release year. Latest cannot tell whether it is newer, so it does not report an update.", comment: "Explains why no update is reported when the cask and the app use different version schemes.")
+			return NSLocalizedString("VersionSchemeMismatchErrorFailureReason", value: "The Homebrew cask uses a different version numbering than this app, for example a release year. Tidemark cannot tell whether it is newer, so it does not report an update.", comment: "Explains why no update is reported when the cask and the app use different version schemes.")
 
 		case .releaseNotesUnavailable:
 			return NSLocalizedString("ReleaseNotesUnavailableErrorFailureReason", comment: "Error message that no release notes were found.")

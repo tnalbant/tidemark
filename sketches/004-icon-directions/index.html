@@ -1,0 +1,174 @@
+<!doctype html>
+<html lang="tr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Tidemark ikon yönleri</title>
+<style>
+  :root { --bg:#f4f1ec; --card:#fff; --ink:#191714; --muted:#6b655c; --line:#e5dfd5; }
+  @media (prefers-color-scheme: dark) { :root { --bg:#1b1a18; --card:#262421; --ink:#f3efe8; --muted:#a59e93; --line:#3a3733; } }
+  * { box-sizing:border-box; }
+  body { margin:0; background:var(--bg); color:var(--ink); font:15px/1.5 -apple-system, BlinkMacSystemFont, "SF Pro Text", sans-serif; }
+  main { max-width:1120px; margin:0 auto; padding:32px 16px 64px; }
+  h1 { font-size:28px; margin:0 0 4px; }
+  .lead { color:var(--muted); margin:0 0 28px; }
+  .card { background:var(--card); border:1px solid var(--line); border-radius:18px; padding:20px; margin-bottom:20px;
+          display:grid; grid-template-columns: 240px 1fr; gap:24px; align-items:center; }
+  @media (max-width:720px) { .card { grid-template-columns:1fr; } }
+  .hero svg { width:240px; height:240px; display:block; }
+  h2 { margin:0 0 4px; font-size:20px; }
+  .tag { display:inline-block; font-size:12px; padding:2px 8px; border-radius:99px; background:var(--bg); color:var(--muted); margin-left:6px; vertical-align:middle; }
+  p { margin:0 0 12px; }
+  .row { display:flex; flex-wrap:wrap; gap:16px; align-items:flex-end; }
+  .sizes { display:flex; gap:12px; align-items:flex-end; padding:12px 14px; border-radius:12px; }
+  .sizes.light { background:#e9e6e1; } .sizes.dark { background:#2b2b2f; }
+  .sizes svg { display:block; }
+  .bar { display:flex; gap:14px; align-items:center; height:28px; padding:0 12px; border-radius:8px; font-size:13px; }
+  .bar.light { background:rgba(246,246,246,.95); color:#000; border:1px solid #ddd; }
+  .bar.dark { background:#2a2a2c; color:#fff; }
+  .bar svg { width:18px; height:18px; display:block; }
+  .bar.dark svg { filter: invert(1); }
+  .cap { font-size:12px; color:var(--muted); margin-top:4px; }
+  .num { font-weight:700; color:#E4572E; margin-right:6px; }
+</style>
+</head>
+<body>
+<main>
+  <h1>Tidemark ikon yönleri</h1>
+  <p class="lead">Beş yön. İlk ikisi kardeş uygulamayla aynı aileden (krem zemin, tırnaklı turuncu T, siyah kalem çizgisi); son ikisi daha ayrışık. Her kartta büyük ikon, Dock boyutları (64, 32, 16) ve menü çubuğu sembolü var.</p>
+  <div id="list"></div>
+</main>
+
+<script>
+// Tırnaklı T (kardeş ikondaki harfle aynı çizim). Merkez ≈ (380, 520), boy 560.
+const T = "M176 240 H584 V388 H556 C550 356 532 316 494 316 H436 V748 C436 772 448 780 492 784 V800 H268 V784 C312 780 324 772 324 748 V316 H266 C228 316 210 356 204 388 H176 Z";
+const ORANGE = "#E4572E", INK = "#191714", CREAM = "#FAF7F2", TEAL = "#1F7A8C";
+
+const tile = (id, fill) => `
+  <defs>
+    <linearGradient id="${id}p" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#FBF8F3"/><stop offset="1" stop-color="#EFE7DA"/></linearGradient>
+    <filter id="${id}s" x="-20%" y="-20%" width="140%" height="140%"><feDropShadow dx="0" dy="12" stdDeviation="14" flood-color="#000" flood-opacity="0.28"/></filter>
+    <clipPath id="${id}c"><rect x="100" y="100" width="824" height="824" rx="185"/></clipPath>
+  </defs>
+  <rect x="100" y="100" width="824" height="824" rx="185" fill="${fill || `url(#${id}p)`}" filter="url(#${id}s)"/>
+  <rect x="100.5" y="100.5" width="823" height="823" rx="185" fill="none" stroke="#191714" stroke-opacity="0.10" stroke-width="2"/>`;
+
+const serifT = (fill, edge, tf = "") => `
+  <path d="${T}" fill="${INK}" transform="${tf} translate(14 14)"/>
+  <path d="${T}" fill="${fill}" stroke="${edge}" stroke-width="18" stroke-linejoin="round" paint-order="stroke" transform="${tf}"/>`;
+
+const directions = [
+  {
+    name: "Kardeş", tag: "aileyle aynı",
+    idea: "Kalkanın yerinde, siyah kalemle çizilmiş bir yenileme oku var; içinde tek bir onay işareti. Uygulamanın asıl sözünü taşıyor: “güncel” yazısı ancak kontrol edildikten sonra çıkar. Kardeş ikonla yan yana durunca aynı elden çıktığı hemen anlaşılır.",
+    icon: id => `${tile(id)}
+      <g transform="translate(16 16)" opacity="0.18"><path d="M561.8 746.7 A220 220 0 1 1 806.7 454.8" fill="none" stroke="${INK}" stroke-width="44"/></g>
+      <circle cx="600" cy="530" r="220" fill="${CREAM}"/>
+      <path d="M561.8 746.7 A220 220 0 1 1 806.7 454.8" fill="none" stroke="${INK}" stroke-width="40" stroke-linecap="round"/>
+      <path d="M770 430 L862 446 L826 532 Z" fill="${INK}" stroke="${INK}" stroke-width="10" stroke-linejoin="round"/>
+      <path d="M592 548 L648 604 L752 484" fill="none" stroke="${INK}" stroke-width="36" stroke-linecap="round" stroke-linejoin="round"/>
+      ${serifT(ORANGE, CREAM)}`,
+    glyph: `<path d="M561.8 746.7 A220 220 0 1 1 806.7 454.8" fill="none" stroke="#000" stroke-width="70" stroke-linecap="round"/>
+      <path d="M760 420 L880 440 L834 552 Z" fill="#000"/>
+      <path d="${T}" fill="#000" stroke="#fff" stroke-width="40" paint-order="stroke"/>`,
+    gv: "150 186 760 662"
+  },
+  {
+    name: "Gelgit iskelesi", tag: "aileyle aynı",
+    idea: "T bir gelgit ölçme direğine dönüşüyor: yanında cetvel çizgileri, altında su. Turuncu çizgi suyun ulaştığı en yüksek noktayı, yani “tidemark”ı gösteriyor. Adın anlamını en açık anlatan yön bu.",
+    icon: id => `${tile(id)}
+      <g clip-path="url(#${id}c)">
+        ${serifT(ORANGE, CREAM, "translate(110 0)")}
+        <g stroke="${INK}" stroke-width="18" stroke-linecap="round">
+          ${[330,390,450,510,570,630,690,750].map((y,i)=>`<line x1="600" y1="${y}" x2="${i%2?650:700}" y2="${y}"/>`).join("")}
+        </g>
+        <line x1="580" y1="510" x2="770" y2="510" stroke="${ORANGE}" stroke-width="26" stroke-linecap="round"/>
+        <path d="M770 470 L820 510 L770 550 Z" fill="${ORANGE}"/>
+        <path d="M100 660 C190 620 270 700 360 660 S530 620 620 660 S790 700 924 650 V924 H100 Z" fill="${TEAL}" opacity="0.82"/>
+        <path d="M100 740 C190 705 270 775 360 740 S530 705 620 740 S790 775 924 735" fill="none" stroke="${CREAM}" stroke-opacity="0.55" stroke-width="14"/>
+      </g>`,
+    glyph: `<path d="${T}" fill="#000" transform="translate(110 0)"/>
+      <g stroke="#000" stroke-width="40" stroke-linecap="round">${[340,460,580].map(y=>`<line x1="620" y1="${y}" x2="720" y2="${y}"/>`).join("")}</g>
+      <path d="M180 700 C260 650 340 750 420 700 S580 650 660 700 S800 750 860 700" fill="none" stroke="#000" stroke-width="56" stroke-linecap="round"/>`,
+    gv: "160 200 720 620"
+  },
+  {
+    name: "Yükselen dalga", tag: "ayrışık",
+    idea: "Gece mavisi zemin, öne çıkan turuncu T ve arkasında yukarı doğru üst üste dizilmiş üç ok. Hem “yükselen su” hem de “yeni sürüm” demek. Dock'ta en çok dikkat çeken yön; kardeş ikondan bilinçli olarak ayrılıyor.",
+    icon: id => `${tile(id, `url(#${id}n)`)}
+      <defs><linearGradient id="${id}n" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#1B2A4A"/><stop offset="1" stop-color="#0E1628"/></linearGradient></defs>
+      <g fill="none" stroke="${CREAM}" stroke-width="46" stroke-linecap="round" stroke-linejoin="round">
+        <polyline points="232,470 512,250 792,470" stroke-opacity="0.14"/>
+        <polyline points="232,610 512,390 792,610" stroke-opacity="0.26"/>
+        <polyline points="232,750 512,530 792,750" stroke-opacity="0.42"/>
+      </g>
+      ${serifT(ORANGE, "#0E1628", "translate(512 600) scale(0.78) translate(-380 -520)")}`,
+    glyph: `<polyline points="200,420 512,180 824,420" fill="none" stroke="#000" stroke-width="80" stroke-linecap="round" stroke-linejoin="round"/>
+      <path d="${T}" fill="#000" stroke="#fff" stroke-width="44" paint-order="stroke" transform="translate(512 620) scale(0.8) translate(-380 -520)"/>`,
+    gv: "150 140 724 760"
+  },
+  {
+    name: "Mühür", tag: "aileye yakın",
+    idea: "T, iki yenileme okunun oluşturduğu bir halkanın içinde; köşede deniz yeşili bir onay rozeti var. Rozet “doğrulandı, güncel” anlamına geliyor. Küçük boyutlarda bile tanınan, simetrik ve sakin bir ikon.",
+    icon: id => `${tile(id)}
+      <g fill="none" stroke="${INK}" stroke-width="38" stroke-linecap="round">
+        <path d="M230.1 417.4 A300 300 0 0 1 793.9 417.4"/>
+        <path d="M793.9 622.6 A300 300 0 0 1 230.1 622.6"/>
+      </g>
+      <path d="M831.5 403.7 L812.7 489 L746.3 431.1 Z" fill="${INK}" stroke="${INK}" stroke-width="8" stroke-linejoin="round"/>
+      <path d="M192.5 636.3 L211.3 551 L277.7 608.9 Z" fill="${INK}" stroke="${INK}" stroke-width="8" stroke-linejoin="round"/>
+      ${serifT(ORANGE, CREAM, "translate(512 520) scale(0.6) translate(-380 -520)")}
+      <circle cx="752" cy="752" r="112" fill="${TEAL}" stroke="${CREAM}" stroke-width="20"/>
+      <path d="M700 754 L740 794 L808 718" fill="none" stroke="${CREAM}" stroke-width="32" stroke-linecap="round" stroke-linejoin="round"/>`,
+    glyph: `<g fill="none" stroke="#000" stroke-width="64" stroke-linecap="round"><path d="M230.1 417.4 A300 300 0 0 1 793.9 417.4"/><path d="M793.9 622.6 A300 300 0 0 1 230.1 622.6"/></g>
+      <path d="M845 395 L815 505 L735 425 Z" fill="#000"/><path d="M179 645 L209 535 L289 615 Z" fill="#000"/>
+      <path d="${T}" fill="#000" transform="translate(512 520) scale(0.62) translate(-380 -520)"/>`,
+    gv: "150 170 724 700"
+  },
+  {
+    name: "Dalgalı T", tag: "ayrışık",
+    idea: "Harfin kendisi dalga oluyor: T'nin üst çizgisi su yüzeyi gibi kıvrılıyor. Zemin deniz yeşili, gövdedeki turuncu bant suyun izi. En modern ve sade yön; yazı tipinden değil, özel çizilmiş bir harften oluşuyor.",
+    icon: id => `${tile(id, `url(#${id}g)`)}
+      <defs><linearGradient id="${id}g" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#2690A3"/><stop offset="1" stop-color="#0F4B5A"/></linearGradient></defs>
+      <g clip-path="url(#${id}c)">
+        <path d="M100 800 C200 770 300 830 400 800 S600 770 700 800 S860 830 924 800" fill="none" stroke="${CREAM}" stroke-opacity="0.22" stroke-width="16"/>
+        <path d="M100 860 C200 830 300 890 400 860 S600 830 700 860 S860 890 924 860" fill="none" stroke="${CREAM}" stroke-opacity="0.14" stroke-width="16"/>
+      </g>
+      <g transform="translate(10 14)" fill="#0A2F38" opacity="0.5">
+        <path d="M252 300 C315 250 387 350 450 300 C513 250 575 250 637 300 C699 350 735 350 772 300 V380 C735 430 699 430 637 380 C575 330 513 330 450 380 C387 430 315 330 252 380 Z"/><rect x="462" y="350" width="100" height="430" rx="20"/>
+      </g>
+      <path d="M252 300 C315 250 387 350 450 300 C513 250 575 250 637 300 C699 350 735 350 772 300 V380 C735 430 699 430 637 380 C575 330 513 330 450 380 C387 430 315 330 252 380 Z" fill="${CREAM}"/>
+      <rect x="462" y="350" width="100" height="430" rx="20" fill="${CREAM}"/>
+      <rect x="448" y="580" width="128" height="34" rx="10" fill="${ORANGE}"/>`,
+    glyph: `<path d="M252 300 C315 250 387 350 450 300 C513 250 575 250 637 300 C699 350 735 350 772 300 V380 C735 430 699 430 637 380 C575 330 513 330 450 380 C387 430 315 330 252 380 Z" fill="#000"/>
+      <rect x="462" y="350" width="100" height="430" rx="20" fill="#000"/>`,
+    gv: "222 220 580 590"
+  }
+];
+
+const list = document.getElementById("list");
+directions.forEach((d, i) => {
+  const svg = (px, k) => `<svg viewBox="0 0 1024 1024" width="${px}" height="${px}" role="img" aria-label="${d.name}">${d.icon(`d${i}${k}`)}</svg>`;
+  const glyph = `<svg viewBox="${d.gv}" aria-hidden="true">${d.glyph}</svg>`;
+  const card = document.createElement("section");
+  card.className = "card";
+  card.innerHTML = `
+    <div class="hero">${svg(240, "h")}</div>
+    <div>
+      <h2><span class="num">${i + 1}</span>${d.name}<span class="tag">${d.tag}</span></h2>
+      <p>${d.idea}</p>
+      <div class="row">
+        <div><div class="sizes light">${svg(64,"a")}${svg(32,"b")}${svg(16,"c")}</div><div class="cap">Açık Dock</div></div>
+        <div><div class="sizes dark">${svg(64,"d")}${svg(32,"e")}${svg(16,"f")}</div><div class="cap">Koyu Dock</div></div>
+        <div>
+          <div class="bar light">${glyph}<span>3</span></div>
+          <div class="bar dark" style="margin-top:6px">${glyph}<span>3</span></div>
+          <div class="cap">Menü çubuğu</div>
+        </div>
+      </div>
+    </div>`;
+  list.appendChild(card);
+});
+</script>
+</body>
+</html>

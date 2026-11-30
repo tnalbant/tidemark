@@ -21,8 +21,8 @@ final class AutomationSettingsViewController: NSViewController {
 	private let notificationStatusLabel = NSTextField(labelWithString: "")
 	private let notificationSettingsButton = NSButton(title: NSLocalizedString("OpenNotificationSettings", value: "Open Settings", comment: "Button opening macOS notification settings."), target: nil, action: nil)
 	private var notificationStatusObserver: NSObjectProtocol?
-	private let menuBarCheckbox = NSButton(checkboxWithTitle: NSLocalizedString("ShowInMenuBar", value: "Show Latest in the menu bar", comment: "Settings checkbox for the menu bar item."), target: nil, action: nil)
-	private let loginCheckbox = NSButton(checkboxWithTitle: NSLocalizedString("OpenAtLogin", value: "Open Latest at login", comment: "Settings checkbox for the login item."), target: nil, action: nil)
+	private let menuBarCheckbox = NSButton(checkboxWithTitle: NSLocalizedString("ShowInMenuBar", value: "Show Tidemark in the menu bar", comment: "Settings checkbox for the menu bar item."), target: nil, action: nil)
+	private let loginCheckbox = NSButton(checkboxWithTitle: NSLocalizedString("OpenAtLogin", value: "Open Tidemark at login", comment: "Settings checkbox for the login item."), target: nil, action: nil)
 	private let lastCheckLabel = NSTextField(labelWithString: "")
 	private let nextCheckLabel = NSTextField(labelWithString: "")
 	private let checkNowButton = NSButton(title: NSLocalizedString("CheckNowAction", value: "Check Now", comment: "Settings button that starts an update check immediately."), target: nil, action: nil)
@@ -76,7 +76,7 @@ final class AutomationSettingsViewController: NSViewController {
 		stack.addArrangedSubview(sectionLabel(NSLocalizedString("BackgroundChecksSection", value: "Background Checks", comment: "Settings section title.")))
 		stack.addArrangedSubview(automaticCheckbox)
 		stack.addArrangedSubview(intervalRow())
-		stack.addArrangedSubview(noteLabel(NSLocalizedString("BackgroundChecksNote", value: "Checks run while Latest is open. Closing the window keeps it running in the menu bar.", comment: "Explanation below the automatic update check setting.")))
+		stack.addArrangedSubview(noteLabel(NSLocalizedString("BackgroundChecksNote", value: "Checks run while Tidemark is open. Closing the window keeps it running in the menu bar.", comment: "Explanation below the automatic update check setting.")))
 		stack.addArrangedSubview(notifyCheckbox)
 		stack.addArrangedSubview(notificationStatusRow())
 
@@ -382,7 +382,7 @@ final class AutomationSettingsViewController: NSViewController {
 	private func presentApprovalNotice() {
 		let alert = NSAlert()
 		alert.messageText = NSLocalizedString("LoginItemApprovalTitle", value: "Approval required", comment: "Alert title when macOS requires approval for the login item.")
-		alert.informativeText = NSLocalizedString("LoginItemApprovalMessage", value: "Allow Latest in System Settings › General › Login Items to open it at login.", comment: "Alert message explaining how to approve the login item.")
+		alert.informativeText = NSLocalizedString("LoginItemApprovalMessage", value: "Allow Tidemark in System Settings › General › Login Items to open it at login.", comment: "Alert message explaining how to approve the login item.")
 		alert.addButton(withTitle: NSLocalizedString("OpenSystemSettings", value: "Open System Settings", comment: "Button opening the login items settings."))
 		alert.addButton(withTitle: NSLocalizedString("Later", value: "Later", comment: "Button dismissing the login item approval alert."))
 

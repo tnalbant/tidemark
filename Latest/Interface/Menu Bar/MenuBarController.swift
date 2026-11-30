@@ -18,11 +18,11 @@ final class MenuBarController: NSObject, NSMenuDelegate {
 	private lazy var nextCheckItem = NSMenuItem(title: "", action: nil, keyEquivalent: "")
 	private lazy var updatesItem = NSMenuItem(title: NSLocalizedString("MenuBarUpdatesSection", value: "Available Updates", comment: "Menu bar section listing the available updates."), action: nil, keyEquivalent: "")
 	private let updatesMenu = NSMenu()
-	private lazy var openItem = NSMenuItem(title: NSLocalizedString("MenuBarOpenLatest", value: "Open Latest", comment: "Menu bar action that opens the main window."), action: #selector(openLatest), keyEquivalent: "o")
+	private lazy var openItem = NSMenuItem(title: NSLocalizedString("MenuBarOpenLatest", value: "Open Tidemark", comment: "Menu bar action that opens the main window."), action: #selector(openLatest), keyEquivalent: "o")
 	private lazy var checkItem = NSMenuItem(title: NSLocalizedString("MenuBarCheckAction", value: "Check for Updates", comment: "Menu bar action to check for updates."), action: #selector(checkForUpdates), keyEquivalent: "r")
 	private lazy var updateAllItem = NSMenuItem(title: NSLocalizedString("MenuBarUpdateAll", value: "Update All", comment: "Menu bar action to update all apps."), action: #selector(updateAll), keyEquivalent: "")
 	private lazy var settingsItem = NSMenuItem(title: NSLocalizedString("MenuBarSettings", value: "Settings…", comment: "Menu bar action that opens settings."), action: #selector(openSettings), keyEquivalent: ",")
-	private lazy var quitItem = NSMenuItem(title: NSLocalizedString("MenuBarQuit", value: "Quit Latest", comment: "Menu bar action that quits Latest."), action: #selector(quit), keyEquivalent: "q")
+	private lazy var quitItem = NSMenuItem(title: NSLocalizedString("MenuBarQuit", value: "Quit Tidemark", comment: "Menu bar action that quits Latest."), action: #selector(quit), keyEquivalent: "q")
 
 	init(mainWindowController: MainWindowController?) {
 		self.mainWindowController = mainWindowController
@@ -92,11 +92,11 @@ final class MenuBarController: NSObject, NSMenuDelegate {
 		let outcome = coordinator.lastOutcome
 		if case .updatesAvailable(let count) = state {
 			button.title = " \(count)"
-			button.toolTip = String(format: NSLocalizedString("MenuBarUpdatesAvailable", value: "Latest — %d updates available", comment: "Menu bar tooltip. The placeholder is the number of available updates."), count)
+			button.toolTip = String(format: NSLocalizedString("MenuBarUpdatesAvailable", value: "Tidemark — %d updates available", comment: "Menu bar tooltip. The placeholder is the number of available updates."), count)
 		} else {
 			button.title = ""
 			button.toolTip = state.isUpToDate
-				? NSLocalizedString("MenuBarUpToDate", value: "Latest — Up to date", comment: "Menu bar tooltip when no updates are available.")
+				? NSLocalizedString("MenuBarUpToDate", value: "Tidemark — Up to date", comment: "Menu bar tooltip when no updates are available.")
 				: state.text
 		}
 		if let lastCheck = AutomationSettings.lastCheckDate, outcome?.isFailed != true {
@@ -107,7 +107,7 @@ final class MenuBarController: NSObject, NSMenuDelegate {
 		// different shape, so it does not rely on color in a template image) and say so to VoiceOver.
 		var accessibilityText = button.toolTip?.components(separatedBy: "\n").first ?? "Tidemark"
 		if !accessibilityText.hasPrefix("Tidemark") {
-			accessibilityText = "Latest — " + accessibilityText
+			accessibilityText = "Tidemark — " + accessibilityText
 		}
 		var hasScanProblem = false
 		if !coordinator.isChecking, let outcome, outcome.isFailed || outcome.isPartial {
@@ -125,8 +125,15 @@ final class MenuBarController: NSObject, NSMenuDelegate {
 
 	/// The glyph of the status item, with a distinct warning variant.
 	private static func statusImage(warning: Bool) -> NSImage? {
-		let symbol = warning ? "exclamationmark.arrow.triangle.2.circlepath" : "arrow.triangle.2.circlepath"
-		let image = NSImage(systemSymbolName: symbol, accessibilityDescription: nil) ?? NSImage(systemSymbolName: "exclamationmark.triangle", accessibilityDescription: nil)
+		let image: NSImage?
+		if warning {
+			image = NSImage(systemSymbolName: "exclamationmark.arrow.triangle.2.circlepath", accessibilityDescription: nil)
+				?? NSImage(systemSymbolName: "exclamationmark.triangle", accessibilityDescription: nil)
+		} else {
+			// The app's own mark: the letter T inside two circling arrows.
+			image = NSImage(named: "MenuBarIcon") ?? NSImage(systemSymbolName: "arrow.triangle.2.circlepath", accessibilityDescription: nil)
+			image?.size = NSSize(width: 18, height: 18)
+		}
 		image?.isTemplate = true
 		return image
 	}
@@ -170,20 +177,20 @@ final class MenuBarController: NSObject, NSMenuDelegate {
 
 		switch coordinator.summaryState {
 		case .checking:
-			headerItem.title = NSLocalizedString("MenuBarChecking", value: "Latest — Checking…", comment: "Menu bar status while an update check is running.")
+			headerItem.title = NSLocalizedString("MenuBarChecking", value: "Tidemark — Checking…", comment: "Menu bar status while an update check is running.")
 		case .failed:
-			headerItem.title = NSLocalizedString("MenuBarScanFailed", value: "Latest — Update check failed", comment: "Menu bar status when no app could be checked successfully.")
+			headerItem.title = NSLocalizedString("MenuBarScanFailed", value: "Tidemark — Update check failed", comment: "Menu bar status when no app could be checked successfully.")
 		case .partial(let failedApps):
-			let format = NSLocalizedString("MenuBarScanPartial", value: "Latest — %d apps could not be checked", comment: "Menu bar status for a partial update check. The placeholder is the number of failed apps.")
+			let format = NSLocalizedString("MenuBarScanPartial", value: "Tidemark — %d apps could not be checked", comment: "Menu bar status for a partial update check. The placeholder is the number of failed apps.")
 			headerItem.title = String.localizedStringWithFormat(format, failedApps)
 		case .upToDate:
-			headerItem.title = NSLocalizedString("MenuBarUpToDate", value: "Latest — Up to date", comment: "Menu bar status when no updates are available.")
+			headerItem.title = NSLocalizedString("MenuBarUpToDate", value: "Tidemark — Up to date", comment: "Menu bar status when no updates are available.")
 		case .updatesAvailable:
 			headerItem.title = count == 1
-				? NSLocalizedString("MenuBarOneUpdate", value: "Latest — 1 update available", comment: "Menu bar status when one update is available.")
-				: String(format: NSLocalizedString("MenuBarUpdatesAvailable", value: "Latest — %d updates available", comment: "Menu bar status. The placeholder is the number of available updates."), count)
+				? NSLocalizedString("MenuBarOneUpdate", value: "Tidemark — 1 update available", comment: "Menu bar status when one update is available.")
+				: String(format: NSLocalizedString("MenuBarUpdatesAvailable", value: "Tidemark — %d updates available", comment: "Menu bar status. The placeholder is the number of available updates."), count)
 		case .neverChecked, .hiddenUpdates, .nothingToCheck:
-			headerItem.title = "Latest — " + coordinator.summaryState.text
+			headerItem.title = "Tidemark — " + coordinator.summaryState.text
 		}
 
 		lastCheckItem.title = AutomationSettings.lastCheckDate.map { ScanStatusFormatter.lastCheckedText(for: $0) }

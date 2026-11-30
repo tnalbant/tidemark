@@ -1,0 +1,100 @@
+<!doctype html>
+<html lang="tr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Mühür: yeşil T</title>
+<style>
+  :root { --bg:#f4f1ec; --card:#fff; --ink:#191714; --muted:#6b655c; --line:#e5dfd5; }
+  @media (prefers-color-scheme: dark) { :root { --bg:#1b1a18; --card:#262421; --ink:#f3efe8; --muted:#a59e93; --line:#3a3733; } }
+  * { box-sizing:border-box; }
+  body { margin:0; background:var(--bg); color:var(--ink); font:15px/1.5 -apple-system, BlinkMacSystemFont, "SF Pro Text", sans-serif; }
+  main { max-width:1120px; margin:0 auto; padding:32px 16px 64px; }
+  h1 { font-size:28px; margin:0 0 4px; }
+  .lead { color:var(--muted); margin:0 0 24px; }
+  .grid { display:grid; grid-template-columns:repeat(auto-fit, minmax(240px, 1fr)); gap:20px; }
+  .card { background:var(--card); border:1px solid var(--line); border-radius:18px; padding:20px; }
+  .hero svg { width:100%; max-width:260px; height:auto; display:block; margin:0 auto 12px; }
+  h2 { margin:0 0 4px; font-size:19px; }
+  .num { font-weight:700; color:#E4572E; margin-right:6px; }
+  p { margin:0 0 12px; color:var(--muted); }
+  .sizes { display:flex; gap:12px; align-items:flex-end; padding:12px 14px; border-radius:12px; margin-bottom:8px; }
+  .sizes.light { background:#e9e6e1; } .sizes.dark { background:#2b2b2f; }
+  .sizes svg { display:block; }
+  .bars { display:flex; gap:8px; }
+  .bar { display:flex; gap:10px; align-items:center; height:28px; padding:0 12px; border-radius:8px; font-size:13px; }
+  .bar.light { background:rgba(246,246,246,.95); color:#000; border:1px solid #ddd; }
+  .bar.dark { background:#2a2a2c; color:#fff; }
+  .bar svg { width:18px; height:18px; display:block; }
+  .bar.light svg { color:#000; } .bar.dark svg { color:#fff; }
+</style>
+</head>
+<body>
+<main>
+  <h1>Mühür: yeşil T</h1>
+  <p class="lead">A boyutu (%60). Yeşil, güncellemelerde “hazır, güvenli, güncel” anlamını taşıyor. Rozet rengi de T ile birlikte deneniyor: deniz yeşili, turuncu ve tek renk yeşil.</p>
+  <div class="grid" id="list"></div>
+</main>
+<script>
+const T = "M176 240 H584 V388 H556 C550 356 532 316 494 316 H436 V748 C436 772 448 780 492 784 V800 H268 V784 C312 780 324 772 324 748 V316 H266 C228 316 210 356 204 388 H176 Z";
+const ORANGE = "#E4572E", INK = "#191714", CREAM = "#FAF7F2", TEAL = "#1F7A8C";
+
+function icon(id, v) {
+  const tf = `translate(${v.cx} ${v.cy}) scale(${v.s}) translate(-380 -520)`;
+  return `
+  <defs>
+    <linearGradient id="${id}p" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#FBF8F3"/><stop offset="1" stop-color="#EFE7DA"/></linearGradient>
+    <filter id="${id}s" x="-20%" y="-20%" width="140%" height="140%"><feDropShadow dx="0" dy="12" stdDeviation="14" flood-color="#000" flood-opacity="0.28"/></filter>
+  </defs>
+  <rect x="100" y="100" width="824" height="824" rx="185" fill="url(#${id}p)" filter="url(#${id}s)"/>
+  <rect x="100.5" y="100.5" width="823" height="823" rx="185" fill="none" stroke="#191714" stroke-opacity="0.10" stroke-width="2"/>
+  <g fill="none" stroke="${INK}" stroke-width="38" stroke-linecap="round">
+    <path d="M230.1 417.4 A300 300 0 0 1 793.9 417.4"/>
+    <path d="M793.9 622.6 A300 300 0 0 1 230.1 622.6"/>
+  </g>
+  <path d="M831.5 403.7 L812.7 489 L746.3 431.1 Z" fill="${INK}" stroke="${INK}" stroke-width="8" stroke-linejoin="round"/>
+  <path d="M192.5 636.3 L211.3 551 L277.7 608.9 Z" fill="${INK}" stroke="${INK}" stroke-width="8" stroke-linejoin="round"/>
+  <path d="${T}" fill="${INK}" transform="${tf} translate(${14 / v.s} ${14 / v.s})"/>
+  <path d="${T}" fill="${v.t}" stroke="${CREAM}" stroke-width="${18 / v.s}" stroke-linejoin="round" paint-order="stroke" transform="${tf}"/>
+  <circle cx="752" cy="752" r="112" fill="${v.b}" stroke="${CREAM}" stroke-width="20"/>
+  <path d="M700 754 L740 794 L808 718" fill="none" stroke="${CREAM}" stroke-width="32" stroke-linecap="round" stroke-linejoin="round"/>`;
+}
+
+// Menü çubuğu: tek renk; T ile halka arasındaki boşluk maskeyle açılıyor.
+function glyph(id, v) {
+  const tf = `translate(${v.cx} ${v.cy}) scale(${v.s}) translate(-380 -520)`;
+  return `<svg viewBox="150 170 724 700" aria-hidden="true">
+    <defs><mask id="${id}m"><rect x="0" y="0" width="1024" height="1024" fill="#fff"/>
+      <path d="${T}" fill="#000" stroke="#000" stroke-width="${70 / v.s}" stroke-linejoin="round" transform="${tf}"/></mask></defs>
+    <g mask="url(#${id}m)" fill="currentColor">
+      <g fill="none" stroke="currentColor" stroke-width="64" stroke-linecap="round"><path d="M230.1 417.4 A300 300 0 0 1 793.9 417.4"/><path d="M793.9 622.6 A300 300 0 0 1 230.1 622.6"/></g>
+      <path d="M845 395 L815 505 L735 425 Z"/><path d="M179 645 L209 535 L289 615 Z"/>
+    </g>
+    <path d="${T}" fill="currentColor" transform="${tf}"/>
+  </svg>`;
+}
+
+const variants = [
+  { name: "Turuncu", note: "Karşılaştırma için A: turuncu T, deniz yeşili rozet.", s: 0.60, cx: 512, cy: 520, t: ORANGE, b: TEAL },
+  { name: "Yeşil T, deniz yeşili rozet", note: "Koyu yeşil T. Rozet aynı kalıyor; iki yeşil birbirine yakın, sakin bir bütün oluşturuyor.", s: 0.60, cx: 512, cy: 520, t: "#1F6B45", b: TEAL },
+  { name: "Yeşil T, turuncu rozet", note: "Koyu yeşil T, turuncu onay rozeti. Turuncu, kardeş ikonla bağı küçük bir vurgu olarak koruyor.", s: 0.60, cx: 512, cy: 520, t: "#1F6B45", b: ORANGE },
+  { name: "Orman yeşili, tek renk", note: "Daha koyu orman yeşili T ve aynı tonda rozet. En ciddi ve en sade duran seçenek.", s: 0.60, cx: 512, cy: 520, t: "#17482F", b: "#2E8B57" },
+];
+
+const list = document.getElementById("list");
+variants.forEach((v, i) => {
+  const svg = (px, k) => `<svg viewBox="0 0 1024 1024" width="${px}" height="${px}" role="img" aria-label="${v.name}">${icon(`v${i}${k}`, v)}</svg>`;
+  const el = document.createElement("section");
+  el.className = "card";
+  el.innerHTML = `
+    <div class="hero">${svg(260, "h")}</div>
+    <h2><span class="num">${String.fromCharCode(65 + i)}</span>${v.name} <span style="font-weight:400;color:var(--muted);font-size:14px"></span></h2>
+    <p>${v.note}</p>
+    <div class="sizes light">${svg(64,"a")}${svg(32,"b")}${svg(16,"c")}</div>
+    <div class="sizes dark">${svg(64,"d")}${svg(32,"e")}${svg(16,"f")}</div>
+    <div class="bars"><div class="bar light">${glyph(`g${i}l`, v)}<span>3</span></div><div class="bar dark">${glyph(`g${i}d`, v)}<span>3</span></div></div>`;
+  list.appendChild(el);
+});
+</script>
+</body>
+</html>

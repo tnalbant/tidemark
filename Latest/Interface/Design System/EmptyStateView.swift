@@ -248,7 +248,7 @@ final class EmptyStateView: NSView {
 			self.imageView.image = NSImage(systemSymbolName: "questionmark.folder", accessibilityDescription: nil)
 			self.imageView.contentTintColor = .secondaryLabelColor
 			self.titleLabel.stringValue = NSLocalizedString("NothingToCheckHeadline", value: "No apps to check", comment: "Summary when the last update check had no apps to check.")
-			self.subtitleLabel.stringValue = NSLocalizedString("NothingToCheckDescription", value: "Latest found no apps it can check in the watched folders.", comment: "Empty state description when the last update check had no apps to check.")
+			self.subtitleLabel.stringValue = NSLocalizedString("NothingToCheckDescription", value: "Tidemark found no apps it can check in the watched folders.", comment: "Empty state description when the last update check had no apps to check.")
 			self.actionButton.title = NSLocalizedString("CheckAgainAction", value: "Check Again", comment: "Button on the empty updates screen that checks for updates again.")
 			self.actionButton.isHidden = false
 		}
