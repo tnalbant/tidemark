@@ -237,7 +237,7 @@ class UpdateCheckCoordinator {
 	}
 
 	/// Serial queue that prepares scans, so scans are still started in the order they were requested.
-	private let scanSetupQueue = DispatchQueue(label: "com.max-langer.Latest.ScanSetup", qos: .userInitiated)
+	private let scanSetupQueue = DispatchQueue(label: "com.tnalbant.Tidemark.ScanSetup", qos: .userInitiated)
 
 	private func runUpdateCheck(on bundles: [App.Bundle], isFullCheck: Bool) {
 		// The generation is read here, on the main thread that also started the scan, so it always belongs to this scan.

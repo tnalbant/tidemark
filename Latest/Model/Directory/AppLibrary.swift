@@ -26,7 +26,7 @@ class AppLibrary {
 	private var directories = [URL: AppDirectory]()
 	
 	/// Serializes directory setup so two queries never rebuild the observers at the same time.
-	private let setupQueue = DispatchQueue(label: "com.max-langer.Latest.AppLibrary")
+	private let setupQueue = DispatchQueue(label: "com.tnalbant.Tidemark.AppLibrary")
 
 	/// Initializes the library with the given handler for updates.
 	init(handler: @escaping UpdateHandler) {

@@ -164,12 +164,9 @@ class MainWindowController: NSWindowController, NSMenuItemValidation, NSMenuDele
 	}
     
 	@IBAction func visitWebsite(_ sender: NSMenuItem?) {
-		NSWorkspace.shared.open(URL(string: "https://max.codes/latest")!)
+		NSWorkspace.shared.open(URL(string: "https://github.com/tnalbant/tidemark")!)
     }
 	
-	@IBAction func donate(_ sender: NSMenuItem?) {
-		NSWorkspace.shared.open(URL(string: "https://max.codes/latest/donate/")!)
-	}
     
 	fileprivate func validate(_ selector: Selector) -> Bool {
 		switch selector {

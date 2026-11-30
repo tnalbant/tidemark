@@ -40,7 +40,7 @@ class AppDirectory {
 	private var storedIsValid = true
 
 	/// The serial queue on which file system events are handled.
-	private let collectionQueue = DispatchQueue(label: "com.max-langer.Latest.AppDirectory")
+	private let collectionQueue = DispatchQueue(label: "com.tnalbant.Tidemark.AppDirectory")
 	
 	/// The file system listener. It is absent when the directory cannot be opened.
 	private var listener: DispatchSourceFileSystemObject?

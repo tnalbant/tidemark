@@ -1,79 +1,72 @@
-# Latest
+# Tidemark
 
-[![Translation status][image-1]][1]
+Tidemark is a free and open-source macOS app that checks whether the apps on your Mac are up to date. It shows what changed, updates what it can right away, and only says "up to date" after a check has actually proven it.
 
-This is Latest, a small utility app for the Mac. Latest is a free and open-source app for macOS that checks if all your apps are up to date. Get a quick overview of which apps changed and what changed and update them right away. Latest currently supports apps that use Sparkle for updates, apps with a known vendor update feed, and apps installed with Homebrew casks. Mac App Store apps are listed as installed apps, but they are not checked for updates.
+Tidemark is based on [Latest][1] by Max Langer. See [Credits](#credits) below.
 
-Latest is developed in my free time, so occasional updates may happen. Take a look at the [Issues][2] section to see what's coming. If you have an idea for a new feature, or encounter any bugs, feel free to open a new issue.
-I am thankful for contributions. Check out the section below for more information.
+## What it checks
 
-The interface uses a quiet, native AppKit design with dynamic light/dark colors, a compact update list and a card-based detail view.
+- **Sparkle apps** – reads the app's own Sparkle feed (stable channels only) and can install the update in place.
+- **Apps with their own updater** – VS Code–based apps (`product.json`) and Electron apps built with electron-builder (`app-update.yml`, generic and GitHub providers). Tidemark shows the new version and opens the app to update itself.
+- **Homebrew casks** – checks casks that Homebrew actually manages and can run the update through Homebrew.
+- **Mac App Store apps** – listed as installed apps, but not checked for updates.
 
-![Latest][image-2]
+## What is different from Latest
+
+- Vendor update feeds for VS Code, Cursor and Electron apps.
+- Menu bar item, scheduled background checks and notifications.
+- Updates through Homebrew, not just checks.
+- "Up to date" is shown only after a scan that proves it. Failed or partial scans are reported as such, and a scan or Homebrew update can never hang forever.
+- Version-scheme guard: a Homebrew cask that numbers versions differently from the app (for example by release year) does not produce a false update.
+- Skip This Version, first-seen dates when no release date exists, and GitHub release notes matched to the shown version.
+- A quieter, native AppKit redesign with better contrast and VoiceOver labels.
+- Mac App Store update support and the privileged install helper were removed.
+- Over 170 unit tests.
 
 ## Installation
 
-There are multiple ways to install the app.
+There are no published releases yet. You can build Tidemark from source.
 
-### Download the App
+### Build from source
 
-The easiest way to install Latest is to [download][3] the latest release as an app. You unzip the download by double-clicking on it (if that does not happen automatically) and then move the `Latest.app` into the `Applications` folder.
+Xcode 26 or newer is required.
 
-If you would like to check out earlier versions, head over to the [Releases][4] page to browse the history of Latest.
+```bash
+git clone --recurse-submodules https://github.com/tnalbant/tidemark.git
+```
 
-### Homebrew Cask
-
-Latest can also be installed via [Homebrew Cask][5]. If you have not installed Homebrew, follow the simple instructions [here][6].
-After that, run `brew install --cask latest` to install the current version of Latest.
-
-### Build from Source
-
-**To build Latest, Xcode 26 or newer and Swift 5.9 or newer are required.**
-
-You can build Latest directly on your machine. To do that, you have to download the source code by cloning the repository: `git clone --recurse-submodules git@github.com:mangerlahn/Latest.git`.
-
-Then you can open the `Latest.xcodeproj` and hit *Build and Run*. Make sure that the `Latest` scheme is selected.
+Open `Latest.xcodeproj`, select the `Latest` scheme, choose your own development team under *Signing & Capabilities*, and hit *Build and Run*. The project and module keep the name `Latest` so the history of the original project stays easy to follow; the built app is `Tidemark.app`.
 
 ## Troubleshooting
 
-If an app fails to update, Latest logs the reason to the system log. The entries are written to the `com.max-langer.Latest` subsystem and can be read in Console.app, or on the command line:
+If an app fails to update, Tidemark logs the reason to the system log under the `com.tnalbant.Tidemark` subsystem. You can read it in Console.app or on the command line:
 
+```bash
+log show --last 1h --predicate 'subsystem == "com.tnalbant.Tidemark"'
 ```
-log show --last 1h --predicate 'subsystem == "com.max-langer.Latest"'
-```
 
-## Contribution
+## Translations
 
-I am thankful for all contributions to the project. You can contribute typo-fixes, translations, code and of course suggestions, wishes, and bug reports.
+English and Turkish are complete. The other languages come from the Latest community translations on [Weblate][2]; text added in Tidemark appears in English there until it is translated.
 
-### Translations
+## Contributing
 
-The text used in Latest is hosted by the kind people over at [Weblate][7]. If you would like to add a new language, or improve an existing one, [here][8] is your starting point.
+Bug reports and pull requests are welcome in the [Issues][3] section.
 
-[![Translation status][image-3]][9]
+## Credits
 
-### Code
+Tidemark is a modified version of [Latest][1], created and maintained by Max Langer since 2017, with code and translations from many contributors. Thank you!
 
-Take a look at the [Issues][10] section to see what you can do. If you have your own idea, and it does not appear in the issues list, please add it first. I don't think that I would reject any pull request, but it is useful to know about your idea earlier. Imagine two people have the same idea at the same time and both put a lot of work into that just to find out that someone else has made the same when it's too late.  
+Tidemark uses [Sparkle][4] to read the update feeds of other apps.
 
-I would like to assign every issue to the person working on that particular thing, so if you would like to implement something, leave a small note in the issue. I will assign the issue to you and it's yours.
+## License
 
-## Donation
+Tidemark is licensed under the [GNU General Public License v3.0](LICENSE.md), the same license as Latest.
 
-As mentioned above, Latest is free for you to use. I work on the app in my spare time. If you would like to support the development by donating, you can do so [here][11].
+- Copyright © 2017–2026 Max Langer and the Latest contributors
+- Copyright © 2026 tnalbant (changes made in Tidemark)
 
-[1]:	https://hosted.weblate.org/engage/latest/
-[2]:	https://github.com/mangerlahn/latest/issues
-[3]:	https://max.codes/latest/Latest.zip
-[4]:	https://github.com/mangerlahn/Latest/releases
-[5]:	https://github.com/Homebrew/homebrew-cask
-[6]:	https://brew.sh
-[7]:	https://weblate.org/
-[8]:	https://hosted.weblate.org/engage/latest/
-[9]:	https://hosted.weblate.org/engage/latest/
-[10]:	https://github.com/mangerlahn/latest/issues
-[11]:	https://max.codes/latest/donate
-
-[image-1]:	https://hosted.weblate.org/widgets/latest/-/svg-badge.svg
-[image-2]:	./latest.png
-[image-3]:	https://hosted.weblate.org/widgets/latest/-/multi-auto.svg
+[1]:	https://github.com/mangerlahn/Latest
+[2]:	https://hosted.weblate.org/engage/latest/
+[3]:	https://github.com/tnalbant/tidemark/issues
+[4]:	https://sparkle-project.org

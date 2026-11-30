@@ -177,7 +177,7 @@
 "AutomaticChecksDisabled" = "Automatic checks are off";
 "AutomaticallyCheckForUpdates" = "Check for updates automatically";
 "AutomationSettingsTab" = "Automation";
-"BackgroundChecksNote" = "Checks run while Latest is open. Closing the window keeps it running in the menu bar.";
+"BackgroundChecksNote" = "Checks run while Tidemark is open. Closing the window keeps it running in the menu bar.";
 "BackgroundChecksSection" = "Background Checks";
 "CheckAgainAction" = "Check Again";
 "CheckEvery" = "Check interval";
@@ -193,30 +193,30 @@
 "CheckingNowAction" = "Checking…";
 "CompactVersionFormat" = "%1$@ → %2$@";
 "EverythingUpToDateTitle" = "Everything is up to date";
-"FirstSeenDateTooltip" = "Latest first saw this version on this date";
-"HomebrewBuiltInUpdateHint" = "Latest installs this update directly through Homebrew.";
+"FirstSeenDateTooltip" = "Tidemark first saw this version on this date";
+"HomebrewBuiltInUpdateHint" = "Tidemark installs this update directly through Homebrew.";
 "HomebrewNotInstalledError" = "Homebrew cask package is not installed";
 "HomebrewUpdateFailedError" = "Homebrew could not update this app";
 "HomebrewUpdateTimedOutError" = "Homebrew took too long and was stopped.";
 "LastCheckedFormat" = "Last check: %@";
 "Later" = "Later";
 "LessThanAMinute" = "less than a minute";
-"LoginItemApprovalMessage" = "Allow Latest to open at login in System Settings › General › Login Items.";
+"LoginItemApprovalMessage" = "Allow Tidemark to open at login in System Settings › General › Login Items.";
 "LoginItemApprovalTitle" = "Approval Required";
 "LoginItemErrorTitle" = "Could not change login item";
 "MenuBarCheckAction" = "Check for Updates";
-"MenuBarChecking" = "Latest — Checking…";
+"MenuBarChecking" = "Tidemark — Checking…";
 "MenuBarCheckingAction" = "Checking…";
 "MenuBarNote" = "The menu bar item shows the number of available updates and stays available after the window is closed.";
-"MenuBarOneUpdate" = "Latest — 1 update available";
-"MenuBarOpenLatest" = "Open Latest";
-"MenuBarQuit" = "Quit Latest";
+"MenuBarOneUpdate" = "Tidemark — 1 update available";
+"MenuBarOpenLatest" = "Open Tidemark";
+"MenuBarQuit" = "Quit Tidemark";
 "MenuBarSection" = "Menu Bar";
 "MenuBarSettings" = "Settings…";
-"MenuBarUpToDate" = "Latest — Up to date";
+"MenuBarUpToDate" = "Tidemark — Up to date";
 "MenuBarUpdateAll" = "Update All";
 "MenuBarUpdateAllCount" = "Update All (%d)";
-"MenuBarUpdatesAvailable" = "Latest — %d updates available";
+"MenuBarUpdatesAvailable" = "Tidemark — %d updates available";
 "MenuBarUpdatesSection" = "Available Updates";
 "NextAutomaticCheckFormat" = "Next automatic check: in %@";
 "NoSearchResultsDescription" = "Try a different name or search term.";
@@ -229,10 +229,10 @@
 "NotificationsProvisionalStatus" = "Notifications are delivered quietly";
 "NotifyAboutUpdates" = "Notify me when updates are available";
 "OneUpdateAvailable" = "1 update available";
-"OpenAtLogin" = "Open Latest at login";
+"OpenAtLogin" = "Open Tidemark at login";
 "OpenNotificationSettings" = "Open Settings";
 "OpenSystemSettings" = "Open System Settings";
-"ShowInMenuBar" = "Show Latest in the menu bar";
+"ShowInMenuBar" = "Show Tidemark in the menu bar";
 "SparkleSource" = "Sparkle";
 "StartupSection" = "Startup";
 "StatusSection" = "Status";
@@ -244,12 +244,12 @@
 "ScanPartialTitle" = "Some apps could not be checked";
 "ScanPartialDescription" = "%d apps could not be checked. Available update information is shown, but the list may be incomplete.";
 "ScanFailedTitle" = "Update check failed";
-"ScanFailedDescription" = "%d apps could not be checked. Latest cannot confirm that everything is up to date.";
+"ScanFailedDescription" = "%d apps could not be checked. Tidemark cannot confirm that everything is up to date.";
 "RetryScanAction" = "Try Again";
 "ScanFailedStatus" = "Update check failed";
 "ScanPartialStatus" = "%d apps could not be checked";
-"MenuBarScanFailed" = "Latest — Update check failed";
-"MenuBarScanPartial" = "Latest — %d apps could not be checked";
+"MenuBarScanFailed" = "Tidemark — Update check failed";
+"MenuBarScanPartial" = "Tidemark — %d apps could not be checked";
 "GenericChangelogTitle" = "%@ changelog";
 "GenericChangelogVersionNotice" = "This is a general changelog and may not be specific to the selected version.";
 "GenericChangelogSelectedVersion" = "This is a general changelog and may not be specific to the selected version (%@).";
@@ -286,10 +286,10 @@
 "VersionCurrent" = "Up to date";
 
 /* Empty state description when the last update check had no apps to check. */
-"NothingToCheckDescription" = "Latest found no apps it can check in the watched folders.";
+"NothingToCheckDescription" = "Tidemark found no apps it can check in the watched folders.";
 
 "VersionSchemeMismatchError" = "Version numbers cannot be compared with Homebrew";
-"VersionSchemeMismatchErrorFailureReason" = "The Homebrew cask uses a different version numbering than this app, for example a release year. Latest cannot tell whether it is newer, so it does not report an update.";
+"VersionSchemeMismatchErrorFailureReason" = "The Homebrew cask uses a different version numbering than this app, for example a release year. Tidemark cannot tell whether it is newer, so it does not report an update.";
 
 /* Accessibility, empty states and update-button hints. */
 "SearchFieldAccessibilityLabel" = "Search apps";

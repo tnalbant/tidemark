@@ -9,12 +9,12 @@
 import Cocoa
 
 /// The identifier used for the update item view
-fileprivate let UpdateItemViewIdentifier = NSUserInterfaceItemIdentifier(rawValue: "com.max-langer.latest.update-item-identifier")
+fileprivate let UpdateItemViewIdentifier = NSUserInterfaceItemIdentifier(rawValue: "com.tnalbant.tidemark.update-item-identifier")
 
 fileprivate extension NSTouchBarItem.Identifier {
     
     /// The identifier for the update scrubber bar
-    static let updatesScrubber = NSTouchBarItem.Identifier(rawValue: "com.max-langer.latest.updates-scrubber")
+    static let updatesScrubber = NSTouchBarItem.Identifier(rawValue: "com.tnalbant.tidemark.updates-scrubber")
     
 }
 

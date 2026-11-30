@@ -13,7 +13,7 @@ import os
 extension Logger {
 	
 	/// Logs failures that occur while updating apps.
-	static let update = Logger(subsystem: "com.max-langer.Latest", category: "update")
+	static let update = Logger(subsystem: "com.tnalbant.Tidemark", category: "update")
 	
 }
 

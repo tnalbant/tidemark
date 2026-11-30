@@ -45,7 +45,7 @@ class VendorUpdateCheckerOperation: StatefulOperation, UpdateCheckerOperation, @
 		let configuration = URLSessionConfiguration.ephemeral
 		configuration.timeoutIntervalForRequest = 15
 		configuration.timeoutIntervalForResource = 30
-		configuration.httpAdditionalHeaders = ["User-Agent": "Latest"]
+		configuration.httpAdditionalHeaders = ["User-Agent": "Tidemark"]
 		return URLSession(configuration: configuration)
 	}()
 

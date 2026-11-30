@@ -13,7 +13,7 @@ final class MenuBarController: NSObject, NSMenuDelegate {
 	private let menu = NSMenu()
 	private var updateCheckObserver: NSObjectProtocol?
 
-	private lazy var headerItem = NSMenuItem(title: "Latest", action: nil, keyEquivalent: "")
+	private lazy var headerItem = NSMenuItem(title: "Tidemark", action: nil, keyEquivalent: "")
 	private lazy var lastCheckItem = NSMenuItem(title: "", action: nil, keyEquivalent: "")
 	private lazy var nextCheckItem = NSMenuItem(title: "", action: nil, keyEquivalent: "")
 	private lazy var updatesItem = NSMenuItem(title: NSLocalizedString("MenuBarUpdatesSection", value: "Available Updates", comment: "Menu bar section listing the available updates."), action: nil, keyEquivalent: "")
@@ -105,8 +105,8 @@ final class MenuBarController: NSObject, NSMenuDelegate {
 
 		// A failed or partial scan must be visible without hovering: swap in a warning glyph (a
 		// different shape, so it does not rely on color in a template image) and say so to VoiceOver.
-		var accessibilityText = button.toolTip?.components(separatedBy: "\n").first ?? "Latest"
-		if !accessibilityText.hasPrefix("Latest") {
+		var accessibilityText = button.toolTip?.components(separatedBy: "\n").first ?? "Tidemark"
+		if !accessibilityText.hasPrefix("Tidemark") {
 			accessibilityText = "Latest — " + accessibilityText
 		}
 		var hasScanProblem = false

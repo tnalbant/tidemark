@@ -128,13 +128,13 @@
 "AutomationSettingsTab" = "Otomasyon";
 "BackgroundChecksSection" = "Arka Plan Taramaları";
 "AutomaticallyCheckForUpdates" = "Güncellemeleri otomatik denetle";
-"BackgroundChecksNote" = "Latest açıkken taramalar yapılır. Menü çubuğu etkinse pencereyi kapattığınızda da çalışmaya devam eder.";
+"BackgroundChecksNote" = "Tidemark açıkken taramalar yapılır. Menü çubuğu etkinse pencereyi kapattığınızda da çalışmaya devam eder.";
 "NotifyAboutUpdates" = "Güncelleme olduğunda beni bilgilendir";
 "MenuBarSection" = "Menü Çubuğu";
-"ShowInMenuBar" = "Latest’i menü çubuğunda göster";
+"ShowInMenuBar" = "Tidemark’ı menü çubuğunda göster";
 "MenuBarNote" = "Menü çubuğu simgesi güncelleme sayısını gösterir ve pencere kapalıyken de kullanılabilir.";
 "StartupSection" = "Başlangıç";
-"OpenAtLogin" = "Latest’i girişte aç";
+"OpenAtLogin" = "Tidemark’ı girişte aç";
 "CheckEvery" = "Tarama sıklığı";
 "CheckIntervalHourly" = "Her saat";
 "CheckIntervalSixHours" = "6 saatte bir";
@@ -144,7 +144,7 @@
 "CheckIntervalHours" = "%d saatte bir";
 "LoginItemErrorTitle" = "Giriş öğesi değiştirilemedi";
 "LoginItemApprovalTitle" = "Onay gerekiyor";
-"LoginItemApprovalMessage" = "Latest’in girişte açılması için Sistem Ayarları › Genel › Giriş Öğeleri bölümünden izin verin.";
+"LoginItemApprovalMessage" = "Tidemark’ın girişte açılması için Sistem Ayarları › Genel › Giriş Öğeleri bölümünden izin verin.";
 "OpenSystemSettings" = "Sistem Ayarları’nı Aç";
 "Later" = "Daha Sonra";
 "OpenNotificationSettings" = "Ayarları Aç";
@@ -180,23 +180,23 @@
 /* Update sources and actions */
 "SparkleSource" = "Sparkle";
 "CompactVersionFormat" = "%1$@ → %2$@";
-"HomebrewBuiltInUpdateHint" = "Latest bu güncellemeyi Homebrew aracılığıyla doğrudan yükler.";
+"HomebrewBuiltInUpdateHint" = "Tidemark bu güncellemeyi Homebrew aracılığıyla doğrudan yükler.";
 "UpdateAllToolbarItemTitle" = "Tümünü Güncelle";
 "UpdateAllToolbarItemCount" = "Tümünü Güncelle (%d)";
 "UpdateSomeAppsCount" = "%d Uygulamayı Güncelle";
 
 /* Menu bar */
-"MenuBarOpenLatest" = "Latest’i Aç";
+"MenuBarOpenLatest" = "Tidemark’ı Aç";
 "MenuBarCheckAction" = "Güncellemeleri Denetle";
 "MenuBarCheckingAction" = "Denetleniyor…";
 "MenuBarUpdateAll" = "Tümünü Güncelle";
 "MenuBarUpdateAllCount" = "Tümünü Güncelle (%d)";
 "MenuBarSettings" = "Ayarlar…";
-"MenuBarQuit" = "Latest’ten Çık";
-"MenuBarUpToDate" = "Latest — Her şey güncel";
-"MenuBarUpdatesAvailable" = "Latest — %d güncelleme var";
-"MenuBarOneUpdate" = "Latest — 1 güncelleme var";
-"MenuBarChecking" = "Latest — Denetleniyor…";
+"MenuBarQuit" = "Tidemark’tan Çık";
+"MenuBarUpToDate" = "Tidemark — Her şey güncel";
+"MenuBarUpdatesAvailable" = "Tidemark — %d güncelleme var";
+"MenuBarOneUpdate" = "Tidemark — 1 güncelleme var";
+"MenuBarChecking" = "Tidemark — Denetleniyor…";
 "MenuBarUpdatesSection" = "Kullanılabilir Güncellemeler";
 
 /* Notifications and Homebrew errors */
@@ -210,19 +210,19 @@
 /* Tooltips and install helper */
 "CheckForUpdatesToolbarItemToolTip" = "Güncellemeleri Denetle";
 "UpdateAllToolbarItemToolTip" = "Tüm uygulamaları güncelle";
-"FirstSeenDateTooltip" = "Bu sürümü Latest ilk kez bu tarihte gördü";
+"FirstSeenDateTooltip" = "Bu sürümü Tidemark ilk kez bu tarihte gördü";
 
 /* Additional localized UI and scan-status strings. */
 "NotManagedByHomebrewError" = "Homebrew tarafından yönetilmiyor";
 "ScanPartialTitle" = "Bazı uygulamalar denetlenemedi";
 "ScanPartialDescription" = "%d uygulama denetlenemedi. Mevcut güncelleme bilgileri gösteriliyor; ancak liste eksik olabilir.";
 "ScanFailedTitle" = "Güncelleme taraması başarısız";
-"ScanFailedDescription" = "%d uygulama denetlenemedi. Latest her şeyin güncel olduğunu doğrulayamıyor.";
+"ScanFailedDescription" = "%d uygulama denetlenemedi. Tidemark her şeyin güncel olduğunu doğrulayamıyor.";
 "RetryScanAction" = "Yeniden Dene";
 "ScanFailedStatus" = "Güncelleme taraması başarısız";
 "ScanPartialStatus" = "%d uygulama denetlenemedi";
-"MenuBarScanFailed" = "Latest — Güncelleme taraması başarısız";
-"MenuBarScanPartial" = "Latest — %d uygulama denetlenemedi";
+"MenuBarScanFailed" = "Tidemark — Güncelleme taraması başarısız";
+"MenuBarScanPartial" = "Tidemark — %d uygulama denetlenemedi";
 "GenericChangelogTitle" = "%@ changelog";
 "GenericChangelogVersionNotice" = "Bu genel bir changelog; seçili sürüme özgü olmayabilir.";
 "GenericChangelogSelectedVersion" = "Bu genel bir changelog; seçili sürüme (%@) özgü olmayabilir.";
@@ -259,10 +259,10 @@
 "VersionCurrent" = "Güncel";
 
 /* Empty state description when the last update check had no apps to check. */
-"NothingToCheckDescription" = "Latest, izlenen klasörlerde denetleyebileceği bir uygulama bulamadı.";
+"NothingToCheckDescription" = "Tidemark, izlenen klasörlerde denetleyebileceği bir uygulama bulamadı.";
 
 "VersionSchemeMismatchError" = "Sürüm numaraları Homebrew ile karşılaştırılamıyor";
-"VersionSchemeMismatchErrorFailureReason" = "Homebrew cask'i bu uygulamadan farklı bir sürüm numaralandırması kullanıyor, örneğin yayın yılı. Latest hangisinin daha yeni olduğunu belirleyemediği için güncelleme bildirmiyor.";
+"VersionSchemeMismatchErrorFailureReason" = "Homebrew cask'i bu uygulamadan farklı bir sürüm numaralandırması kullanıyor, örneğin yayın yılı. Tidemark hangisinin daha yeni olduğunu belirleyemediği için güncelleme bildirmiyor.";
 
 /* Erişilebilirlik, boş durumlar ve güncelleme düğmesi ipuçları. */
 "SearchFieldAccessibilityLabel" = "Uygulama ara";

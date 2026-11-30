@@ -508,7 +508,7 @@ class UpdateRepository {
 			case .repository:
 				"https://formulae.brew.sh/api/cask.json"
 			case .unsupportedApps:
-				"https://raw.githubusercontent.com/mangerlahn/Latest/main/Latest/Resources/ExcludedAppIdentifiers.plist"
+				"https://raw.githubusercontent.com/tnalbant/tidemark/main/Latest/Resources/ExcludedAppIdentifiers.plist"
 			}
 			
 			return URL(string: urlString)!
@@ -525,7 +525,7 @@ class UpdateRepository {
 			}
 			
 			return FileManager.default.urls(for: .cachesDirectory, in: .userDomainMask).first?
-				.appendingPathComponent(Bundle.main.bundleIdentifier ?? "com.max-langer.Latest")
+				.appendingPathComponent(Bundle.main.bundleIdentifier ?? "com.tnalbant.Tidemark")
 				.appendingPathComponent(name).appendingPathExtension(pathExtension)
 		}
 		
