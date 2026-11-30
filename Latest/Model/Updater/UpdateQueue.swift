@@ -122,11 +122,12 @@ class UpdateQueue: OperationQueue, @unchecked Sendable {
 	
 	/// Returns the operation for the given app.
 	private func operation(for identifier: App.Bundle.Identifier) -> UpdateOperation? {
-		guard let updateOperations = self.operations as? [UpdateOperation] else {
-			fatalError("Unknown operations in update queue")
-		}
-				
-		return updateOperations.first(where: { $0.appIdentifier == identifier })
+		// Operations of other types can still reach the queue through `addOperations` or block
+		// operations. They are ignored instead of crashing the app.
+		return self.operations
+			.lazy
+			.compactMap({ $0 as? UpdateOperation })
+			.first(where: { $0.appIdentifier == identifier })
 	}
 		
 }

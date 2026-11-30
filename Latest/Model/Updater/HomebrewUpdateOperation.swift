@@ -57,6 +57,16 @@ class HomebrewUpdateOperation: UpdateOperation, @unchecked Sendable {
 		return caskrooms.contains { FileManager.default.fileExists(atPath: $0.appendingPathComponent(token).path) }
 	}
 
+	/// The tokens of all casks Homebrew manages, from every Homebrew installation.
+	static func installedCaskTokens(in caskrooms: [URL] = prefixes.map { URL(fileURLWithPath: $0).appendingPathComponent("Caskroom") }) -> Set<String> {
+		var tokens = Set<String>()
+		for caskroom in caskrooms {
+			let names = (try? FileManager.default.contentsOfDirectory(atPath: caskroom.path)) ?? []
+			tokens.formUnion(names.filter { isValid(caskToken: $0) })
+		}
+		return tokens
+	}
+
 	/// Whether Latest can update the app through Homebrew.
 	static func canUpdate(caskToken token: String) -> Bool {
 		brewURL(forInstalledCask: token) != nil

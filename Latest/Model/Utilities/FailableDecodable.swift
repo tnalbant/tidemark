@@ -14,9 +14,18 @@ struct FailableDecodable<Content : Decodable> : Decodable {
 	
 	let base: Content?
 	
+	/// Why the item could not be decoded, if it failed.
+	let error: Error?
+
 	init(from decoder: Decoder) throws {
 		let container = try decoder.singleValueContainer()
-		self.base = try? container.decode(Content.self)
+		do {
+			self.base = try container.decode(Content.self)
+			self.error = nil
+		} catch {
+			self.base = nil
+			self.error = error
+		}
 	}
 	
 }

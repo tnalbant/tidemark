@@ -46,15 +46,26 @@ class HomebrewCheckerOperation: StatefulOperation, UpdateCheckerOperation, @unch
 	
 	// MARK: - Operation
 
+	/// Returns the casks Homebrew manages. Replaced in tests.
+	nonisolated(unsafe) static var installedCaskTokens: () -> Set<String> = { HomebrewUpdateOperation.installedCaskTokens() }
+
 	override func execute() {
+		let installedTokens = Self.installedCaskTokens()
+
+		// Without any Homebrew casks no app can be updated through Homebrew, whatever the repository says.
+		guard !installedTokens.isEmpty else {
+			self.finish(with: LatestError.notManagedByHomebrew)
+			return
+		}
+
 		guard let repository else {
-			self.finish(with: LatestError.updateInfoUnavailable)
+			self.finish(with: Self.repositoryUnavailableError(for: bundle, installedTokens: installedTokens))
 			return
 		}
 
 		repository.updateInfo(for: bundle) { bundle, version, minimumOSVersion, homepage, downloadURL, token in
 			guard let version, let token else {
-				self.finish(with: repository.isAvailable ? LatestError.notManagedByHomebrew : LatestError.updateInfoUnavailable)
+				self.finish(with: repository.isAvailable ? LatestError.notManagedByHomebrew : Self.repositoryUnavailableError(for: bundle, installedTokens: installedTokens))
 				return
 			}
 
@@ -95,6 +106,34 @@ class HomebrewCheckerOperation: StatefulOperation, UpdateCheckerOperation, @unch
 		}
 	}
 	
+	/// The result for an app when the cask list could not be loaded.
+	///
+	/// A single network failure must not mark every app as failed. Only apps that look like one of
+	/// the installed casks could have had an update, so only those count as a failed check.
+	static func repositoryUnavailableError(for bundle: App.Bundle, installedTokens: Set<String>) -> LatestError {
+		mayBeManagedByHomebrew(appName: bundle.fileURL.lastPathComponent, installedTokens: installedTokens) ? .updateInfoUnavailable : .notManagedByHomebrew
+	}
+
+	/// Whether the app name resembles one of the installed cask tokens, e.g. `Visual Studio Code.app` and `visual-studio-code`.
+	static func mayBeManagedByHomebrew(appName: String, installedTokens: Set<String>) -> Bool {
+		let normalize = { (name: String) -> String in
+			var name = name.lowercased()
+			if name.hasSuffix(".app") { name.removeLast(4) }
+			return String(name.unicodeScalars.filter { CharacterSet.alphanumerics.contains($0) })
+		}
+
+		let app = normalize(appName)
+		guard !app.isEmpty else { return false }
+
+		return installedTokens.contains { token in
+			let token = normalize(token)
+			guard !token.isEmpty else { return false }
+			if token == app { return true }
+			guard min(token.count, app.count) >= 4 else { return false }
+			return token.contains(app) || app.contains(token)
+		}
+	}
+
 	/// Returns a page listing the releases of the project, if the given address belongs to one.
 	///
 	/// Both the project page and the download address are checked, because many casks keep their

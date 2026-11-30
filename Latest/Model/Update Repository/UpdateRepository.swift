@@ -7,6 +7,7 @@
 //
 
 import AppKit
+import os
 
 /// User defaults key for storing the last cache update date.
 private let UpdateDateKey = "UpdateDateKey"
@@ -283,8 +284,14 @@ class UpdateRepository {
 				
 				// Store only remote data that parsed successfully.
 				if remoteSuccess, let data = received, let cacheURL = urlType.cacheURL {
-					try? data.write(to: cacheURL, options: .atomic)
-					UserDefaults.standard.setValue(Date.timeIntervalSinceReferenceDate, forKey: urlType.userDefaultsKey)
+					do {
+						try FileManager.default.createDirectory(at: cacheURL.deletingLastPathComponent(), withIntermediateDirectories: true)
+						try data.write(to: cacheURL, options: .atomic)
+						UserDefaults.standard.setValue(Date.timeIntervalSinceReferenceDate, forKey: urlType.userDefaultsKey)
+					} catch {
+						// Without a cache file the next scan downloads the data again: slower, but correct.
+						Logger.update.error("Could not cache \(urlType.rawValue, privacy: .public): \(error.localizedDescription, privacy: .public)")
+					}
 				}
 			}
 			task.resume()
@@ -316,13 +323,37 @@ class UpdateRepository {
 			self.entries = entries
 			return true
 		} catch {
+			Logger.update.error("Could not parse Homebrew cask list: \(String(describing: error), privacy: .public)")
 			return false
 		}
 	}
 
+	/// The repository data contained no usable cask.
+	struct NoUsableEntriesError: Error {
+		let failedEntries: Int
+	}
+
+	/// How many decoding failures are written to the log for one parse.
+	private static let loggedFailureLimit = 3
+
 	static func parseEntries(from data: Data) throws -> [Entry] {
 		let decoded = try JSONDecoder().decode([FailableDecodable<Entry>].self, from: data)
-		return decoded.compactMap(\.base)
+		let entries = decoded.compactMap(\.base)
+		let failures = decoded.compactMap(\.error)
+
+		// A changed cask format would otherwise silently drop every Homebrew match.
+		for error in failures.prefix(loggedFailureLimit) {
+			Logger.update.error("Could not decode cask entry: \(String(describing: error), privacy: .public)")
+		}
+		if failures.count > loggedFailureLimit {
+			Logger.update.error("Could not decode \(failures.count - loggedFailureLimit, privacy: .public) more cask entries")
+		}
+
+		// The Homebrew cask list is never empty, so an empty result means the data is unusable.
+		guard !entries.isEmpty else {
+			throw NoUsableEntriesError(failedEntries: failures.count)
+		}
+		return entries
 	}
 
 	@discardableResult

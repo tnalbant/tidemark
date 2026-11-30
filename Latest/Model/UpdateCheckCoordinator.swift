@@ -230,7 +230,8 @@ class UpdateCheckCoordinator {
 	}
 
 	private func runUpdateCheck(on bundles: [App.Bundle], isFullCheck: Bool) {
-		let repository = UpdateRepository.newRepository()
+		// The cask list is about 20 MB and only matters for apps that Homebrew manages.
+		let repository = HomebrewCheckerOperation.installedCaskTokens().isEmpty ? nil : UpdateRepository.newRepository()
 		let generation = self.currentScanGeneration
 		let operations = bundles.compactMap { bundle in
 			return Self.operation(forChecking: bundle, repository: repository) { result in

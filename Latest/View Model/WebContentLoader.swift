@@ -14,15 +14,38 @@ class WebContentLoader: NSObject {
 	/// Loads contents for the given URL.
 	///
 	/// The update handler may be called multiple times, if contents change. The caller is responsible for determining whether updates are still relevant.
-	func load(from url: URL, contentUpdateHandler: @escaping(Result<String, Error>) -> Void) {
-		guard let scheme = url.scheme?.lowercased(), scheme == "http" || scheme == "https" else {
+	/// If a page delivered no content within the timeout, the update handler receives a failure, so the caller never waits forever.
+	func load(from url: URL, timeout: TimeInterval = WebContentLoader.loadTimeout, contentUpdateHandler: @escaping(Result<String, Error>) -> Void) {
+		guard Self.isAllowedPageURL(url) else {
 			contentUpdateHandler(.failure(URLError(.unsupportedURL)))
 			return
 		}
 
+		timeoutWorkItem?.cancel()
+		loadGeneration += 1
+		let generation = loadGeneration
+
 		currentUpdateHandler = contentUpdateHandler
 		currentURL = url
-		currentNavigation = webView.load(URLRequest(url: url))
+		hasDeliveredContent = false
+		currentNavigation = webView.load(URLRequest(url: url, cachePolicy: .useProtocolCachePolicy, timeoutInterval: timeout))
+
+		let timeoutWorkItem = DispatchWorkItem { [weak self] in
+			guard let self, generation == self.loadGeneration, !self.hasDeliveredContent else { return }
+			self.webView.stopLoading()
+			self.fail(with: URLError(.timedOut))
+		}
+		self.timeoutWorkItem = timeoutWorkItem
+		DispatchQueue.main.asyncAfter(deadline: .now() + timeout, execute: timeoutWorkItem)
+	}
+
+	/// How long a page may take until it delivers content.
+	static let loadTimeout: TimeInterval = 20
+
+	/// Whether the page may be loaded as release notes. Only web pages are allowed.
+	static func isAllowedPageURL(_ url: URL?) -> Bool {
+		guard let scheme = url?.scheme?.lowercased() else { return false }
+		return scheme == "http" || scheme == "https"
 	}
 
 
@@ -34,13 +57,21 @@ class WebContentLoader: NSObject {
 	private lazy var webView: WKWebView = {
 		let config = WKWebViewConfiguration()
 		
-		// Setup observation script
+		// Release notes are only read, so nothing (cookies, local storage, cache) is kept on disk.
+		config.websiteDataStore = .nonPersistent()
+
+		// Setup observation script. Pages that keep changing are reported at most four times a second.
 		let source = """
+			let latestUpdateTimer = null;
 			let observer = new MutationObserver(function(mutations) {
-			window.webkit.messageHandlers.updateHandler.postMessage("contentsUpdated");
+				if (latestUpdateTimer !== null) return;
+				latestUpdateTimer = setTimeout(function() {
+					latestUpdateTimer = null;
+					window.webkit.messageHandlers.updateHandler.postMessage("contentsUpdated");
+				}, 250);
 			});
 			
-			observer.observe(document, { childList: true, subtree: true	});
+			observer.observe(document, { childList: true, subtree: true });
 		"""
 		
 		let script = WKUserScript(source: source, injectionTime: .atDocumentEnd, forMainFrameOnly: false)
@@ -67,6 +98,15 @@ class WebContentLoader: NSObject {
 	
 	/// The current update handler.
 	private var currentUpdateHandler: ((Result<String, Error>) -> Void)?
+
+	/// Counts loads, so results of an earlier page are not delivered for a later one.
+	private var loadGeneration = 0
+
+	/// Whether the current page delivered content.
+	private var hasDeliveredContent = false
+
+	/// Ends the current load with an error if no content arrives in time.
+	private var timeoutWorkItem: DispatchWorkItem?
 	
 	
 	// MARK: - Utilities
@@ -75,15 +115,28 @@ class WebContentLoader: NSObject {
 	fileprivate func notifyContentUpdate() {
 		let script = Self.contentExtractionScript(for: self.currentURL)
 			?? "document.documentElement.outerHTML.toString()"
+		let generation = loadGeneration
 		webView.evaluateJavaScript(script) { html, error in
 			DispatchQueue.main.async {
+				guard generation == self.loadGeneration else { return }
 				if let html = html as? String, !html.isEmpty {
+					self.hasDeliveredContent = true
+					self.timeoutWorkItem?.cancel()
 					self.currentUpdateHandler?(.success(html))
 				} else if let error = error {
 					self.currentUpdateHandler?(.failure(error))
 				}
 			}
 		}
+	}
+
+	/// Reports that the current page could not be loaded. Pages that already delivered content keep it.
+	fileprivate func fail(with error: Error) {
+		guard !hasDeliveredContent else { return }
+		timeoutWorkItem?.cancel()
+		let handler = currentUpdateHandler
+		currentUpdateHandler = nil
+		handler?(.failure(error))
 	}
 
 	/// Returns a DOM extraction script for pages whose release notes live inside a main region.
@@ -137,6 +190,28 @@ extension WebContentLoader: WKNavigationDelegate {
 	func webView(_ webView: WKWebView, didFinish navigation: WKNavigation!) {
 		guard navigation == currentNavigation else { return }
 		notifyContentUpdate()
+	}
+
+	func webView(_ webView: WKWebView, didFail navigation: WKNavigation!, withError error: Error) {
+		guard navigation == currentNavigation, !Self.isCancellation(error) else { return }
+		fail(with: error)
+	}
+
+	func webView(_ webView: WKWebView, didFailProvisionalNavigation navigation: WKNavigation!, withError error: Error) {
+		guard navigation == currentNavigation, !Self.isCancellation(error) else { return }
+		fail(with: error)
+	}
+
+	/// Pages may not move the main frame away from the web, e.g. to a custom app scheme or a file.
+	func webView(_ webView: WKWebView, decidePolicyFor navigationAction: WKNavigationAction, decisionHandler: @escaping @MainActor (WKNavigationActionPolicy) -> Void) {
+		let isMainFrame = navigationAction.targetFrame?.isMainFrame ?? true
+		decisionHandler(!isMainFrame || Self.isAllowedPageURL(navigationAction.request.url) ? .allow : .cancel)
+	}
+
+	/// A load replaced by a newer one reports a cancellation, which is not a failure.
+	private static func isCancellation(_ error: Error) -> Bool {
+		let error = error as NSError
+		return error.domain == NSURLErrorDomain && error.code == NSURLErrorCancelled
 	}
 	
 }
