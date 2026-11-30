@@ -90,6 +90,8 @@ class MainWindowController: NSWindowController, NSMenuItemValidation, NSMenuDele
 		UpdateCheckCoordinator.shared.progressDelegate = self
         
         self.window?.makeFirstResponder(self.listViewController)
+		self.releaseNotesViewController.onKeyViewLoopChange = { [weak self] in self?.updateKeyViewLoop() }
+		self.updateKeyViewLoop()
         self.window?.delegate = self
         
         self.listViewController.checkForUpdates()
@@ -102,6 +104,19 @@ class MainWindowController: NSWindowController, NSMenuItemValidation, NSMenuDele
             detailItem.collapseBehavior = .preferResizingSplitViewWithFixedSiblings
         }
     }
+
+	/// Links the focusable views into one Tab loop: search, filters, list, then the detail pane.
+	///
+	/// The storyboard turns automatic loop calculation off, so without explicit links Tab only
+	/// reaches whatever happens to have a leftover connection.
+	func updateKeyViewLoop() {
+		let views = (self.listViewController.keyViewLoopViews + self.releaseNotesViewController.keyViewLoopViews).filter { $0.window != nil }
+		guard views.count > 1 else { return }
+
+		for (index, view) in views.enumerated() {
+			view.nextKeyView = views[(index + 1) % views.count]
+		}
+	}
 
 	/// Keeps restored windows from reopening at a cramped size.
 	override func showWindow(_ sender: Any?) {
@@ -233,7 +248,8 @@ class MainWindowController: NSWindowController, NSMenuItemValidation, NSMenuDele
 		// Setup progress indicator
 		self.progressIndicator.isIndeterminate = false
         self.progressIndicator.doubleValue = 0
-        self.progressIndicator.maxValue = Double(numberOfApps - 1)
+        // At least one, so a scan without apps does not produce a negative maximum.
+        self.progressIndicator.maxValue = Double(max(1, numberOfApps))
 	}
     
     /// Update the progress indicator

@@ -68,9 +68,7 @@ final class MenuBarController: NSObject, NSMenuDelegate {
 
 		let item = NSStatusBar.system.statusItem(withLength: NSStatusItem.variableLength)
 		if let button = item.button {
-			let image = NSImage(systemSymbolName: "arrow.triangle.2.circlepath", accessibilityDescription: "Latest")
-			image?.isTemplate = true
-			button.image = image
+			button.image = Self.statusImage(warning: false)
 			button.imagePosition = .imageLeading
 			button.font = NSFont.monospacedDigitSystemFont(ofSize: 11, weight: .regular)
 		}
@@ -104,6 +102,33 @@ final class MenuBarController: NSObject, NSMenuDelegate {
 		if let lastCheck = AutomationSettings.lastCheckDate, outcome?.isFailed != true {
 			button.toolTip = (button.toolTip ?? "") + "\n" + ScanStatusFormatter.lastCheckedText(for: lastCheck)
 		}
+
+		// A failed or partial scan must be visible without hovering: swap in a warning glyph (a
+		// different shape, so it does not rely on color in a template image) and say so to VoiceOver.
+		var accessibilityText = button.toolTip?.components(separatedBy: "\n").first ?? "Latest"
+		if !accessibilityText.hasPrefix("Latest") {
+			accessibilityText = "Latest — " + accessibilityText
+		}
+		var hasScanProblem = false
+		if !coordinator.isChecking, let outcome, outcome.isFailed || outcome.isPartial {
+			hasScanProblem = true
+			// When the summary already is the problem, the tooltip says it; otherwise append it.
+			let problemState: UpdateSummaryState = outcome.isFailed ? .failed(failedApps: outcome.failedAppCount) : .partial(failedApps: outcome.failedAppCount)
+			if state != problemState {
+				accessibilityText += ", " + problemState.text
+				button.toolTip = (button.toolTip ?? "") + "\n" + problemState.text
+			}
+		}
+		button.image = Self.statusImage(warning: hasScanProblem)
+		button.setAccessibilityLabel(accessibilityText)
+	}
+
+	/// The glyph of the status item, with a distinct warning variant.
+	private static func statusImage(warning: Bool) -> NSImage? {
+		let symbol = warning ? "exclamationmark.arrow.triangle.2.circlepath" : "arrow.triangle.2.circlepath"
+		let image = NSImage(systemSymbolName: symbol, accessibilityDescription: nil) ?? NSImage(systemSymbolName: "exclamationmark.triangle", accessibilityDescription: nil)
+		image?.isTemplate = true
+		return image
 	}
 
 

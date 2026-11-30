@@ -7,6 +7,11 @@ import AppKit
 import ServiceManagement
 import UserNotifications
 
+/// A top-left origin container, so scrollable settings content starts at its top edge.
+private final class FlippedDocumentView: NSView {
+	override var isFlipped: Bool { true }
+}
+
 /// Settings for background update checks, notifications and the menu bar item.
 final class AutomationSettingsViewController: NSViewController {
 
@@ -30,18 +35,42 @@ final class AutomationSettingsViewController: NSViewController {
 	override func loadView() {
 		let root = NSView(frame: NSRect(x: 0, y: 0, width: 440, height: 400))
 
+		// The content lives in a scroll view so longer translations or a larger text size can never
+		// push controls out of the fixed-size settings window. At the normal size everything fits
+		// and no scroller is shown.
+		let scrollView = NSScrollView()
+		scrollView.translatesAutoresizingMaskIntoConstraints = false
+		scrollView.drawsBackground = false
+		scrollView.borderType = .noBorder
+		scrollView.hasVerticalScroller = true
+		scrollView.hasHorizontalScroller = false
+		scrollView.autohidesScrollers = true
+		root.addSubview(scrollView)
+
+		let documentView = FlippedDocumentView()
+		documentView.translatesAutoresizingMaskIntoConstraints = false
+		scrollView.documentView = documentView
+
 		let stack = NSStackView()
 		stack.orientation = .vertical
 		stack.alignment = .leading
 		stack.spacing = Theme.Spacing.extraSmall
 		stack.translatesAutoresizingMaskIntoConstraints = false
-		root.addSubview(stack)
+		documentView.addSubview(stack)
 
+		let clipView = scrollView.contentView
 		NSLayoutConstraint.activate([
-			stack.topAnchor.constraint(equalTo: root.topAnchor, constant: 16),
-			stack.leadingAnchor.constraint(equalTo: root.leadingAnchor, constant: 16),
-			stack.trailingAnchor.constraint(equalTo: root.trailingAnchor, constant: -16),
-			stack.bottomAnchor.constraint(lessThanOrEqualTo: root.bottomAnchor, constant: -16)
+			scrollView.topAnchor.constraint(equalTo: root.topAnchor),
+			scrollView.leadingAnchor.constraint(equalTo: root.leadingAnchor),
+			scrollView.trailingAnchor.constraint(equalTo: root.trailingAnchor),
+			scrollView.bottomAnchor.constraint(equalTo: root.bottomAnchor),
+			documentView.topAnchor.constraint(equalTo: clipView.topAnchor),
+			documentView.leadingAnchor.constraint(equalTo: clipView.leadingAnchor),
+			documentView.trailingAnchor.constraint(equalTo: clipView.trailingAnchor),
+			stack.topAnchor.constraint(equalTo: documentView.topAnchor, constant: 16),
+			stack.leadingAnchor.constraint(equalTo: documentView.leadingAnchor, constant: 16),
+			stack.trailingAnchor.constraint(equalTo: documentView.trailingAnchor, constant: -16),
+			stack.bottomAnchor.constraint(equalTo: documentView.bottomAnchor, constant: -16)
 		])
 
 		stack.addArrangedSubview(sectionLabel(NSLocalizedString("BackgroundChecksSection", value: "Background Checks", comment: "Settings section title.")))

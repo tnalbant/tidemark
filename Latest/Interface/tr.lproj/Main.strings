@@ -14,8 +14,8 @@
 /* Class = "NSMenuItem"; title = "Quit Latest"; ObjectID = "4sb-4s-VLi"; */
 "4sb-4s-VLi.title" = "Latest'ten Çık";
 
-/* Class = "NSMenuItem"; title = "Check for Updates…"; ObjectID = "4vf-ia-dzo"; */
-"4vf-ia-dzo.title" = "Güncellemeleri Denetle…";
+/* Class = "NSMenuItem"; title = "Update Latest…"; ObjectID = "4vf-ia-dzo"; */
+"4vf-ia-dzo.title" = "Latest’i Güncelle…";
 
 /* Class = "NSMenuItem"; title = "Copy"; ObjectID = "5cs-kb-AQj"; */
 "5cs-kb-AQj.title" = "Kopyala";
@@ -44,8 +44,8 @@
 /* Class = "NSMenu"; title = "Menu"; ObjectID = "Ake-Tt-cX3"; */
 "Ake-Tt-cX3.title" = "Menü";
 
-/* Class = "NSMenuItem"; title = "Preferences…"; ObjectID = "BOF-NM-1cW"; */
-"BOF-NM-1cW.title" = "Tercihler…";
+/* Class = "NSMenuItem"; title = "Settings…"; ObjectID = "BOF-NM-1cW"; */
+"BOF-NM-1cW.title" = "Ayarlar…";
 
 /* Class = "NSMenuItem"; title = "Close"; ObjectID = "DVo-aG-piG"; */
 "DVo-aG-piG.title" = "Kapat";
@@ -123,10 +123,10 @@
 "Vdr-fp-XzO.title" = "Diğerlerini Gizle";
 
 /* Class = "NSMenuItem"; title = "Check Grammar With Spelling"; ObjectID = "iis-Dj-0TB"; */
-"iis-Dj-0TB.title" = "Yazım ile Dilbilgisini Kontrol Edin";
+"iis-Dj-0TB.title" = "Yazımı ve Dil Bilgisini Denetle";
 
 /* Class = "NSMenuItem"; title = "Check for Updates…"; ObjectID = "c4C-I9-Gd0"; */
-"c4C-I9-Gd0.title" = "Güncellemeleri Kontrol Edin…";
+"c4C-I9-Gd0.title" = "Güncellemeleri Denetle…";
 
 /* Class = "NSToolbarItem"; paletteLabel = "Progress"; ObjectID = "OLo-39-3Sm"; */
 "OLo-39-3Sm.paletteLabel" = "İlerleme";
@@ -162,7 +162,7 @@
 "Lga-BY-8RF.title" = "Kes";
 
 /* Class = "NSMenuItem"; title = "Check Document Now"; ObjectID = "eIs-LJ-TQe"; */
-"eIs-LJ-TQe.title" = "Belgeyi Şimdi Kontrol Edin";
+"eIs-LJ-TQe.title" = "Belgeyi Şimdi Denetle";
 
 /* Class = "NSMenuItem"; title = "Show in Finder"; ObjectID = "h9B-7u-6ru"; */
 "h9B-7u-6ru.title" = "Finder'da Göster";

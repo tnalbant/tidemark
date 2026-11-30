@@ -418,3 +418,116 @@ final class VendorUpToDateAnswerTest: XCTestCase {
 		XCTAssertEqual(update.version.versionNumber, "1.140.0")
 	}
 }
+
+// MARK: - P1-7 contrast
+
+final class ThemeContrastTest: XCTestCase {
+	private struct RGB { var r: Double; var g: Double; var b: Double; var a: Double }
+
+	/// Resolves a dynamic color for the given appearance into sRGB components.
+	private func resolve(_ color: NSColor, _ name: NSAppearance.Name) -> RGB {
+		var result = RGB(r: 0, g: 0, b: 0, a: 1)
+		NSAppearance(named: name)!.performAsCurrentDrawingAppearance {
+			let c = color.usingColorSpace(.sRGB)!
+			result = RGB(r: Double(c.redComponent), g: Double(c.greenComponent), b: Double(c.blueComponent), a: Double(c.alphaComponent))
+		}
+		return result
+	}
+
+	/// Draws `top` over an opaque `bottom`.
+	private func composite(_ top: RGB, over bottom: RGB) -> RGB {
+		RGB(r: top.r * top.a + bottom.r * (1 - top.a), g: top.g * top.a + bottom.g * (1 - top.a), b: top.b * top.a + bottom.b * (1 - top.a), a: 1)
+	}
+
+	private func luminance(_ c: RGB) -> Double {
+		func linear(_ v: Double) -> Double { v <= 0.03928 ? v / 12.92 : pow((v + 0.055) / 1.055, 2.4) }
+		return 0.2126 * linear(c.r) + 0.7152 * linear(c.g) + 0.0722 * linear(c.b)
+	}
+
+	private func contrast(_ a: RGB, _ b: RGB) -> Double {
+		let (l1, l2) = (luminance(a), luminance(b))
+		return (max(l1, l2) + 0.05) / (min(l1, l2) + 0.05)
+	}
+
+	private let appearances: [NSAppearance.Name] = [.aqua, .darkAqua]
+
+	func testPrimaryButtonTextHasAAContrastOnAccentFill() {
+		for name in appearances {
+			let fill = resolve(Theme.Color.accent, name)
+			let text = resolve(Theme.Color.onAccent, name)
+			XCTAssertGreaterThanOrEqual(contrast(text, fill), 4.5, "button text on accent in \(name.rawValue)")
+		}
+	}
+
+	func testSelectedFilterChipTextHasAAContrastOnItsTint() {
+		for name in appearances {
+			// The chip is drawn with the soft accent tint over the sidebar.
+			let chip = composite(resolve(Theme.Color.accentSoft, name), over: resolve(Theme.Color.sidebar, name))
+			let text = resolve(Theme.Color.accentText, name)
+			XCTAssertGreaterThanOrEqual(contrast(text, chip), 4.5, "selected chip text in \(name.rawValue)")
+		}
+	}
+
+	func testSecondaryButtonTextHasAAContrastOnRaisedSurface() {
+		for name in appearances {
+			let fill = resolve(Theme.Color.raisedSurface, name)
+			let text = resolve(Theme.Color.accentText, name)
+			XCTAssertGreaterThanOrEqual(contrast(text, fill), 4.5, "Open button text in \(name.rawValue)")
+		}
+	}
+}
+
+// MARK: - P2-2 / P2-31 empty states
+
+final class EmptyStateResolveTest: XCTestCase {
+	private let limited = HiddenUpdatesReason(limitedSupport: true, unsupported: false)
+
+	private func resolve(query: String? = nil, filter: AppListSnapshot.ListFilter = .all, others: Bool = false, checking: Bool = false, hidden: (count: Int, reason: HiddenUpdatesReason)? = nil, outcome: UpdateCheckOutcome? = .success) -> EmptyState {
+		EmptyState.resolve(query: query, filter: filter, hasAppsInOtherFilters: others, isChecking: checking, hiddenUpdates: hidden, lastOutcome: outcome, lastCheck: nil)
+	}
+
+	func testSearchComesFirst() {
+		XCTAssertEqual(resolve(query: "zip", filter: .installed, others: true, checking: true, hidden: (2, limited)), .noSearchResults(query: "zip"))
+	}
+
+	func testEmptyInstalledFilterOffersTheFullListInsteadOfBlamingSettings() {
+		XCTAssertEqual(resolve(filter: .installed, others: true, hidden: (1, limited)), .emptyFilter)
+	}
+
+	func testHiddenUpdatesKeepTheirReason() {
+		let both = HiddenUpdatesReason(limitedSupport: true, unsupported: true)
+		XCTAssertEqual(resolve(hidden: (2, both)), .hiddenUpdates(count: 2, reason: both))
+		XCTAssertFalse(both.isLimitedSupportOnly)
+		XCTAssertTrue(limited.isLimitedSupportOnly)
+	}
+
+	func testUpdatesFilterNeverClaimsUpToDateAfterAFailedScan() {
+		XCTAssertEqual(resolve(filter: .updates, others: true, outcome: .failed(failedApps: 3)), .scanFailed(failedApps: 3))
+		XCTAssertEqual(resolve(filter: .updates, others: true, outcome: .partial(failedApps: 1)), .scanPartial(failedApps: 1))
+		XCTAssertEqual(resolve(filter: .updates, others: true, outcome: nil), .neverChecked)
+		XCTAssertEqual(resolve(filter: .updates, others: true), .upToDate(lastCheck: nil))
+	}
+
+	func testCheckingBeatsEverythingButSearch() {
+		XCTAssertEqual(resolve(filter: .installed, others: true, checking: true), .checking)
+	}
+}
+
+// MARK: - P2-19 generic changelog badge
+
+final class GenericChangelogBadgeTest: XCTestCase {
+	func testOnlyRollingChangelogURLsAreGeneric() {
+		XCTAssertTrue(ReleaseNotesProvider.isGenericChangelogURL(URL(string: "https://example.test/app/changelog")!))
+		XCTAssertFalse(ReleaseNotesProvider.isGenericChangelogURL(URL(string: "https://example.test/app/notes/2.0.1.html")!))
+	}
+
+	func testProviderTracksTheGenericHeaderPerApp() {
+		let provider = ReleaseNotesProvider()
+		let app = App(bundle: makeBundle(name: "Example"), update: nil, isIgnored: false)
+		XCTAssertFalse(provider.isGenericChangelog(for: app), "text notes must not get the badge by default")
+		provider.setGenericChangelog(true, for: app)
+		XCTAssertTrue(provider.isGenericChangelog(for: app))
+		provider.setGenericChangelog(false, for: app)
+		XCTAssertFalse(provider.isGenericChangelog(for: app))
+	}
+}

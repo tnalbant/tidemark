@@ -135,6 +135,10 @@ class UpdateTableViewController: NSViewController, NSMenuItemValidation, NSTable
 		}
 		self.updateSidebarHeadline()
 		self.view.window?.makeFirstResponder(nil)
+
+		// The header was added above the table, which would make VoiceOver read the list before the
+		// search field and filters. List it first so the reading order matches the visual and Tab order.
+		self.view.setAccessibilityChildren([self.sidebarHeaderView] + self.view.subviews.filter { $0 !== self.sidebarHeaderView })
 	}
 	
 	deinit {
@@ -535,7 +539,6 @@ class UpdateTableViewController: NSViewController, NSMenuItemValidation, NSTable
     /// Updates the UI depending on available updates (show empty states or update list)
     private func updatePlaceholderVisibility() {
 		let showPlaceholder = self.apps.isEmpty
-		let isSearching = self.snapshot.filterQuery?.isEmpty == false
 		let isChecking = UpdateCheckCoordinator.shared.isChecking
 		
 		self.tableView.isHidden = showPlaceholder
@@ -543,40 +546,57 @@ class UpdateTableViewController: NSViewController, NSMenuItemValidation, NSTable
 		self.emptyStateView?.isHidden = !showPlaceholder
 		guard showPlaceholder else { return }
 
-		let provider = UpdateCheckCoordinator.shared.appProvider
-		let hiddenUpdateCount = provider.hiddenUpdateCount
+		// Which updates the list settings hide, and why. Computed from the snapshot's own apps so the
+		// reason always matches the list the user is looking at.
+		let settings = AppListSettings.shared
+		let hiddenApps = self.snapshot.apps.filter { $0.updateAvailable && !$0.isIgnored && !$0.isVersionSkipped && !$0.isVisible(with: settings) }
+		var hiddenUpdates: (count: Int, reason: HiddenUpdatesReason)?
+		if !hiddenApps.isEmpty {
+			hiddenUpdates = (hiddenApps.count, HiddenUpdatesReason(
+				limitedSupport: hiddenApps.contains { !settings.includeAppsWithLimitedSupport && $0.source.supportState == .limited },
+				unsupported: hiddenApps.contains { !settings.includeUnsupportedApps && !$0.supported }
+			))
+		}
 
-		if isSearching {
-			self.emptyStateView?.configure(with: .noSearchResults)
-			self.emptyStateView?.onAction = { [weak self] in self?.checkForUpdates() }
-		} else if isChecking {
-			self.emptyStateView?.configure(with: .checking)
-			self.emptyStateView?.onAction = { [weak self] in self?.checkForUpdates() }
-		} else if hiddenUpdateCount > 0 {
-			// Updates exist, but the current settings hide them. Don't claim everything is up to date.
-			self.emptyStateView?.configure(with: .hiddenUpdates(count: hiddenUpdateCount))
+		// Only worth asking when the selected filter is not the full list.
+		let hasAppsInOtherFilters = self.snapshot.filter != .all && !AppListSnapshot(withApps: self.snapshot.apps, filterQuery: nil, filter: .all).entries.isEmpty
+
+		let state = EmptyState.resolve(
+			query: self.snapshot.filterQuery,
+			filter: self.snapshot.filter,
+			hasAppsInOtherFilters: hasAppsInOtherFilters,
+			isChecking: isChecking,
+			hiddenUpdates: hiddenUpdates,
+			lastOutcome: UpdateCheckCoordinator.shared.lastOutcome,
+			lastCheck: AutomationSettings.lastCheckDate
+		)
+		self.emptyStateView?.configure(with: state)
+
+		// The action has to fix the reason that is actually shown.
+		switch state {
+		case .noSearchResults:
+			self.emptyStateView?.onAction = { [weak self] in self?.clearSearch() }
+		case .emptyFilter:
+			self.emptyStateView?.onAction = { [weak self] in self?.listFilterControl.selectedFilter = .all }
+		case .hiddenUpdates(_, let reason):
 			self.emptyStateView?.onAction = {
-				AppListSettings.shared.includeAppsWithLimitedSupport = true
+				if reason.limitedSupport {
+					AppListSettings.shared.includeAppsWithLimitedSupport = true
+				}
+				if reason.unsupported {
+					AppListSettings.shared.includeUnsupportedApps = true
+				}
 			}
-		} else if let outcome = UpdateCheckCoordinator.shared.lastOutcome, outcome.isFailed {
-			self.emptyStateView?.configure(with: .scanFailed(failedApps: outcome.failedAppCount))
-			self.emptyStateView?.onAction = { [weak self] in self?.checkForUpdates() }
-		} else if let outcome = UpdateCheckCoordinator.shared.lastOutcome, outcome.isPartial {
-			self.emptyStateView?.configure(with: .scanPartial(failedApps: outcome.failedAppCount))
-			self.emptyStateView?.onAction = { [weak self] in self?.checkForUpdates() }
-		} else {
-			// Only claim "up to date" after a scan that actually succeeded.
-			switch UpdateCheckCoordinator.shared.lastOutcome {
-			case .none:
-				self.emptyStateView?.configure(with: .neverChecked)
-			case .nothingToCheck?:
-				self.emptyStateView?.configure(with: .nothingToCheck)
-			default:
-				self.emptyStateView?.configure(with: .upToDate(lastCheck: AutomationSettings.lastCheckDate))
-			}
+		default:
 			self.emptyStateView?.onAction = { [weak self] in self?.checkForUpdates() }
 		}
     }
+
+	/// Empties the search field and shows the unfiltered list again.
+	private func clearSearch() {
+		self.searchField.stringValue = ""
+		self.searchFieldTextDidChange(self.searchField)
+	}
     
 	/// Builds the Quiet Pro sidebar header and moves the storyboard search field into it.
 	private func setupSidebarHeader() {
@@ -603,6 +623,9 @@ class UpdateTableViewController: NSViewController, NSMenuItemValidation, NSTable
 		self.headlineLabel.setContentCompressionResistancePriority(.defaultLow, for: .horizontal)
 
 		searchField.font = .systemFont(ofSize: 13)
+		searchField.setAccessibilityLabel(NSLocalizedString("SearchFieldAccessibilityLabel", value: "Search apps", comment: "Accessibility label of the search field above the app list."))
+		searchField.setAccessibilityHelp(NSLocalizedString("SearchFieldAccessibilityHelp", value: "Type an app name to filter the list.", comment: "Accessibility help of the search field above the app list."))
+		searchField.toolTip = searchField.accessibilityHelp()
 		searchField.setContentHuggingPriority(.required, for: .vertical)
 		let searchHeight = searchField.heightAnchor.constraint(equalToConstant: 38)
 		searchHeight.priority = .required
@@ -687,6 +710,17 @@ class UpdateTableViewController: NSViewController, NSMenuItemValidation, NSTable
 		])
 
 		self.emptyStateView = emptyStateView
+	}
+
+	/// The views of the sidebar in Tab order: search, filters, the empty-state button, then the list.
+	var keyViewLoopViews: [NSView] {
+		var views: [NSView] = [self.searchField]
+		views.append(contentsOf: self.listFilterControl.focusableViews)
+		if let button = self.emptyStateView?.actionControl {
+			views.append(button)
+		}
+		views.append(self.tableView)
+		return views
 	}
 
 	/// Refreshes the visible scan status and the empty state.

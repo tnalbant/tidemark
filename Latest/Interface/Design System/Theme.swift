@@ -43,6 +43,18 @@ enum Theme {
 
 		static var accentSoft: NSColor { palette(dark: 0x8B8FFF, light: 0x5F63DF, alpha: 0.16) }
 
+		/// The accent for small text on the window, sidebar or `accentSoft` chips.
+		///
+		/// The light accent is only 3.65:1 on its own soft tint, below the 4.5:1 WCAG AA needs for 12 pt
+		/// text, so the light variant is a deeper shade of the same lavender. Dark already passes.
+		static var accentText: NSColor { palette(dark: 0x8B8FFF, light: 0x4A4EC9) }
+
+		/// The text drawn on a solid `accent` fill.
+		///
+		/// White on the bright dark-theme lavender is only 2.8:1, so dark mode uses the window
+		/// background colour instead (6.7:1). Light mode keeps white (4.8:1).
+		static var onAccent: NSColor { palette(dark: 0x101218, light: 0xFFFFFF) }
+
 		static var sidebar: NSColor { palette(dark: 0x151820, light: 0xF5F6F9) }
 		static var windowBackground: NSColor { palette(dark: 0x101218, light: 0xFBFBFD) }
 		static var surface: NSColor { palette(dark: 0x181C24, light: 0xFFFFFF) }

@@ -107,7 +107,7 @@ class UpdateButtonCell: NSButtonCell {
 		
 		// Adjust the styling of the button.
 		let isUpdate = self.view.app?.updateAvailable == true
-		let titleColor: NSColor = isUpdate ? .white : Theme.Color.accent
+		let titleColor: NSColor = isUpdate ? Theme.Color.onAccent : Theme.Color.accentText
 		string.addAttribute(.foregroundColor, value: titleColor, range: range)
 		let pointSize = self.view.isProminent ? self.font!.pointSize : self.font!.pointSize - 1
 		string.addAttribute(.font, value: NSFont.systemFont(ofSize: pointSize, weight: .semibold), range: range)

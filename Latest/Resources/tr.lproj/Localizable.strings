@@ -4,7 +4,7 @@
 "SectionTitle" = "%1$@ <u>(%2$@)</u>";
 
 /* Title of alert stating that an error occurred during an app update. The placeholder %@ will be replaced with the name of the app. */
-"UpdateErrorAlertTitle" = "%@ güncellenirken bir hata oluştu .";
+"UpdateErrorAlertTitle" = "%@ güncellenirken bir hata oluştu.";
 
 /* Touch Bar section title for available updates */
 "AvailableSection" = "Mevcut";
@@ -19,7 +19,7 @@
 "CancellingUpdateStatus" = "İptal Ediliyor";
 
 /* Update progress state of downloading an update. The first %@ stands for the already downloaded bytes, the second one for the total amount of bytes. One expected output would be 'Downloading 3 MB of 21 MB' */
-"DownloadingUpdateStatus" = "İndiriliyor %@ of %@";
+"DownloadingUpdateStatus" = "İndiriliyor %@ / %@";
 
 /* Description of button that opens an error dialogue. */
 "ErrorButtonAccessibilityTitle" = "Uygulama güncellenirken hata oluştu";
@@ -28,7 +28,7 @@
 "ExtractingUpdateStatus" = "Güncelleme ayıklanıyor";
 
 /* Touch Bar section title for ignored apps */
-"IgnoredSection" = "Yok Sayıldı";
+"IgnoredSection" = "Yoksayılan";
 
 /* Table Section Header for ignored apps */
 "IgnoredAppsSection" = "Yoksayılan Uygulamalar";
@@ -37,19 +37,19 @@
 "InitializingUpdateStatus" = "Başlatılıyor";
 
 /* Touch Bar section title for installed apps */
-"InstalledSection" = "Yüklendi";
+"InstalledSection" = "Yüklü";
 
 /* Table Section Header for already installed apps */
-"InstalledAppsSection" = "Yüklenmiş Uygulamalar";
+"InstalledAppsSection" = "Yüklü Uygulamalar";
 
 /* Update progress state of installing an update */
-"InstallingUpdateStatus" = "Yükleniyor";
+"InstallingUpdateStatus" = "Kuruluyor";
 
 /* The source name of apps loaded from the App Store. */
 "AppStoreSource" = "Mac App Store";
 
 /* New Version String */
-"RemoteVersionFormat" = "Yeni versiyon: %@";
+"RemoteVersionFormat" = "Yeni sürüm: %@";
 
 /* Title of release notes empty state */
 "NoAppSelectedTitle" = "Seçili uygulama yok";
@@ -79,7 +79,7 @@
 "WebSource" = "İnternet";
 
 /* Current Version String */
-"LocalVersionFormat" = "Yüklü Versiyon: %@";
+"LocalVersionFormat" = "Yüklü sürüm: %@";
 
 /* Error description when the attempt to update an app from the App Store failed because the user is not signed in with their App Store account. */
 /* Sorting option to list by app names alphabetically. Displayed in menu with title: 'Sort By' -> 'Name' */
@@ -263,3 +263,19 @@
 
 "VersionSchemeMismatchError" = "Sürüm numaraları Homebrew ile karşılaştırılamıyor";
 "VersionSchemeMismatchErrorFailureReason" = "Homebrew cask'i bu uygulamadan farklı bir sürüm numaralandırması kullanıyor, örneğin yayın yılı. Latest hangisinin daha yeni olduğunu belirleyemediği için güncelleme bildirmiyor.";
+
+/* Erişilebilirlik, boş durumlar ve güncelleme düğmesi ipuçları. */
+"SearchFieldAccessibilityLabel" = "Uygulama ara";
+"SearchFieldAccessibilityHelp" = "Listeyi süzmek için bir uygulama adı yazın.";
+"ListFilterAccessibilityLabel" = "Uygulamaları göster";
+"NoSearchResultsQueryDescription" = "“%@” ile eşleşen uygulama yok. Farklı bir ad veya arama terimi deneyin.";
+"ClearSearchAction" = "Aramayı Temizle";
+"EmptyFilterTitle" = "Bu filtrede uygulama yok";
+"EmptyFilterDescription" = "Diğer filtrelerde hâlâ uygulama var. Görmek için tüm uygulamaları gösterin.";
+"ShowAllAction" = "Tümünü Göster";
+"HiddenUpdatesGenericDescriptionOne" = "Bir uygulamanın güncellemesi var, ancak liste ayarlarınız onu gizliyor.";
+"HiddenUpdatesGenericDescriptionMany" = "%d uygulamanın güncellemesi var, ancak liste ayarlarınız onları gizliyor.";
+"ShowHiddenUpdatesAction" = "Gizli Güncellemeleri Göster";
+"CancelUpdateHint" = "Güncellemeyi iptal etmek için tıklayın";
+"CancelUpdateAccessibilityLabel" = "Güncellemeyi iptal et";
+"OpenInBrowserAction" = "Tarayıcıda Aç";

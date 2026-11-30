@@ -137,6 +137,23 @@ class ReleaseNotesViewController: NSViewController {
     /// The current content presented on screen
     private var content: ReleaseNotesContent?
 
+	/// Called whenever the focusable views of the detail pane change, so the window can rebuild its Tab loop.
+	var onKeyViewLoopChange: (() -> Void)?
+
+	/// The focusable views of the detail pane in Tab order.
+	///
+	/// Hidden or disabled views are skipped by AppKit, so unavailable ones can stay in the list.
+	var keyViewLoopViews: [NSView] {
+		var views: [NSView] = [self.updateButton, self.supportStateButton]
+		if let textView = self.content?.textController?.textView {
+			views.append(textView)
+		}
+		if let errorController = self.content?.errorController {
+			views.append(contentsOf: errorController.actionButtons)
+		}
+		return views
+	}
+
     // MARK: - View Lifecycle
     
     override func viewDidLoad() {
@@ -151,6 +168,10 @@ class ReleaseNotesViewController: NSViewController {
         }
 
         self.appNameTextField.font = Theme.Font.display()
+        // Long names shrink and end in an ellipsis instead of being clipped; the tooltip has the full name.
+        self.appNameTextField.lineBreakMode = .byTruncatingTail
+        self.appNameTextField.maximumNumberOfLines = 1
+        self.appNameTextField.setContentCompressionResistancePriority(.defaultLow, for: .horizontal)
         self.appVersionTextField.font = Theme.Font.version()
         self.appVersionTextField.textColor = .labelColor
         self.appDateTextField.font = Theme.Font.caption()
@@ -369,8 +390,15 @@ class ReleaseNotesViewController: NSViewController {
 			switch result {
 				case .success(let releaseNotes):
 					self.update(with: releaseNotes)
+					// Only a rolling changelog gets the badge, not every text note.
+					self.notesBadgeView.isHidden = !self.releaseNotesProvider.isGenericChangelog(for: app)
 				case .failure(let error):
-					self.show(error)
+					// Offer a retry, and the page itself when the app points to one.
+					var pageURL: URL?
+					if case .url(let url)? = app.releaseNotes, ["http", "https"].contains(url.scheme?.lowercased()) {
+						pageURL = url
+					}
+					self.show(error, retry: { self.display(releaseNotesFor: app) }, openURL: pageURL)
 			}
 		}
     }
@@ -392,6 +420,7 @@ class ReleaseNotesViewController: NSViewController {
         self.appInfoBackgroundView.isHidden = false
         self.app = app
         self.appNameTextField.stringValue = app.name
+        self.appNameTextField.toolTip = app.name
         
 		// Version Information
 		if let versionInformation = app.localizedVersionInformation {
@@ -493,6 +522,7 @@ class ReleaseNotesViewController: NSViewController {
         NSLayoutConstraint.activate(constraints)
 		
 		self.updateInsets()
+		self.onKeyViewLoopChange?()
     }
         
     private func initializeContent(of type: ReleaseNotesContent.ContentType) {
@@ -524,9 +554,10 @@ class ReleaseNotesViewController: NSViewController {
     }
     
     /// Switches the content to error and displays the localized error
-    private func show(_ error: Error) {
+    private func show(_ error: Error, retry: (() -> Void)? = nil, openURL: URL? = nil) {
         self.loadContent(.error)
-        self.content?.errorController?.show(error)
+        self.content?.errorController?.show(error, retry: retry, openURL: openURL)
+        self.onKeyViewLoopChange?()
     }
 	
 	// MARK: - Navigation

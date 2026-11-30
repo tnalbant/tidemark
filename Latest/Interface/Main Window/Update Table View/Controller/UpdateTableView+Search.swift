@@ -60,9 +60,16 @@ final class ListFilterControl: NSView {
 			button.tag = filter.rawValue
 			button.setContentHuggingPriority(.required, for: .horizontal)
 			button.setContentCompressionResistancePriority(.required, for: .horizontal)
+			// The chips act as a radio group, so assistive technologies announce which scope is active.
+			button.setAccessibilityRole(.radioButton)
+			button.setAccessibilityLabel(filter.title)
 			self.stackView.addArrangedSubview(button)
 			self.buttons.append(button)
 		}
+
+		self.setAccessibilityElement(true)
+		self.setAccessibilityRole(.radioGroup)
+		self.setAccessibilityLabel(NSLocalizedString("ListFilterAccessibilityLabel", value: "Show apps", comment: "Accessibility label of the group of filter chips above the app list."))
 
 		NSLayoutConstraint.activate([
 			self.stackView.leadingAnchor.constraint(equalTo: self.leadingAnchor),
@@ -80,6 +87,11 @@ final class ListFilterControl: NSView {
 
 	override var intrinsicContentSize: NSSize {
 		self.stackView.intrinsicContentSize
+	}
+
+	/// The chips in Tab order.
+	var focusableViews: [NSView] {
+		self.buttons
 	}
 
 	override func layout() {
@@ -109,7 +121,10 @@ final class ListFilterControl: NSView {
 
 	private func updateSelection() {
 		for (index, button) in self.buttons.enumerated() {
-			button.contentTintColor = index == self.selectedFilter.rawValue ? Theme.Color.accent : .secondaryLabelColor
+			let isSelected = index == self.selectedFilter.rawValue
+			button.contentTintColor = isSelected ? Theme.Color.accentText : .secondaryLabelColor
+			button.setAccessibilityValue(isSelected ? 1 : 0)
+			button.setAccessibilitySelected(isSelected)
 		}
 		self.needsDisplay = true
 	}

@@ -25,14 +25,14 @@
                                                 <action selector="orderFrontStandardAboutPanel:" target="Ady-hI-5gd" id="Exp-CZ-Vem"/>
                                             </connections>
                                         </menuItem>
-                                        <menuItem title="Check for Updates…" image="arrow.trianglehead.2.clockwise.rotate.90" catalog="system" id="4vf-ia-dzo">
+                                        <menuItem title="Update Latest…" image="arrow.trianglehead.2.clockwise.rotate.90" catalog="system" id="4vf-ia-dzo">
                                             <modifierMask key="keyEquivalentModifierMask"/>
                                             <connections>
                                                 <action selector="checkForUpdates:" target="ZIQ-oE-e1U" id="6ax-If-3sD"/>
                                             </connections>
                                         </menuItem>
                                         <menuItem isSeparatorItem="YES" id="VOq-y0-SEH"/>
-                                        <menuItem title="Preferences…" image="gear" catalog="system" keyEquivalent="," id="BOF-NM-1cW">
+                                        <menuItem title="Settings…" image="gear" catalog="system" keyEquivalent="," id="BOF-NM-1cW">
                                             <connections>
                                                 <action selector="showSettings:" target="Voe-Tx-rLC" id="nij-E9-reP"/>
                                             </connections>

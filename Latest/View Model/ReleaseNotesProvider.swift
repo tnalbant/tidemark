@@ -60,11 +60,13 @@ class ReleaseNotesProvider {
 		if let releaseNotes = app.releaseNotes {
 			switch releaseNotes {
 				case .html(let html):
+					self.setGenericChangelog(false, for: app)
 					completion(self.releaseNotes(from: html, baseURL: nil))
 				case .url(let url):
-					let genericAppName = Self.isGenericChangelogURL(url) ? app.name : nil
-					self.releaseNotes(from: url, matching: app.remoteVersion?.versionNumber, genericAppName: genericAppName, with: completion)
+					let genericApp = Self.isGenericChangelogURL(url) ? app : nil
+					self.releaseNotes(from: url, matching: app.remoteVersion?.versionNumber, for: app, genericApp: genericApp, with: completion)
 				case .encoded(let data):
+					self.setGenericChangelog(false, for: app)
 					completion(self.releaseNotes(from: data))
 			}
 		} else if let error = app.error {
@@ -76,21 +78,47 @@ class ReleaseNotesProvider {
 	
 	
 	/// Fetches release notes from the given URL.
-	private func releaseNotes(from url: URL, matching version: String?, genericAppName: String? = nil, with completion: @escaping (ReleaseNotes) -> Void) {
+	private func releaseNotes(from url: URL, matching version: String?, for app: App, genericApp: App?, with completion: @escaping (ReleaseNotes) -> Void) {
 		webContentLoader.load(from: url) { result in
 			switch result {
 			case .success(let content):
 				// GitHub renders its release pages with JavaScript, so the page itself only contains
 				// navigation chrome. The Atom feed carries the notes as HTML instead.
 				if let feed = AtomFeed.html(from: content, matching: version) {
+					self.setGenericChangelog(false, for: app)
 					completion(self.releaseNotes(from: feed, baseURL: url))
 				} else {
-					let rendered = genericAppName.map { Self.genericChangelogHeader(appName: $0, version: version) + content } ?? content
+					// Only here the generic header is added, which is what the badge in the UI stands for.
+					self.setGenericChangelog(genericApp != nil, for: app)
+					let rendered = genericApp.map { Self.genericChangelogHeader(appName: $0.name, version: version) + content } ?? content
 					completion(self.releaseNotes(from: rendered, baseURL: url))
 				}
 			case .failure(let error):
 				completion(.failure(error))
 			}
+		}
+	}
+
+	/// The apps whose cached notes carry the generic changelog header.
+	private var genericChangelogApps = Set<App.Bundle.Identifier>()
+	private let genericChangelogLock = NSLock()
+
+	/// Whether the notes shown for the app are a generic changelog (the header was added), as
+	/// opposed to notes written for one version.
+	func isGenericChangelog(for app: App) -> Bool {
+		genericChangelogLock.lock()
+		defer { genericChangelogLock.unlock() }
+		return genericChangelogApps.contains(app.identifier)
+	}
+
+	/// Records whether the notes of the given app are a generic changelog.
+	func setGenericChangelog(_ isGeneric: Bool, for app: App) {
+		genericChangelogLock.lock()
+		defer { genericChangelogLock.unlock() }
+		if isGeneric {
+			genericChangelogApps.insert(app.identifier)
+		} else {
+			genericChangelogApps.remove(app.identifier)
 		}
 	}
 

@@ -290,3 +290,19 @@
 
 "VersionSchemeMismatchError" = "Version numbers cannot be compared with Homebrew";
 "VersionSchemeMismatchErrorFailureReason" = "The Homebrew cask uses a different version numbering than this app, for example a release year. Latest cannot tell whether it is newer, so it does not report an update.";
+
+/* Accessibility, empty states and update-button hints. */
+"SearchFieldAccessibilityLabel" = "Search apps";
+"SearchFieldAccessibilityHelp" = "Type an app name to filter the list.";
+"ListFilterAccessibilityLabel" = "Show apps";
+"NoSearchResultsQueryDescription" = "No app matches “%@”. Try a different name or search term.";
+"ClearSearchAction" = "Clear Search";
+"EmptyFilterTitle" = "No apps in this filter";
+"EmptyFilterDescription" = "Other filters still list apps. Show all apps to see them.";
+"ShowAllAction" = "Show All";
+"HiddenUpdatesGenericDescriptionOne" = "One app has an update, but your app list settings hide it.";
+"HiddenUpdatesGenericDescriptionMany" = "%d apps have updates, but your app list settings hide them.";
+"ShowHiddenUpdatesAction" = "Show Hidden Updates";
+"CancelUpdateHint" = "Click to cancel the update";
+"CancelUpdateAccessibilityLabel" = "Cancel update";
+"OpenInBrowserAction" = "Open in Browser";
