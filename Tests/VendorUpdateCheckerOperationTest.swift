@@ -351,25 +351,45 @@ extension VendorUpdateCheckerOperationTest {
 
 final class ReleaseNotesSanitizerTest: XCTestCase {
 
-	func testRemovesEverythingThatLoadsRemoteContent() {
+	func testRemovesEverythingThatLoadsRemoteContentExceptSecureImages() {
 		let html = """
 		<h2>New</h2><p style="background:url(https://track.example.test/a.png)">Faster <b>scans</b>.</p>
-		<img src="https://track.example.test/pixel.gif"><IMG SRC=http://track.example.test/b.gif>
+		<IMG SRC=http://track.example.test/b.gif><img src="file:///etc/c.png"><img srcset="https://track.example.test/s.png 2x">
 		<link rel="stylesheet" href="https://track.example.test/s.css">
 		<script>fetch('https://track.example.test')</script>
 		<iframe src="https://track.example.test/frame"></iframe>
 		<style>@import url(https://track.example.test/i.css);</style>
 		<table background="https://track.example.test/bg.png"><tr><td>Cell</td></tr></table>
 		<picture><source srcset="https://track.example.test/p.webp"></picture>
+		<img class="shot" src="https://cdn.example.test/shot.png?w=1&amp;h=2" onerror="x()" width="400">
 		<a href="https://example.test/notes">Full notes</a>
 		"""
 
 		let sanitized = ReleaseNotesSanitizer.sanitizedHTML(html)
 
 		XCTAssertFalse(sanitized.contains("track.example.test"), sanitized)
+		XCTAssertFalse(sanitized.contains("file:"), sanitized)
+		XCTAssertTrue(sanitized.contains("<img src=\"https://cdn.example.test/shot.png?w=1&amp;h=2\">"), sanitized)
+		XCTAssertFalse(sanitized.contains("onerror"), sanitized)
 		XCTAssertTrue(sanitized.contains("Faster <b>scans</b>."))
 		XCTAssertTrue(sanitized.contains("<a href=\"https://example.test/notes\">Full notes</a>"))
 		XCTAssertTrue(sanitized.contains("Cell"))
+	}
+
+	func testResolvesRelativeImagesOnlyAgainstASecurePage() {
+		let html = "<p>Shot</p><img src=\"images/shot.png\">"
+		XCTAssertTrue(ReleaseNotesSanitizer.sanitizedHTML(html, baseURL: URL(string: "https://example.test/notes/")).contains("<img src=\"https://example.test/notes/images/shot.png\">"))
+		XCTAssertFalse(ReleaseNotesSanitizer.sanitizedHTML(html).contains("<img"), "A relative image without a page address is dropped")
+		XCTAssertFalse(ReleaseNotesSanitizer.sanitizedHTML(html, baseURL: URL(string: "http://example.test/")).contains("<img"))
+	}
+
+	func testKeptImageCannotBeMovedIntoAnotherAttribute() {
+		// An image hidden inside an attribute that is removed must not shift other images.
+		let html = "<p style=\"<img src='https://a.example.test/1.png'>\">x</p><img src=\"https://b.example.test/2.png\">\u{E000}0\u{E001}"
+		let sanitized = ReleaseNotesSanitizer.sanitizedHTML(html)
+		XCTAssertTrue(sanitized.contains("https://b.example.test/2.png"), sanitized)
+		XCTAssertFalse(sanitized.contains("\u{E000}"), sanitized)
+		XCTAssertEqual(sanitized.components(separatedBy: "<img").count - 1, sanitized.contains("a.example.test") ? 2 : 1)
 	}
 
 	func testKeepsPlainText() {
@@ -395,9 +415,9 @@ final class ReleaseNotesSanitizerTest: XCTestCase {
 		XCTAssertEqual(string.string, "web file")
 	}
 
-	func testRenderedNotesMakeNoRequests() throws {
-		// End to end: the HTML importer gets no element that could fetch anything.
-		let html = "<p>Hi</p><img src=\"https://track.example.test/p.gif\">"
+	func testRenderedNotesMakeNoInsecureRequests() throws {
+		// End to end: the HTML importer gets no insecure element that could fetch anything.
+		let html = "<p>Hi</p><img src=\"http://track.example.test/p.gif\"><img src=\"file:///etc/p.gif\">"
 		let data = try XCTUnwrap(ReleaseNotesSanitizer.sanitizedHTML(html).data(using: .utf16))
 		let string = try XCTUnwrap(NSAttributedString(html: data, documentAttributes: nil))
 		var attachments = 0

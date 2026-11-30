@@ -8,7 +8,7 @@ The first release under the name Tidemark, a modified version of Latest 0.10.3.
 - Says "up to date" only after a scan that proves it. Failed or partial scans are reported as such, and a scan or Homebrew update can no longer hang forever.
 - Follows stable Sparkle channels, so apps that tag their releases "stable" are no longer reported as up to date by mistake.
 - Skip This Version, first-seen dates when no release date exists, and GitHub release notes matched to the shown version.
-- Release notes no longer load images or other content from the web, and only web and mail links in them can be opened.
+- Release notes load only images from secure (HTTPS) addresses and nothing else from the web, and only web and mail links in them can be opened.
 - Requires HTTPS for update feeds and release notes.
 - A quieter, native redesign with better contrast and VoiceOver labels, and a new icon.
 - Mac App Store updates and the privileged install helper were removed.

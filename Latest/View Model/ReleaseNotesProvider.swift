@@ -158,7 +158,7 @@ class ReleaseNotesProvider {
 	private func releaseNotes(from html: String, baseURL: URL?) -> ReleaseNotes {
 		// Release notes come from feeds and web pages Tidemark does not control. The HTML importer
 		// loads images and style sheets on its own, so strip everything that would make a request.
-		guard let data = ReleaseNotesSanitizer.sanitizedHTML(html).data(using: .utf16) else {
+		guard let data = ReleaseNotesSanitizer.sanitizedHTML(html, baseURL: baseURL).data(using: .utf16) else {
 			return .failure(LatestError.releaseNotesUnavailable)
 		}
 		
@@ -319,7 +319,8 @@ enum AtomFeed {
 ///
 /// Release notes come from app feeds and web pages that Tidemark does not control. The HTML
 /// importer of `NSAttributedString` fetches images, style sheets and frames on its own as soon as
-/// the notes are shown, which lets any third party see who reads them. Links are kept, but only
+/// the notes are shown. Only images from secure web addresses are kept (screenshots are part of
+/// many notes); everything else that would load something is removed. Links are kept, but only
 /// web and mail links stay clickable.
 enum ReleaseNotesSanitizer {
 
@@ -327,7 +328,8 @@ enum ReleaseNotesSanitizer {
 	private static let pairedElements = "script|style|iframe|frame|frameset|object|video|audio|svg|math|template|noscript|canvas|map"
 
 	/// Elements that load something or point the importer elsewhere. Removed wherever they appear.
-	private static let loadingElements = "img|image|picture|source|track|link|meta|base|embed|input|applet|param|" + pairedElements
+	/// Images are handled separately, see `imagePattern`.
+	private static let loadingElements = "image|picture|source|track|link|meta|base|embed|input|applet|param|" + pairedElements
 
 	/// Attributes that load something, or carry styles that can (`url(...)`).
 	private static let loadingAttributes = "src|srcset|lowsrc|dynsrc|poster|background|style|data|codebase|formaction|xlink:href"
@@ -335,13 +337,66 @@ enum ReleaseNotesSanitizer {
 	private static let pairedPattern = try! NSRegularExpression(pattern: "<(\(pairedElements))\\b[^>]*>.*?</\\1\\s*>", options: [.caseInsensitive, .dotMatchesLineSeparators])
 	private static let elementPattern = try! NSRegularExpression(pattern: "</?(?:\(loadingElements))\\b[^>]*>", options: [.caseInsensitive])
 	private static let attributePattern = try! NSRegularExpression(pattern: "\\s(?:\(loadingAttributes))\\s*=\\s*(?:\"[^\"]*\"|'[^']*'|[^\\s>]+)", options: [.caseInsensitive])
+	private static let imagePattern = try! NSRegularExpression(pattern: "<img\\b[^>]*>", options: [.caseInsensitive])
+	private static let imageSourcePattern = try! NSRegularExpression(pattern: "\\ssrc\\s*=\\s*(?:\"([^\"]*)\"|'([^']*)'|([^\\s>]+))", options: [.caseInsensitive])
 
-	/// Returns the HTML without anything that would make a request when it is rendered.
-	static func sanitizedHTML(_ html: String) -> String {
-		var result = html
-		for pattern in [pairedPattern, elementPattern, attributePattern] {
-			result = pattern.stringByReplacingMatches(in: result, range: NSRange(result.startIndex..., in: result), withTemplate: "")
+	/// Marks a kept image while the other patterns run, so they cannot strip its address.
+	/// Private-use characters, removed from the input first so they cannot be faked.
+	private static let markerStart = "\u{E000}", markerEnd = "\u{E001}"
+
+	/// Returns the HTML with only secure images left as something that loads when it is rendered.
+	///
+	/// - parameter baseURL: The address the HTML came from, used to resolve relative image paths.
+	static func sanitizedHTML(_ html: String, baseURL: URL? = nil) -> String {
+		var result = html.replacingOccurrences(of: markerStart, with: "").replacingOccurrences(of: markerEnd, with: "")
+		result = replace(pairedPattern, in: result)
+
+		// Keep each image as a bare `<img src>` with a secure address, or drop it.
+		var images = [String]()
+		result = replaceMatches(of: imagePattern, in: result) { tag in
+			guard let source = imageSource(in: tag, baseURL: baseURL) else { return "" }
+			images.append("<img src=\"\(source)\">")
+			return markerStart + String(images.count - 1) + markerEnd
 		}
+
+		result = replace(elementPattern, in: result)
+		result = replace(attributePattern, in: result)
+
+		for (index, image) in images.enumerated() {
+			result = result.replacingOccurrences(of: markerStart + String(index) + markerEnd, with: image)
+		}
+		return result
+	}
+
+	/// The secure absolute address of an image tag, or nil if it has none.
+	private static func imageSource(in tag: String, baseURL: URL?) -> String? {
+		let range = NSRange(tag.startIndex..., in: tag)
+		guard let match = imageSourcePattern.firstMatch(in: tag, range: range) else { return nil }
+		let value = (1...3).lazy
+			.compactMap { Range(match.range(at: $0), in: tag).map { String(tag[$0]) } }
+			.first ?? ""
+		let address = value.trimmingCharacters(in: .whitespaces).replacingOccurrences(of: "&amp;", with: "&")
+		guard let url = URL(string: address, relativeTo: baseURL)?.absoluteURL,
+			  url.scheme?.lowercased() == "https", url.host?.isEmpty == false else { return nil }
+		let string = url.absoluteString
+		guard !string.contains("\""), !string.contains("<"), !string.contains(">") else { return nil }
+		return string.replacingOccurrences(of: "&", with: "&amp;")
+	}
+
+	private static func replace(_ pattern: NSRegularExpression, in string: String) -> String {
+		pattern.stringByReplacingMatches(in: string, range: NSRange(string.startIndex..., in: string), withTemplate: "")
+	}
+
+	private static func replaceMatches(of pattern: NSRegularExpression, in string: String, with transform: (String) -> String) -> String {
+		var result = ""
+		var position = string.startIndex
+		for match in pattern.matches(in: string, range: NSRange(string.startIndex..., in: string)) {
+			guard let range = Range(match.range, in: string) else { continue }
+			result += string[position..<range.lowerBound]
+			result += transform(String(string[range]))
+			position = range.upperBound
+		}
+		result += string[position...]
 		return result
 	}
 
