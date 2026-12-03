@@ -1,0 +1,115 @@
+//
+//  RedesignListModelTests.swift
+//  LatestTests
+//
+
+import XCTest
+@testable import Latest
+
+private final class StubProvider: AppProviding {
+	var updatableApps = [App]()
+	var appsWithUpdates = [App]()
+	var visibleAppsWithUpdates = [App]()
+	var hiddenUpdateCount = 0
+	var visibleUpdateCount = 0
+	func addObserver(_ observer: NSObject, handler: @escaping AppDataStore.ObserverHandler) {}
+	func removeObserver(_ observer: NSObject) {}
+	func setIgnoredState(_ ignored: Bool, for app: App) {}
+}
+
+private func bundle(_ name: String) -> App.Bundle {
+	App.Bundle(version: Version(versionNumber: "1.0", buildNumber: nil), name: name, bundleIdentifier: "com.example.redesign.\(name.lowercased())", fileURL: URL(fileURLWithPath: "/Applications/\(name).app"), source: .vendor)
+}
+
+private func app(_ name: String, remote: String? = nil) -> App {
+	let b = bundle(name)
+	let update = remote.map { App.Update(app: b, remoteVersion: Version(versionNumber: $0, buildNumber: nil), minimumOSVersion: nil, source: .vendor, date: nil, releaseNotes: nil, updateAction: .external(label: name, block: { _ in })) }
+	return App(bundle: b, update: update.map { .success($0) }, isIgnored: false)
+}
+
+@MainActor
+final class RedesignListModelTest: XCTestCase {
+	private let keys = ["SortOptionsKey", "ShowUnsupportedUpdatesKey", "IncludeAppsWithLimitedSupportKey", "ShowInstalledUpdatesKey", "ShowIgnoredUpdatesKey", "ListFilterKey", "SkippedVersionsKey"]
+	private var previous = [Any?]()
+	private var status = AppListModel.ScanStatus(isChecking: false, lastOutcome: nil, lastCheck: nil, summary: .neverChecked)
+
+	override func setUp() async throws {
+		previous = keys.map { UserDefaults.standard.object(forKey: $0) }
+		keys.forEach { UserDefaults.standard.removeObject(forKey: $0) }
+		UserDefaults.standard.set(true, forKey: "ShowUnsupportedUpdatesKey")
+		UserDefaults.standard.set(true, forKey: "IncludeAppsWithLimitedSupportKey")
+		UserDefaults.standard.set(true, forKey: "ShowInstalledUpdatesKey")
+		UserDefaults.standard.set(1, forKey: "SortOptionsKey")
+	}
+
+	override func tearDown() async throws {
+		for (key, value) in zip(keys, previous) {
+			if let value { UserDefaults.standard.set(value, forKey: key) } else { UserDefaults.standard.removeObject(forKey: key) }
+		}
+	}
+
+	private func makeModel() -> AppListModel {
+		AppListModel(provider: StubProvider(), status: { [unowned self] in self.status })
+	}
+
+	private func names(_ model: AppListModel) -> [String] { model.sections.flatMap { $0.rows.map(\.name) } }
+
+	func testRowChangesWhenOnlyUpdateInfoChanges() {
+		let model = makeModel()
+		model.receive([app("Alpha", remote: "2.0")])
+		let before = model.sections
+		model.receive([app("Alpha", remote: "3.0")])
+		XCTAssertNotEqual(model.sections, before)
+	}
+
+	func testSelectionFollowsIdentifierAcrossReorder() {
+		let model = makeModel()
+		model.receive([app("Alpha"), app("Beta")])
+		model.selection = app("Beta").identifier
+		model.receive([app("Alpha"), app("Beta", remote: "2.0")])
+		XCTAssertEqual(model.selectedApp?.name, "Beta")
+		XCTAssertEqual(names(model), ["Beta", "Alpha"])
+		XCTAssertEqual(model.sections.first?.isUpdates, true)
+	}
+
+	func testSelectionClearsWhenAppDisappears() {
+		let model = makeModel()
+		model.receive([app("Alpha"), app("Beta")])
+		model.selection = app("Beta").identifier
+		model.query = "Alp"
+		XCTAssertNil(model.selection)
+		XCTAssertNil(model.selectedApp)
+	}
+
+	func testFilterPersists() {
+		let model = makeModel()
+		model.filter = .updates
+		XCTAssertEqual(AppListSettings.shared.listFilter, .updates)
+		XCTAssertEqual(makeModel().filter, .updates)
+	}
+
+	func testInstalledFilterFallsBackToAllWhenHidden() {
+		AppListSettings.shared.listFilter = .installed
+		UserDefaults.standard.set(false, forKey: "ShowInstalledUpdatesKey")
+		XCTAssertEqual(makeModel().filter, .all)
+	}
+
+	func testUpToDateOnlyAfterSuccessfulCheck() {
+		let model = makeModel()
+		model.receive([])
+		XCTAssertEqual(model.emptyState, .neverChecked)
+		status.lastOutcome = .success
+		model.refresh()
+		XCTAssertEqual(model.emptyState, .upToDate(lastCheck: nil))
+		model.receive([app("Alpha")])
+		XCTAssertNil(model.emptyState)
+	}
+
+	func testSkippedVersionLeavesList() {
+		let model = makeModel()
+		let alpha = app("Alpha", remote: "2.0")
+		model.receive([alpha, app("Beta")])
+		model.skipVersion(of: alpha)
+		XCTAssertEqual(names(model), ["Beta"])
+	}
+}
