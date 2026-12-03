@@ -38,28 +38,29 @@ enum Theme {
 			}
 		}
 
-		/// The single lavender accent used by Quiet Pro, independent of the system accent.
-		static var accent: NSColor { palette(dark: 0x8B8FFF, light: 0x5F63DF) }
+		/// The teal accent of the app icon, independent of the system accent.
+		static var accent: NSColor { palette(dark: 0x3ED0BD, light: 0x0C7A6F) }
 
-		static var accentSoft: NSColor { palette(dark: 0x8B8FFF, light: 0x5F63DF, alpha: 0.16) }
+		static var accentSoft: NSColor {
+			NSColor(name: "Latest.Theme.accentSoft") { appearance in
+				let isDark = appearance.bestMatch(from: [.darkAqua, .aqua]) == .darkAqua
+				return color(isDark ? 0x3ED0BD : 0x0C7A6F).withAlphaComponent(isDark ? 0.18 : 0.14)
+			}
+		}
 
 		/// The accent for small text on the window, sidebar or `accentSoft` chips.
 		///
-		/// The light accent is only 3.65:1 on its own soft tint, below the 4.5:1 WCAG AA needs for 12 pt
-		/// text, so the light variant is a deeper shade of the same lavender. Dark already passes.
-		static var accentText: NSColor { palette(dark: 0x8B8FFF, light: 0x4A4EC9) }
+		/// The light variant is deeper than `accent` so that it keeps 4.5:1 on its own soft tint.
+		static var accentText: NSColor { palette(dark: 0x3ED0BD, light: 0x0A6B62) }
 
 		/// The text drawn on a solid `accent` fill.
-		///
-		/// White on the bright dark-theme lavender is only 2.8:1, so dark mode uses the window
-		/// background colour instead (6.7:1). Light mode keeps white (4.8:1).
-		static var onAccent: NSColor { palette(dark: 0x101218, light: 0xFFFFFF) }
+		static var onAccent: NSColor { palette(dark: 0x04201C, light: 0xFFFFFF) }
 
-		static var sidebar: NSColor { palette(dark: 0x151820, light: 0xF5F6F9) }
-		static var windowBackground: NSColor { palette(dark: 0x101218, light: 0xFBFBFD) }
-		static var surface: NSColor { palette(dark: 0x181C24, light: 0xFFFFFF) }
-		static var raisedSurface: NSColor { palette(dark: 0x1D222C, light: 0xF0F2F7) }
-		static var border: NSColor { palette(dark: 0x282E3A, light: 0xDDE1E9) }
+		static var sidebar: NSColor { palette(dark: 0x1C1C1E, light: 0xF2F2F7) }
+		static var windowBackground: NSColor { palette(dark: 0x000000, light: 0xF2F2F7) }
+		static var surface: NSColor { palette(dark: 0x1C1C1E, light: 0xFFFFFF) }
+		static var raisedSurface: NSColor { palette(dark: 0x2C2C2E, light: 0xE9E9EE) }
+		static var border: NSColor { palette(dark: 0x38383A, light: 0xDCDCE1) }
 		static var success: NSColor { .systemGreen }
 		static var warning: NSColor { .systemOrange }
 	}

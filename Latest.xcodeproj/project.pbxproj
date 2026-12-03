@@ -7,6 +7,7 @@
 	objects = {
 
 /* Begin PBXBuildFile section */
+		B17B15FBAFBDAEAEDC699019 /* RedesignThemeTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = B156CDB1F116CD3A155CCBA6 /* RedesignThemeTests.swift */; };
 		A20000000000000000000001 /* UpdateCheckOutcome.swift in Sources */ = {isa = PBXBuildFile; fileRef = A20000000000000000000003 /* UpdateCheckOutcome.swift */; };
 		A20000000000000000000002 /* AuditRegressionTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = A20000000000000000000004 /* AuditRegressionTests.swift */; };
 		A20000000000000000000005 /* UpdateSummaryState.swift in Sources */ = {isa = PBXBuildFile; fileRef = A20000000000000000000007 /* UpdateSummaryState.swift */; };
@@ -114,6 +115,7 @@
 /* End PBXCopyFilesBuildPhase section */
 
 /* Begin PBXFileReference section */
+		B156CDB1F116CD3A155CCBA6 /* RedesignThemeTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = RedesignThemeTests.swift; sourceTree = "<group>"; };
 		A20000000000000000000003 /* UpdateCheckOutcome.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = UpdateCheckOutcome.swift; sourceTree = "<group>"; };
 		A20000000000000000000004 /* AuditRegressionTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AuditRegressionTests.swift; sourceTree = "<group>"; };
 		A20000000000000000000007 /* UpdateSummaryState.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = UpdateSummaryState.swift; sourceTree = "<group>"; };
@@ -673,6 +675,7 @@
 				A2000000000000000000000A /* ReliabilityTests.swift */,
 				A2000000000000000000000C /* CrashRiskTests.swift */,
 				A2000000000000000000000E /* AuditFollowUpTests.swift */,
+				B156CDB1F116CD3A155CCBA6 /* RedesignThemeTests.swift */,
 				A10000000000000000000029 /* AutomationSettingsTest.swift */,
 				50C81D731FBADC9100324C2E /* VersionTest.swift */,
 				50E4EB082B17DFCE00A70A7D /* VersionParserTest.swift */,
@@ -1033,6 +1036,7 @@
 				A20000000000000000000009 /* ReliabilityTests.swift in Sources */,
 				A2000000000000000000000B /* CrashRiskTests.swift in Sources */,
 				A2000000000000000000000D /* AuditFollowUpTests.swift in Sources */,
+				B17B15FBAFBDAEAEDC699019 /* RedesignThemeTests.swift in Sources */,
 				A10000000000000000000019 /* AutomationSettingsTest.swift in Sources */,
 				50FEB87D2B1BE630006FB75D /* OSVersionTest.swift in Sources */,
 				50FEB87F2B1BE67F006FB75D /* VersionSanitizationTest.swift in Sources */,
@@ -1281,7 +1285,7 @@
 				GCC_WARN_UNINITIALIZED_AUTOS = YES_AGGRESSIVE;
 				GCC_WARN_UNUSED_FUNCTION = YES;
 				GCC_WARN_UNUSED_VARIABLE = YES;
-				MACOSX_DEPLOYMENT_TARGET = 13.5;
+				MACOSX_DEPLOYMENT_TARGET = 26.0;
 				MTL_ENABLE_DEBUG_INFO = YES;
 				ONLY_ACTIVE_ARCH = YES;
 				SDKROOT = macosx;
@@ -1338,7 +1342,7 @@
 				GCC_WARN_UNINITIALIZED_AUTOS = YES_AGGRESSIVE;
 				GCC_WARN_UNUSED_FUNCTION = YES;
 				GCC_WARN_UNUSED_VARIABLE = YES;
-				MACOSX_DEPLOYMENT_TARGET = 13.5;
+				MACOSX_DEPLOYMENT_TARGET = 26.0;
 				MTL_ENABLE_DEBUG_INFO = NO;
 				SDKROOT = macosx;
 				SWIFT_COMPILATION_MODE = wholemodule;
