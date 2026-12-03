@@ -315,3 +315,15 @@
 
 /* Large title above the app list. */
 "SidebarTitle" = "Updates";
+
+/* Title above the release notes. */
+"WhatsNewTitle" = "What’s New";
+
+/* Label of the version row. */
+"DetailVersionLabel" = "Version";
+
+/* Label of the update status row. */
+"DetailStatusLabel" = "Status";
+
+/* Label of the support status row. */
+"DetailSupportLabel" = "Support";

@@ -288,3 +288,15 @@
 
 /* Large title above the app list. */
 "SidebarTitle" = "Güncellemeler";
+
+/* Title above the release notes. */
+"WhatsNewTitle" = "Yenilikler";
+
+/* Label of the version row. */
+"DetailVersionLabel" = "Sürüm";
+
+/* Label of the update status row. */
+"DetailStatusLabel" = "Durum";
+
+/* Label of the support status row. */
+"DetailSupportLabel" = "Destek durumu";

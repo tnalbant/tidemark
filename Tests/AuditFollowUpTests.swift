@@ -721,11 +721,11 @@ final class VersionCardNoteTest: XCTestCase {
 	}
 
 	func testUpToDateIsOnlyClaimedAfterACheck() {
-		let notChecked = ReleaseNotesViewController.versionNote(for: App(bundle: bundle, update: nil, isIgnored: false))
-		let failed = ReleaseNotesViewController.versionNote(for: App(bundle: bundle, update: .failure(LatestError.updateInfoUnavailable), isIgnored: false))
-		let notManaged = ReleaseNotesViewController.versionNote(for: App(bundle: bundle, update: .failure(LatestError.notManagedByHomebrew), isIgnored: false))
-		let current = ReleaseNotesViewController.versionNote(for: App(bundle: bundle, update: .success(update("1.0")), isIgnored: false))
-		let newer = ReleaseNotesViewController.versionNote(for: App(bundle: bundle, update: .success(update("2.0")), isIgnored: false))
+		let notChecked = VersionStatus.note(for: App(bundle: bundle, update: nil, isIgnored: false))
+		let failed = VersionStatus.note(for: App(bundle: bundle, update: .failure(LatestError.updateInfoUnavailable), isIgnored: false))
+		let notManaged = VersionStatus.note(for: App(bundle: bundle, update: .failure(LatestError.notManagedByHomebrew), isIgnored: false))
+		let current = VersionStatus.note(for: App(bundle: bundle, update: .success(update("1.0")), isIgnored: false))
+		let newer = VersionStatus.note(for: App(bundle: bundle, update: .success(update("2.0")), isIgnored: false))
 
 		XCTAssertEqual(Set([notChecked, failed, current, newer]).count, 4, "Each state needs its own note")
 		XCTAssertEqual(notManaged, notChecked, "Apps Latest cannot check are not a failure")

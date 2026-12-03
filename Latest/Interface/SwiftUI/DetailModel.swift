@@ -1,0 +1,96 @@
+//
+//  DetailModel.swift
+//  Latest
+//
+
+import Foundation
+import Observation
+
+/// What the release notes card shows.
+enum NotesState {
+	case none
+	case loading
+	case notes(NSAttributedString, isGenericChangelog: Bool)
+	case failed(Error, retryURL: URL?)
+}
+
+typealias NotesLoader = (App, @escaping (ReleaseNotesProvider.ReleaseNotes) -> Void) -> Void
+
+/// The app shown in the detail column and its release notes.
+@MainActor @Observable
+final class DetailModel {
+	private(set) var app: App?
+	private(set) var notes: NotesState = .none
+
+	@ObservationIgnored private let loader: NotesLoader
+	@ObservationIgnored private let isGenericChangelog: (App) -> Bool
+	@ObservationIgnored private let loadingDelay: Duration
+	@ObservationIgnored private var loadingTask: Task<Void, Never>?
+	/// Identifies the latest request. Results and spinners of earlier ones are dropped.
+	@ObservationIgnored private var request = 0
+
+	init(loader: @escaping NotesLoader, loadingDelay: Duration = .milliseconds(200), isGenericChangelog: @escaping (App) -> Bool = { _ in false }) {
+		self.loader = loader
+		self.loadingDelay = loadingDelay
+		self.isGenericChangelog = isGenericChangelog
+	}
+
+	convenience init() {
+		let provider = ReleaseNotesProvider()
+		self.init(loader: { provider.releaseNotes(for: $0, with: $1) }, isGenericChangelog: { provider.isGenericChangelog(for: $0) })
+	}
+
+	func show(_ app: App?) {
+		let previous = self.app
+		self.app = app
+		guard let app else {
+			self.cancel()
+			self.notes = .none
+			return
+		}
+		// Newer information about the same release keeps the notes on screen while they are read again.
+		let isSameRelease = previous?.releaseNotesCacheKey == app.releaseNotesCacheKey
+		self.load(app, keepingNotes: isSameRelease)
+	}
+
+	func retry() {
+		guard let app = self.app else { return }
+		self.load(app, keepingNotes: false)
+	}
+
+	private func cancel() {
+		self.request += 1
+		self.loadingTask?.cancel()
+	}
+
+	private func load(_ app: App, keepingNotes: Bool) {
+		self.cancel()
+		let request = self.request
+		if !keepingNotes {
+			self.notes = .none
+			// Delay the spinner to avoid flickering.
+			self.loadingTask = Task { [weak self, delay = self.loadingDelay] in
+				try? await Task.sleep(for: delay)
+				guard !Task.isCancelled, let self, self.request == request else { return }
+				self.notes = .loading
+			}
+		}
+		self.loader(app) { [weak self] result in
+			MainActor.assumeIsolated {
+				guard let self, self.request == request else { return }
+				self.loadingTask?.cancel()
+				switch result {
+				case .success(let text):
+					self.notes = .notes(ReleaseNotesFormatter.format(text), isGenericChangelog: self.isGenericChangelog(app))
+				case .failure(let error):
+					// Only notes loaded from a page can succeed on a second try.
+					var pageURL: URL?
+					if case .url(let url)? = app.releaseNotes, ["http", "https"].contains(url.scheme?.lowercased()) {
+						pageURL = url
+					}
+					self.notes = .failed(error, retryURL: pageURL)
+				}
+			}
+		}
+	}
+}

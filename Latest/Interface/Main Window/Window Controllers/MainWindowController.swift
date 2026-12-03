@@ -21,16 +21,9 @@ class MainWindowController: NSWindowController, NSMenuItemValidation, NSMenuDele
 	/// The state of the app list shown in the sidebar.
 	lazy var listModel = AppListModel(provider: UpdateCheckCoordinator.shared.appProvider)
 
-    /// The detail view controller holding the release notes
-    lazy var releaseNotesViewController : ReleaseNotesViewController = {
-        guard let splitViewController = self.contentViewController as? NSSplitViewController,
-            let secondItem = splitViewController.splitViewItems[1].viewController as? ReleaseNotesViewController else {
-                return ReleaseNotesViewController()
-        }
-        
-        return secondItem
-    }()
-    
+	/// The app shown in the detail column.
+	lazy var detailModel = DetailModel()
+
     override func windowDidLoad() {
         super.windowDidLoad()
 
@@ -51,7 +44,7 @@ class MainWindowController: NSWindowController, NSMenuItemValidation, NSMenuDele
 
 		self.listModel.onStatusChange = { [weak self] in self?.showScanStatus() }
 		self.listModel.onSelectionChange = { [weak self] app in
-			self?.releaseNotesViewController.display(releaseNotesFor: app)
+			self?.detailModel.show(app)
 		}
 
         if let splitViewController = self.contentViewController as? NSSplitViewController {
@@ -64,10 +57,11 @@ class MainWindowController: NSWindowController, NSMenuItemValidation, NSMenuDele
 			(sidebarItem.viewController as? SidebarViewController)?.show(self.listModel)
 
             let detailItem = splitViewController.splitViewItems[1]
+			(detailItem.viewController as? DetailViewController)?.show(self.detailModel)
             detailItem.collapseBehavior = .preferResizingSplitViewWithFixedSiblings
         }
 
-		self.releaseNotesViewController.display(releaseNotesFor: nil)
+		self.detailModel.show(nil)
 		self.showScanStatus()
 		self.listModel.checkForUpdates()
     }
