@@ -4,31 +4,52 @@
 //
 
 import AppKit
+import SwiftUI
 
-/// Owns the single Settings window and opens it from anywhere in the app.
+/// Owns the single settings window with its three SwiftUI tabs.
 final class SettingsWindowManager {
-
 	static let shared = SettingsWindowManager()
 
+	private static let contentSize = NSSize(width: 440, height: 400)
 	private var windowController: NSWindowController?
 
-	func show() {
-		if windowController == nil {
-			let storyboard = NSStoryboard(name: "Main", bundle: nil)
-			windowController = storyboard.instantiateController(withIdentifier: "SettingsWindowController") as? NSWindowController
+	@MainActor
+	static func makeTabController() -> NSTabViewController {
+		let tabs = NSTabViewController()
+		tabs.tabStyle = .toolbar
+		func add(_ view: some View, label: String, symbol: String) {
+			let controller = NSHostingController(rootView: view.tint(Color(nsColor: Theme.Color.accent)).frame(width: contentSize.width, height: contentSize.height))
+			controller.title = label
+			controller.preferredContentSize = contentSize
+			let item = NSTabViewItem(viewController: controller)
+			item.label = label
+			item.image = NSImage(systemSymbolName: symbol, accessibilityDescription: nil)
+			tabs.addTabViewItem(item)
 		}
-
-		guard let windowController else { return }
-		windowController.showWindow(nil)
-		DispatchQueue.main.asyncAfter(deadline: .now() + 0.1) { [weak self] in
-			if let tabController = self?.windowController?.contentViewController as? SettingsTabViewController {
-				tabController.applySharedContentSize()
-			} else {
-				self?.windowController?.window?.setContentSize(NSSize(width: 440, height: 400))
-			}
-		}
-		windowController.window?.makeKeyAndOrderFront(nil)
-		NSApp.activate(ignoringOtherApps: true)
+		add(GeneralSettingsView(), label: SettingsStrings.table("JNL-bS-gzr.title", "General"), symbol: "gearshape")
+		add(AutomationSettingsView(), label: NSLocalizedString("AutomationSettingsTab", value: "Automation", comment: "Settings tab title for background checks and the menu bar item."), symbol: "clock.arrow.circlepath")
+		add(LocationsSettingsView(), label: SettingsStrings.table("MRG-cS-c2g.title", "Locations"), symbol: "externaldrive")
+		return tabs
 	}
 
+	/// Called from menu actions, which always arrive on the main thread.
+	func show() {
+		MainActor.assumeIsolated { self.present() }
+	}
+
+	@MainActor
+	private func present() {
+		if self.windowController == nil {
+			let window = NSWindow(contentViewController: Self.makeTabController())
+			window.styleMask = [.titled, .closable]
+			window.toolbarStyle = .preference
+			window.isReleasedWhenClosed = false
+			window.setContentSize(Self.contentSize)
+			window.center()
+			self.windowController = NSWindowController(window: window)
+		}
+		self.windowController?.showWindow(nil)
+		self.windowController?.window?.makeKeyAndOrderFront(nil)
+		NSApp.activate(ignoringOtherApps: true)
+	}
 }
