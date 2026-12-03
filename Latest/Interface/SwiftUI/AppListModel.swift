@@ -73,7 +73,9 @@ final class AppListModel: NSObject, Observer {
 		}
 	}
 
-	var selection: App.Bundle.Identifier?
+	var selection: App.Bundle.Identifier? {
+		didSet { self.reportSelection() }
+	}
 
 	private(set) var sections: [ListSection] = []
 	private(set) var emptyState: EmptyState?
@@ -82,13 +84,18 @@ final class AppListModel: NSObject, Observer {
 	private(set) var scanProgress: Double?
 	private(set) var summary: UpdateSummaryState = .neverChecked
 	private(set) var statusText = ""
-	private(set) var canUpdateAll = false
+	private(set) var updatableCount = 0
+	var canUpdateAll: Bool { self.updatableCount > 0 }
 	/// Incremented to ask the view to focus the search field.
 	var searchFocusRequest = 0
 
 	/// Called whenever the status text or the available actions changed.
 	@ObservationIgnored var onStatusChange: (() -> Void)?
 
+	/// Called when another app is selected or the selected app's information changed.
+	@ObservationIgnored var onSelectionChange: ((App?) -> Void)?
+
+	@ObservationIgnored private var reportedRow: AppRow?
 	@ObservationIgnored private let provider: AppProviding
 	@ObservationIgnored private let status: () -> ScanStatus
 	@ObservationIgnored private var apps: [App] = []
@@ -151,6 +158,23 @@ final class AppListModel: NSObject, Observer {
 	/// Rereads the status of the update check.
 	func refresh() {
 		self.rebuild()
+	}
+
+	// MARK: - Selection
+
+	/// Selects the app if the list shows it.
+	func select(_ identifier: App.Bundle.Identifier) {
+		guard self.rows.contains(where: { $0.id == identifier }) else { return }
+		self.selection = identifier
+	}
+
+	/// Updates the app if it has an update, otherwise opens it.
+	func performPrimaryAction(on app: App) {
+		if app.updateAvailable && !app.isUpdating {
+			self.update(app)
+		} else {
+			self.open(app)
+		}
 	}
 
 	// MARK: - Commands
@@ -246,9 +270,19 @@ final class AppListModel: NSObject, Observer {
 			text += " · " + ScanStatusFormatter.lastCheckedText(for: lastCheck)
 		}
 		self.statusText = text
-		self.canUpdateAll = !self.provider.updatableApps.isEmpty
+		self.updatableCount = self.provider.updatableApps.count
 		self.emptyState = sections.isEmpty ? self.resolveEmptyState(query: query, status: status) : nil
+		self.reportSelection()
 		self.onStatusChange?()
+	}
+
+	private var rows: [AppRow] { self.sections.flatMap(\.rows) }
+
+	private func reportSelection() {
+		let row = self.rows.first { $0.id == self.selection }
+		guard row != self.reportedRow else { return }
+		self.reportedRow = row
+		self.onSelectionChange?(row?.app)
 	}
 
 	private func resolveEmptyState(query: String?, status: ScanStatus) -> EmptyState {

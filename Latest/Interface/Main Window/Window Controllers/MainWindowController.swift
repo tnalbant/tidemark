@@ -18,19 +18,9 @@ class MainWindowController: NSWindowController, NSMenuItemValidation, NSMenuDele
 		case latest = 0, file, edit, view, window, help
 	}
     
-    /// The list view holding the apps
-    lazy var listViewController : UpdateTableViewController = {
-		let splitViewController = self.contentViewController as? NSSplitViewController
-        guard let firstItem = splitViewController?.splitViewItems[0], let controller = firstItem.viewController as? UpdateTableViewController else {
-                return UpdateTableViewController()
-        }
-		
-		// Override sidebar collapsing behavior
-		firstItem.canCollapse = false
-        
-        return controller
-    }()
-    
+	/// The state of the app list shown in the sidebar.
+	lazy var listModel = AppListModel(provider: UpdateCheckCoordinator.shared.appProvider)
+
     /// The detail view controller holding the release notes
     lazy var releaseNotesViewController : ReleaseNotesViewController = {
         guard let splitViewController = self.contentViewController as? NSSplitViewController,
@@ -41,87 +31,52 @@ class MainWindowController: NSWindowController, NSMenuItemValidation, NSMenuDele
         return secondItem
     }()
     
-    /// The progress indicator showing how many apps have been checked for updates
-	lazy var progressIndicator: NSProgressIndicator = {
-		let progressIndicator = NSProgressIndicator()
-		progressIndicator.controlSize = .small
-		progressIndicator.style = .spinning
-		
-		return progressIndicator
-	}()
-    
-    /// The button that triggers an reload/recheck for updates
-    @IBOutlet weak var reloadTouchBarButton: NSButton!
-
-	let updateCountLabel = NSTextField(labelWithString: "0")
-	lazy var updateCountToolbarView: NSView = {
-		let view = UpdateCountToolbarView()
-		view.translatesAutoresizingMaskIntoConstraints = false
-		self.updateCountLabel.translatesAutoresizingMaskIntoConstraints = false
-		self.updateCountLabel.font = .monospacedDigitSystemFont(ofSize: 11, weight: .semibold)
-		self.updateCountLabel.textColor = Theme.Color.accent
-		self.updateCountLabel.alignment = .center
-		self.updateCountLabel.setContentHuggingPriority(.required, for: .horizontal)
-		self.updateCountLabel.setContentCompressionResistancePriority(.required, for: .horizontal)
-		view.addSubview(self.updateCountLabel)
-		NSLayoutConstraint.activate([
-			self.updateCountLabel.centerYAnchor.constraint(equalTo: view.centerYAnchor),
-			self.updateCountLabel.leadingAnchor.constraint(equalTo: view.leadingAnchor, constant: 5),
-			self.updateCountLabel.trailingAnchor.constraint(equalTo: view.trailingAnchor, constant: -5),
-			view.widthAnchor.constraint(greaterThanOrEqualToConstant: 28),
-			view.heightAnchor.constraint(equalToConstant: 24)
-		])
-		return view
-	}()
-    
     override func windowDidLoad() {
         super.windowDidLoad()
-    
+
 		self.window?.titlebarAppearsTransparent = true
 		self.window?.titleVisibility = .visible
 		self.window?.title = Bundle.main.localizedInfoDictionary?[kCFBundleNameKey as String] as! String
 		self.window?.backgroundColor = Theme.Color.windowBackground
+		self.window?.styleMask.insert(.fullSizeContentView)
 		self.window?.toolbarStyle = .unified
+		self.window?.autorecalculatesKeyViewLoop = true
 		self.enforceMinimumWindowSize()
-		
+
 		// Set ourselves as the view menu delegate
 		NSApplication.shared.mainMenu?.item(at: MainMenuItem.view.rawValue)?.submenu?.delegate = self
-		
+
 		UpdateCheckCoordinator.shared.progressDelegate = self
-        
-        self.window?.makeFirstResponder(self.listViewController)
-		self.releaseNotesViewController.onKeyViewLoopChange = { [weak self] in self?.updateKeyViewLoop() }
-		self.updateKeyViewLoop()
         self.window?.delegate = self
-        
-        self.listViewController.checkForUpdates()
-        self.listViewController.releaseNotesViewController = self.releaseNotesViewController
+
+		self.listModel.onStatusChange = { [weak self] in self?.showScanStatus() }
+		self.listModel.onSelectionChange = { [weak self] app in
+			self?.releaseNotesViewController.display(releaseNotesFor: app)
+		}
 
         if let splitViewController = self.contentViewController as? NSSplitViewController {
 			splitViewController.splitView.autosaveName = "MainSplitView"
-			
+
+			let sidebarItem = splitViewController.splitViewItems[0]
+			sidebarItem.canCollapse = false
+			sidebarItem.minimumThickness = 320
+			sidebarItem.maximumThickness = 420
+			(sidebarItem.viewController as? SidebarViewController)?.show(self.listModel)
+
             let detailItem = splitViewController.splitViewItems[1]
             detailItem.collapseBehavior = .preferResizingSplitViewWithFixedSiblings
         }
+
+		self.releaseNotesViewController.display(releaseNotesFor: nil)
+		self.showScanStatus()
+		self.listModel.checkForUpdates()
     }
 
-	/// Links the focusable views into one Tab loop: search, filters, list, then the detail pane.
-	///
-	/// The storyboard turns automatic loop calculation off, so without explicit links Tab only
-	/// reaches whatever happens to have a leftover connection.
-	func updateKeyViewLoop() {
-		let views = (self.listViewController.keyViewLoopViews + self.releaseNotesViewController.keyViewLoopViews).filter { $0.window != nil }
-		guard views.count > 1 else { return }
-
-		for (index, view) in views.enumerated() {
-			view.nextKeyView = views[(index + 1) % views.count]
-		}
-	}
-
-	/// Keeps restored windows from reopening at a cramped size.
-	override func showWindow(_ sender: Any?) {
-		super.showWindow(sender)
-		self.enforceMinimumWindowSize()
+	/// Shows the state of the update check in the title bar and on the Dock icon.
+	private func showScanStatus() {
+		self.window?.subtitle = self.listModel.statusText
+		let count = UpdateCheckCoordinator.shared.appProvider.visibleUpdateCount
+		NSApplication.shared.dockTile.badgeLabel = count == 0 ? nil : NumberFormatter().string(from: count as NSNumber)
 	}
 
 	/// Ensures the split layout has enough room for the sidebar and detail cards.
@@ -145,24 +100,35 @@ class MainWindowController: NSWindowController, NSMenuItemValidation, NSMenuDele
     
     /// Reloads the list / checks for updates
     @IBAction func reload(_ sender: Any?) {
-        self.listViewController.checkForUpdates()
+		self.listModel.checkForUpdates()
     }
-    
+
     /// Performs all available built-in updates.
     @IBAction func updateAll(_ sender: Any?) {
-		let apps = UpdateCheckCoordinator.shared.appProvider.updatableApps
-		
-		apps.forEach { app in
-			if !app.isUpdating {
-				app.performUpdate(isBulkUpdate: true)
-			}
-		}
+		self.listModel.updateAll()
     }
-    	
+
 	@IBAction func performFindPanelAction(_ sender: Any?) {
-		self.window?.makeFirstResponder(self.listViewController.searchField)
+		self.listModel.searchFocusRequest += 1
 	}
-    
+
+	// MARK: Selected App
+
+	@IBAction func updateApp(_ sender: Any?) {
+		guard let app = self.listModel.selectedApp else { return }
+		self.listModel.update(app)
+	}
+
+	@IBAction func openApp(_ sender: Any?) {
+		guard let app = self.listModel.selectedApp else { return }
+		self.listModel.open(app)
+	}
+
+	@IBAction func showAppInFinder(_ sender: Any?) {
+		guard let app = self.listModel.selectedApp else { return }
+		self.listModel.reveal(app)
+	}
+
 	@IBAction func visitWebsite(_ sender: NSMenuItem?) {
 		NSWorkspace.shared.open(URL(string: "https://github.com/tnalbant/tidemark")!)
     }
@@ -171,31 +137,40 @@ class MainWindowController: NSWindowController, NSMenuItemValidation, NSMenuDele
 	fileprivate func validate(_ selector: Selector) -> Bool {
 		switch selector {
 		case #selector(updateAll(_:)):
-			hasUpdatesAvailable
+			!UpdateCheckCoordinator.shared.appProvider.updatableApps.isEmpty
 		case #selector(reload(_:)):
-			!isRunningUpdateCheck
+			!self.listModel.isChecking
+		case #selector(openApp(_:)), #selector(showAppInFinder(_:)):
+			self.listModel.selectedApp != nil
+		case #selector(updateApp(_:)):
+			self.listModel.selectedApp.map { $0.updateAvailable && !$0.isUpdating } ?? false
 		default:
 			true
 		}
 	}
-	
-    
+
+
     // MARK: Menu Item
 
     func validateMenuItem(_ menuItem: NSMenuItem) -> Bool {
         guard let action = menuItem.action else {
             return true
         }
-        
+
         switch action {
 		// Only allow the find item
 		case #selector(performFindPanelAction(_:)):
 			return menuItem.tag == 1
+		case #selector(updateApp(_:)):
+			if let app = self.listModel.selectedApp {
+				menuItem.title = app.updateTitle
+			}
+			return validate(action)
         default:
             return validate(action)
         }
     }
-    
+
     func menuNeedsUpdate(_ menu: NSMenu) {
         menu.items.forEach { (menuItem) in
 			// Sort By menu constructed dynamically
@@ -230,39 +205,21 @@ class MainWindowController: NSWindowController, NSMenuItemValidation, NSMenuDele
     // MARK: - Update Checker Progress Delegate
 	
 	func updateCheckerDidStartScanningForApps(_ updateChecker: UpdateCheckCoordinator) {
-		self.isRunningUpdateCheck = true
-		
-		// Setup indeterminate progress indicator
-		self.progressIndicator.isIndeterminate = true
-		self.progressIndicator.startAnimation(updateChecker)
+		self.listModel.scanStarted()
+	}
 
-		self.window?.toolbar?.validateVisibleItems()
-		self.listViewController.refreshScanStatus()
-	}
-    
-    /// This implementation activates the progress indicator, sets its max value and disables the reload button
 	func updateChecker(_ updateChecker: UpdateCheckCoordinator, didStartCheckingApps numberOfApps: Int) {
-		// Setup progress indicator
-		self.progressIndicator.isIndeterminate = false
-        self.progressIndicator.doubleValue = 0
-        // At least one, so a scan without apps does not produce a negative maximum.
-        self.progressIndicator.maxValue = Double(max(1, numberOfApps))
+		self.listModel.scanCounting(numberOfApps)
 	}
-    
-    /// Update the progress indicator
+
 	func updateChecker(_ updateChecker: UpdateCheckCoordinator, didCheckApp: App) {
-		self.progressIndicator.increment(by: 1)
+		self.listModel.scanAdvanced()
     }
-	
+
 	func updateCheckerDidFinishCheckingForUpdates(_ updateChecker: UpdateCheckCoordinator) {
-		self.isRunningUpdateCheck = false
-		self.window?.toolbar?.validateVisibleItems()
-		self.listViewController.refreshScanStatus()
+		self.listModel.scanFinished()
 	}
-    
-	
-	// MARK: - Actions
-	
+
 	@IBAction func changeSortOrder(_ sender: NSMenuItem?) {
 		AppListSettings.shared.sortOrder = sender?.representedObject as! AppListSettings.SortOptions
 	}
@@ -275,28 +232,10 @@ class MainWindowController: NSWindowController, NSMenuItemValidation, NSMenuDele
 		AppListSettings.shared.showIgnoredUpdates.toggle()
 	}
 
-	
-	// MARK: - Accessors
-	
-	/// Whether there are any updatable apps.
-	private var hasUpdatesAvailable: Bool {
-		!UpdateCheckCoordinator.shared.appProvider.updatableApps.isEmpty
-	}
-	
-	/// Whether an update check is currently running
-	private var isRunningUpdateCheck: Bool = false {
-		didSet {
-			self.reloadTouchBarButton.isEnabled = !isRunningUpdateCheck
-			self.progressIndicator.isHidden = !isRunningUpdateCheck
-		}
-	}
-
-
-    /// Shows the main window and selects the app with the given identifier.
 	func showApp(with identifier: App.Bundle.Identifier) {
 		self.showWindow(nil)
 		self.window?.makeKeyAndOrderFront(nil)
-		self.listViewController.selectApp(with: identifier)
+		self.listModel.select(identifier)
 	}
     
     // MARK: - Private Methods
@@ -316,7 +255,7 @@ class MainWindowController: NSWindowController, NSMenuItemValidation, NSMenuDele
         
         if !show {
             // Deselect current app
-            self.listViewController.selectApp(at: nil)
+            self.listModel.selection = nil
         }
     }
 	
@@ -330,28 +269,4 @@ extension MainWindowController: NSWindowDelegate {
 		return NSRect(x: rect.minX, y: window.frame.height, width: rect.width, height: rect.height)
 	}
     
-}
-
-extension MainWindowController: NSToolbarItemValidation {
-	func validateToolbarItem(_ item: NSToolbarItem) -> Bool {
-		if item.itemIdentifier == .updateAllActionItem {
-			self.updateUpdateAllToolbarItem()
-		}
-		guard let action = item.action else { return true }
-		return validate(action)
-	}
-}
-
-private final class UpdateCountToolbarView: NSView {
-	override func draw(_ dirtyRect: NSRect) {
-		let rect = NSInsetRect(bounds, 1, 1)
-		let path = NSBezierPath(roundedRect: rect, xRadius: Theme.Radius.row, yRadius: Theme.Radius.row)
-		effectiveAppearance.performAsCurrentDrawingAppearance {
-			Theme.Color.accentSoft.setFill()
-			path.fill()
-			Theme.Color.border.setStroke()
-			path.lineWidth = 0.5
-			path.stroke()
-		}
-	}
 }

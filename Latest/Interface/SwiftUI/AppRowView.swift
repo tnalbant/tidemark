@@ -1,0 +1,119 @@
+//
+//  AppRowView.swift
+//  Latest
+//
+
+import SwiftUI
+
+extension App {
+	/// The title of the update command, naming the external updater if there is one.
+	var updateTitle: String {
+		if let updater = self.externalUpdaterName {
+			return String(format: NSLocalizedString("ExternalUpdateAction", comment: "Action to update a given app outside of Latest. The placeholder is filled with the name of the external updater. (App Store, App Name)"), updater)
+		}
+		return NSLocalizedString("UpdateAction", comment: "Action to update a given app.")
+	}
+}
+
+struct AppIconView: View {
+	let app: App
+	let size: CGFloat
+	@State private var icon: NSImage?
+
+	var body: some View {
+		Group {
+			if let icon = self.icon {
+				Image(nsImage: icon).resizable().interpolation(.high)
+			} else {
+				Color.clear
+			}
+		}
+		.frame(width: self.size, height: self.size)
+		.accessibilityHidden(true)
+		.task(id: self.app.iconCacheKey) {
+			IconCache.shared.icon(for: self.app) { self.icon = $0 }
+		}
+	}
+}
+
+struct AppRowView: View {
+	let row: AppRow
+	let query: String
+
+	private static let dateFormatter: DateFormatter = {
+		let formatter = DateFormatter()
+		formatter.timeStyle = .none
+		formatter.dateStyle = .short
+		formatter.doesRelativeDateFormatting = true
+		return formatter
+	}()
+
+	var body: some View {
+		HStack(spacing: 10) {
+			AppIconView(app: self.row.app, size: 36)
+			VStack(alignment: .leading, spacing: 2) {
+				Text(self.name)
+					.font(.system(size: 13, weight: .semibold))
+					.lineLimit(1)
+					.help(self.row.errorText ?? self.row.name)
+				// The date gives way before the version numbers are cut off.
+				ViewThatFits(in: .horizontal) {
+					self.metadata(showingDate: true)
+					self.metadata(showingDate: false)
+				}
+				.font(.system(size: 11.5))
+				.foregroundStyle(.secondary)
+			}
+			.frame(maxWidth: .infinity, alignment: .leading)
+			.accessibilityElement(children: .combine)
+			.accessibilityHint(self.row.errorText ?? "")
+			if self.row.updateAvailable && !self.row.isIgnored {
+				ActionButton(app: self.row.app, prominent: false)
+			}
+		}
+		.padding(.vertical, 3)
+	}
+
+	private func metadata(showingDate: Bool) -> some View {
+		HStack(spacing: 5) {
+			Text(self.row.version)
+				.monospacedDigit()
+				.truncationMode(.middle)
+				.help(self.versionHint)
+			if showingDate, let date = self.row.date {
+				Text("·")
+				Text(Self.dateFormatter.string(from: date))
+					.help(self.dateHint)
+			}
+		}
+		.lineLimit(1)
+	}
+
+	/// The name with the matching part of a search emphasized.
+	private var name: AttributedString {
+		var name = AttributedString(self.row.name)
+		guard !self.query.isEmpty, let range = name.range(of: self.query, options: .caseInsensitive) else { return name }
+		name.foregroundColor = .secondary
+		name[range].foregroundColor = .primary
+		return name
+	}
+
+	private var versionHint: String {
+		guard self.row.source == .homebrew && self.row.app.usesBuiltInUpdater else { return self.row.version }
+		return NSLocalizedString("HomebrewBuiltInUpdateHint", value: "Tidemark installs this update directly through Homebrew.", comment: "Tooltip explaining an in-app Homebrew update.")
+	}
+
+	private var dateHint: String {
+		if self.row.app.latestUpdateDate != nil {
+			return NSLocalizedString("ReleaseDateTooltip", value: "Release date", comment: "Tooltip for a date supplied by the update source.")
+		}
+		return NSLocalizedString("FirstSeenDateTooltip", comment: "Tooltip of the date column, shown when the update source does not provide a release date and the date therefore marks when the update was first seen.")
+	}
+}
+
+/// Titles of the row commands, translated under their original identifiers in the `Main` strings table.
+enum MenuTitle {
+	static var ignore: String { Bundle.main.localizedString(forKey: "PS4-wi-kF9.title", value: "Ignore", table: "Main") }
+	static var unignore: String { Bundle.main.localizedString(forKey: "Ljr-hV-usc.title", value: "Don't Ignore", table: "Main") }
+	static var skip: String { Bundle.main.localizedString(forKey: "Skp-v1-aBc.title", value: "Skip This Version", table: "Main") }
+}

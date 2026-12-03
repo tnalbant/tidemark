@@ -113,3 +113,47 @@ final class RedesignListModelTest: XCTestCase {
 		XCTAssertEqual(names(model), ["Beta"])
 	}
 }
+
+@MainActor
+final class RedesignSelectionTest: XCTestCase {
+	private let keys = ["ShowUnsupportedUpdatesKey", "IncludeAppsWithLimitedSupportKey", "ShowInstalledUpdatesKey", "ListFilterKey", "SortOptionsKey"]
+	private var previous = [Any?]()
+
+	override func setUp() async throws {
+		previous = keys.map { UserDefaults.standard.object(forKey: $0) }
+		keys.forEach { UserDefaults.standard.removeObject(forKey: $0) }
+		UserDefaults.standard.set(true, forKey: "ShowUnsupportedUpdatesKey")
+		UserDefaults.standard.set(true, forKey: "IncludeAppsWithLimitedSupportKey")
+		UserDefaults.standard.set(true, forKey: "ShowInstalledUpdatesKey")
+		UserDefaults.standard.set(1, forKey: "SortOptionsKey")
+	}
+
+	override func tearDown() async throws {
+		for (key, value) in zip(keys, previous) {
+			if let value { UserDefaults.standard.set(value, forKey: key) } else { UserDefaults.standard.removeObject(forKey: key) }
+		}
+	}
+
+	private func makeModel() -> AppListModel {
+		AppListModel(provider: StubProvider(), status: { .init(isChecking: false, lastOutcome: nil, lastCheck: nil, summary: .neverChecked) })
+	}
+
+	func testSelectionChangeIsReportedWhenSelectedAppChanges() {
+		let model = makeModel()
+		var reported = [String?]()
+		model.receive([app("Alpha", remote: "2.0")])
+		model.onSelectionChange = { reported.append($0.map { $0.name + ($0.remoteVersion?.versionNumber ?? "") }) }
+		model.select(app("Alpha").identifier)
+		model.receive([app("Alpha", remote: "2.0")])
+		model.receive([app("Alpha", remote: "3.0")])
+		model.receive([])
+		XCTAssertEqual(reported, ["Alpha2.0", "Alpha3.0", nil])
+	}
+
+	func testSelectingAnUnlistedAppDoesNothing() {
+		let model = makeModel()
+		model.receive([app("Alpha")])
+		model.select(app("Ghost").identifier)
+		XCTAssertNil(model.selection)
+	}
+}

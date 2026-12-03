@@ -285,3 +285,6 @@
 
 /* Note in the version card for apps Latest cannot check, e.g. Mac App Store apps. */
 "VersionNotChecked" = "Denetlenmiyor";
+
+/* Large title above the app list. */
+"SidebarTitle" = "Güncellemeler";
