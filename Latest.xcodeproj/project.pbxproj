@@ -7,6 +7,9 @@
 	objects = {
 
 /* Begin PBXBuildFile section */
+		B1728E0088682D9EBCCABB47 /* ActionButton.swift in Sources */ = {isa = PBXBuildFile; fileRef = B1D80BE4B9500587B89A2192 /* ActionButton.swift */; };
+		B14CFF9990F826F8DAF9A561 /* AppActionModel.swift in Sources */ = {isa = PBXBuildFile; fileRef = B1AC28DBD226AFC069A5FD86 /* AppActionModel.swift */; };
+		B1A8F9C9908F565B3FD712DA /* RedesignActionTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = B187559B7AAAD8A26AE2E53F /* RedesignActionTests.swift */; };
 		B17B15FBAFBDAEAEDC699019 /* RedesignThemeTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = B156CDB1F116CD3A155CCBA6 /* RedesignThemeTests.swift */; };
 		A20000000000000000000001 /* UpdateCheckOutcome.swift in Sources */ = {isa = PBXBuildFile; fileRef = A20000000000000000000003 /* UpdateCheckOutcome.swift */; };
 		A20000000000000000000002 /* AuditRegressionTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = A20000000000000000000004 /* AuditRegressionTests.swift */; };
@@ -115,6 +118,9 @@
 /* End PBXCopyFilesBuildPhase section */
 
 /* Begin PBXFileReference section */
+		B1D80BE4B9500587B89A2192 /* ActionButton.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ActionButton.swift; sourceTree = "<group>"; };
+		B1AC28DBD226AFC069A5FD86 /* AppActionModel.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AppActionModel.swift; sourceTree = "<group>"; };
+		B187559B7AAAD8A26AE2E53F /* RedesignActionTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = RedesignActionTests.swift; sourceTree = "<group>"; };
 		B156CDB1F116CD3A155CCBA6 /* RedesignThemeTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = RedesignThemeTests.swift; sourceTree = "<group>"; };
 		A20000000000000000000003 /* UpdateCheckOutcome.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = UpdateCheckOutcome.swift; sourceTree = "<group>"; };
 		A20000000000000000000004 /* AuditRegressionTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AuditRegressionTests.swift; sourceTree = "<group>"; };
@@ -375,6 +381,15 @@
 /* End PBXFrameworksBuildPhase section */
 
 /* Begin PBXGroup section */
+		B16CF5F5B1D0E4D3B236E1CC /* SwiftUI */ = {
+			isa = PBXGroup;
+			children = (
+				B1D80BE4B9500587B89A2192 /* ActionButton.swift */,
+				B1AC28DBD226AFC069A5FD86 /* AppActionModel.swift */,
+			);
+			path = SwiftUI;
+			sourceTree = "<group>";
+		};
 		501EF8EB2B9A661B00F0D759 /* Directory */ = {
 			isa = PBXGroup;
 			children = (
@@ -605,6 +620,7 @@
 		5095122A1FF36326003D2D7F /* Interface */ = {
 			isa = PBXGroup;
 			children = (
+				B16CF5F5B1D0E4D3B236E1CC /* SwiftUI */,
 				50290E7A1E53EB6A00133E3D /* Main.storyboard */,
 				A10000000000000000000034 /* Design System */,
 				5093EF9A2B9139E80041E6C1 /* Main Window */,
@@ -675,6 +691,7 @@
 				A2000000000000000000000A /* ReliabilityTests.swift */,
 				A2000000000000000000000C /* CrashRiskTests.swift */,
 				A2000000000000000000000E /* AuditFollowUpTests.swift */,
+				B187559B7AAAD8A26AE2E53F /* RedesignActionTests.swift */,
 				B156CDB1F116CD3A155CCBA6 /* RedesignThemeTests.swift */,
 				A10000000000000000000029 /* AutomationSettingsTest.swift */,
 				50C81D731FBADC9100324C2E /* VersionTest.swift */,
@@ -1018,6 +1035,8 @@
 				A10000000000000000000051 /* Theme.swift in Sources */,
 				A10000000000000000000052 /* SourceBadgeView.swift in Sources */,
 				A10000000000000000000053 /* EmptyStateView.swift in Sources */,
+				B1728E0088682D9EBCCABB47 /* ActionButton.swift in Sources */,
+				B14CFF9990F826F8DAF9A561 /* AppActionModel.swift in Sources */,
 				A10000000000000000000055 /* VendorUpdateCheckerOperation.swift in Sources */,
 				A10000000000000000000F02 /* AppStoreUpdateCheckerOperation.swift in Sources */,
 			);
@@ -1036,6 +1055,7 @@
 				A20000000000000000000009 /* ReliabilityTests.swift in Sources */,
 				A2000000000000000000000B /* CrashRiskTests.swift in Sources */,
 				A2000000000000000000000D /* AuditFollowUpTests.swift in Sources */,
+				B1A8F9C9908F565B3FD712DA /* RedesignActionTests.swift in Sources */,
 				B17B15FBAFBDAEAEDC699019 /* RedesignThemeTests.swift in Sources */,
 				A10000000000000000000019 /* AutomationSettingsTest.swift in Sources */,
 				50FEB87D2B1BE630006FB75D /* OSVersionTest.swift in Sources */,
