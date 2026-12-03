@@ -11,12 +11,6 @@
 /* Class = "NSMenuItem"; title = "Correct Spelling Automatically"; ObjectID = "63s-Hc-NQY"; */
 "63s-Hc-NQY.title" = "Corregir la ortografía automáticamente";
 
-/* Class = "NSTextFieldCell"; title = "New Version"; ObjectID = "6YS-DP-XWA"; */
-"6YS-DP-XWA.title" = "<dnl>";
-
-/* Class = "NSTextFieldCell"; title = "Label"; ObjectID = "6va-ld-AXD"; */
-"6va-ld-AXD.title" = "<dnl>";
-
 /* Class = "NSMenuItem"; title = "Data Detectors"; ObjectID = "65u-P1-4rd"; */
 "65u-P1-4rd.title" = "Detectores de datos";
 
@@ -38,17 +32,11 @@
 /* Class = "NSMenuItem"; title = "Bring All to Front"; ObjectID = "LE2-aR-0XJ"; */
 "LE2-aR-0XJ.title" = "Traer todo al frente";
 
-/* Class = "NSToolbarItem"; label = "Progress"; ObjectID = "OLo-39-3Sm"; */
-"OLo-39-3Sm.label" = "Progreso";
-
 /* Class = "NSMenu"; title = "Help"; ObjectID = "F2S-fz-NVQ"; */
 "F2S-fz-NVQ.title" = "Ayuda";
 
 /* Class = "NSMenuItem"; title = "Tidemark Help"; ObjectID = "FKE-Sm-Kum"; */
 "FKE-Sm-Kum.title" = "Ayuda más reciente";
-
-/* Class = "NSButton"; ibShadowedToolTip = "Reload"; ObjectID = "FM4-aR-lhK"; */
-"FM4-aR-lhK.ibShadowedToolTip" = "Recargar";
 
 /* Class = "NSMenuItem"; title = "Text Replacement"; ObjectID = "G1D-lo-gfr"; */
 "G1D-lo-gfr.title" = "Reemplazo de texto";
@@ -59,20 +47,11 @@
 /* Class = "NSMenuItem"; title = "Don't Ignore"; ObjectID = "Ljr-hV-usc"; */
 "Ljr-hV-usc.title" = "No ignorar";
 
-/* Class = "NSButtonCell"; title = "Update"; ObjectID = "QRR-k0-TZ4"; */
-"QRR-k0-TZ4.title" = "<dnl>";
-
 /* Class = "NSMenuItem"; title = "Services"; ObjectID = "NMo-om-nkz"; */
 "NMo-om-nkz.title" = "Servicios";
 
-/* Class = "NSTextFieldCell"; title = "Available Updates"; ObjectID = "NNm-bC-QYz"; */
-"NNm-bC-QYz.title" = "<dnl>";
-
 /* Class = "NSMenuItem"; title = "Start Speaking"; ObjectID = "Nnu-IS-gsC"; */
 "Nnu-IS-gsC.title" = "Empezar a hablar";
-
-/* Class = "NSToolbarItem"; paletteLabel = "Progress"; ObjectID = "OLo-39-3Sm"; */
-"OLo-39-3Sm.paletteLabel" = "Progreso";
 
 /* Class = "NSMenuItem"; title = "Minimize"; ObjectID = "OY7-WF-poV"; */
 "OY7-WF-poV.title" = "Minimizar";
@@ -83,15 +62,6 @@
 /* Class = "NSMenuItem"; title = "Show Spelling and Grammar"; ObjectID = "WX3-Xi-vCY"; */
 "WX3-Xi-vCY.title" = "Mostrar ortografía y gramática";
 
-/* Class = "NSMenuItem"; title = "Update"; ObjectID = "00n-xr-jcQ"; */
-"00n-xr-jcQ.title" = "Actualizar";
-
-/* Class = "NSMenuItem"; title = "Menu"; ObjectID = "1Z9-ws-FMW"; */
-"1Z9-ws-FMW.title" = "Menú";
-
-/* Class = "NSMenuItem"; title = "Check for Updates…"; ObjectID = "4vf-ia-dzo"; */
-"4vf-ia-dzo.title" = "Buscar actualizaciones…";
-
 /* Class = "NSMenuItem"; title = "Copy"; ObjectID = "5cs-kb-AQj"; */
 "5cs-kb-AQj.title" = "Copiar";
 
@@ -101,23 +71,14 @@
 /* Class = "NSMenuItem"; title = "Undo"; ObjectID = "Ah1-jH-gCv"; */
 "Ah1-jH-gCv.title" = "Deshacer";
 
-/* Class = "NSMenu"; title = "Menu"; ObjectID = "Ake-Tt-cX3"; */
-"Ake-Tt-cX3.title" = "Menú";
-
 /* Class = "NSMenuItem"; title = "Preferences…"; ObjectID = "BOF-NM-1cW"; */
 "BOF-NM-1cW.title" = "Preferencias…";
 
 /* Class = "NSTextFieldCell"; title = "Failed to load the release notes!"; ObjectID = "Cm3-IX-Kw4"; */
 "Cm3-IX-Kw4.title" = "¡Error al cargar las notas de la versión!";
 
-/* Class = "NSTextFieldCell"; title = "No Updates Available"; ObjectID = "D2N-5U-W7Z"; */
-"D2N-5U-W7Z.title" = "No hay actualizaciones disponibles";
-
 /* Class = "NSMenuItem"; title = "Close"; ObjectID = "DVo-aG-piG"; */
 "DVo-aG-piG.title" = "Cerrar";
-
-/* Class = "NSButtonCell"; title = "Update"; ObjectID = "Gw7-NE-1lh"; */
-"Gw7-NE-1lh.title" = "<dnl>";
 
 /* Class = "NSMenuItem"; title = "View"; ObjectID = "H8h-7b-M4v"; */
 "H8h-7b-M4v.title" = "Ver";
@@ -152,17 +113,11 @@
 /* Class = "NSMenuItem"; title = "Make Lower Case"; ObjectID = "SKi-gD-wYr"; */
 "SKi-gD-wYr.title" = "Hacer minúsculas";
 
-/* Class = "NSTextFieldCell"; title = "App Name"; ObjectID = "SVA-bh-cUe"; */
-"SVA-bh-cUe.title" = "<dnl>";
-
 /* Class = "NSMenuItem"; title = "Show Substitutions"; ObjectID = "TKo-Xa-BjT"; */
 "TKo-Xa-BjT.title" = "Mostrar sustituciones";
 
 /* Class = "NSMenu"; title = "Window"; ObjectID = "Td7-aD-5lo"; */
 "Td7-aD-5lo.title" = "Ventana";
-
-/* Class = "NSTextFieldCell"; title = "Label"; ObjectID = "UPY-HP-f2p"; */
-"UPY-HP-f2p.title" = "<dnl>";
 
 /* Class = "NSMenuItem"; title = "Substitutions"; ObjectID = "UVA-tb-pA9"; */
 "UVA-tb-pA9.title" = "Sustituciones";
@@ -179,23 +134,14 @@
 /* Class = "NSMenuItem"; title = "Redo"; ObjectID = "Yj4-SM-ocg"; */
 "Yj4-SM-ocg.title" = "Rehacer";
 
-/* Class = "NSTextFieldCell"; title = "<dnl>"; ObjectID = "uWn-a0-oM2"; */
-"uWn-a0-oM2.title" = "<dnl>";
-
 /* Class = "NSMenuItem"; title = "Edit"; ObjectID = "mTS-fP-YWg"; */
 "mTS-fP-YWg.title" = "Editar";
-
-/* Class = "NSMenuItem"; title = "Show in Finder"; ObjectID = "h9B-7u-6ru"; */
-"h9B-7u-6ru.title" = "Mostrar en el Finder";
 
 /* Class = "NSMenuItem"; title = "Smart Copy/Paste"; ObjectID = "iUE-OL-cvh"; */
 "iUE-OL-cvh.title" = "Copiar/pegar inteligente";
 
 /* Class = "NSMenuItem"; title = "Find Next"; ObjectID = "gU8-2v-afa"; */
 "gU8-2v-afa.title" = "Buscar siguiente";
-
-/* Class = "NSTextFieldCell"; title = "Current Version"; ObjectID = "h6g-FG-nGh"; */
-"h6g-FG-nGh.title" = "<dnl>";
 
 /* Class = "NSMenuItem"; title = "Find"; ObjectID = "hOB-nw-cIX"; */
 "hOB-nw-cIX.title" = "Buscar";
@@ -224,17 +170,8 @@
 /* Class = "NSMenuItem"; title = "Find…"; ObjectID = "mu8-FK-tXI"; */
 "mu8-FK-tXI.title" = "Encontrar…";
 
-/* Class = "NSToolbarItem"; paletteLabel = "Update All"; ObjectID = "qS5-vO-h2j"; */
-"qS5-vO-h2j.paletteLabel" = "Actualizar todo";
-
-/* Class = "NSMenuItem"; title = "Donate"; ObjectID = "o46-Ym-MCY"; */
-"o46-Ym-MCY.title" = "Donar";
-
 /* Class = "NSMenuItem"; title = "Update All"; ObjectID = "tXI-mr-wws"; */
 "tXI-mr-wws.title" = "Actualizar todo";
-
-/* Class = "NSToolbarItem"; label = "Update All"; ObjectID = "qS5-vO-h2j"; */
-"qS5-vO-h2j.label" = "Actualizar todo";
 
 /* Class = "NSMenuItem"; title = "Use Selection for Find"; ObjectID = "ryW-4P-l7k"; */
 "ryW-4P-l7k.title" = "Usar selección para Buscar";
@@ -242,23 +179,11 @@
 /* Class = "NSMenu"; title = "Edit"; ObjectID = "r6p-yM-qya"; */
 "r6p-yM-qya.title" = "Editar";
 
-/* Class = "NSTextFieldCell"; title = "<dnl>"; ObjectID = "rK6-RZ-Ga6"; */
-"rK6-RZ-Ga6.title" = "<dnl>";
-
-/* Class = "NSTextFieldCell"; title = "Multiline Label"; ObjectID = "spt-ns-lYo"; */
-"spt-ns-lYo.title" = "Etiqueta multilínea";
-
 /* Class = "NSMenuItem"; title = "Smart Links"; ObjectID = "tw7-g1-6Wz"; */
 "tw7-g1-6Wz.title" = "Enlaces inteligentes";
 
 /* Class = "NSMenuItem"; title = "Stop Speaking"; ObjectID = "uGs-GF-i9Z"; */
 "uGs-GF-i9Z.title" = "Dejar de hablar";
-
-/* Class = "NSToolbarItem"; label = "Reload"; ObjectID = "ZWx-q6-TJz"; */
-"ZWx-q6-TJz.label" = "Recargar";
-
-/* Class = "NSToolbarItem"; paletteLabel = "Reload"; ObjectID = "ZWx-q6-TJz"; */
-"ZWx-q6-TJz.paletteLabel" = "Recarga";
 
 /* Class = "NSMenu"; title = "Find"; ObjectID = "aCF-1x-0c1"; */
 "aCF-1x-0c1.title" = "Encontrar";
@@ -299,12 +224,6 @@
 /* Class = "NSMenuItem"; title = "Smart Dashes"; ObjectID = "uw5-pW-jNu"; */
 "uw5-pW-jNu.title" = "Guiones inteligentes";
 
-/* Class = "NSMenuItem"; title = "Open"; ObjectID = "w14-Ia-4l9"; */
-"w14-Ia-4l9.title" = "Abrir";
-
-/* Class = "NSButton"; ibShadowedToolTip = "Update All"; ObjectID = "wmL-ks-XSr"; */
-"wmL-ks-XSr.ibShadowedToolTip" = "Actualizar todo";
-
 /* Class = "NSMenuItem"; title = "Help"; ObjectID = "wpr-3q-Mcd"; */
 "wpr-3q-Mcd.title" = "Ayuda";
 
@@ -325,17 +244,10 @@
 
 /* Class = "NSMenu"; title = "Sort By"; ObjectID = "1fA-1k-qER"; */
 "1fA-1k-qER.title" = "Ordenar por";
-"DfQ-ss-Qv2.title" = "Ajustes";
-"Pdj-YX-mnM.title" = "<dnl>";
 "Uax-et-NIt.title" = "Abrir";
-"V9u-cb-GDY.title" = "<dnl>";
-"9ux-Hr-SHb.title" = "<dnl>";
 "Aeb-LJ-TzL.title" = "Incluir:";
 "HfB-8a-u7P.title" = "Aplicaciones no soportadas";
 "JNL-bS-gzr.title" = "General";
 "Mdn-MF-57Q.title" = "Mostrar aplicaciones sin datos de actualización.";
-"NC1-U2-waJ.title" = "<dnl>";
 "Ntm-I4-heJ.title" = "Aplicaciones con soporte limitado";
-"NvM-TY-Zhn.title" = "<dnl>";
 "pNJ-Hl-Qxz.title" = "Reportar Incidencia…";
-"rG3-x9-kec.title" = "Mostrar aplicaciones con soporte limitado. La información de actualización puede estar desactualizada y las actualizaciones no se pueden ejecutar directamente en Tidemark.\n";

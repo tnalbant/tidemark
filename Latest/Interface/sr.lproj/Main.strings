@@ -5,15 +5,6 @@
 /* Class = "NSMenuItem"; title = "Visit Tidemark-Website"; ObjectID = "7c2-6r-Saw"; */
 "7c2-6r-Saw.title" = "Poseti zvaničnu web-stranu";
 
-/* Class = "NSMenuItem"; title = "Update"; ObjectID = "00n-xr-jcQ"; */
-"00n-xr-jcQ.title" = "Ažuriranje";
-
-/* Class = "NSTextFieldCell"; title = "<dnl>"; ObjectID = "6YS-DP-XWA"; */
-"6YS-DP-XWA.title" = "<dnl>";
-
-/* Class = "NSTextFieldCell"; title = "<dnl>"; ObjectID = "6va-ld-AXD"; */
-"6va-ld-AXD.title" = "<dnl>";
-
 /* Class = "NSMenu"; title = "Main Menu"; ObjectID = "AYu-sK-qS6"; */
 "AYu-sK-qS6.title" = "Glavni meni";
 
@@ -50,9 +41,6 @@
 /* Class = "NSMenu"; title = "Spelling"; ObjectID = "ucY-cy-GON"; */
 "ucY-cy-GON.title" = "Pravopis";
 
-/* Class = "NSToolbarItem"; paletteLabel = "Reload"; ObjectID = "ZWx-q6-TJz"; */
-"ZWx-q6-TJz.paletteLabel" = "Učitaj ponovo";
-
 /* Class = "NSMenu"; title = "View"; ObjectID = "HyV-fh-RgO"; */
 "HyV-fh-RgO.title" = "Prikaz";
 
@@ -62,20 +50,8 @@
 /* Class = "NSMenuItem"; title = "Bring All to Front"; ObjectID = "LE2-aR-0XJ"; */
 "LE2-aR-0XJ.title" = "Postavi sve ispred";
 
-/* Class = "NSTextFieldCell"; title = "No Updates Available"; ObjectID = "D2N-5U-W7Z"; */
-"D2N-5U-W7Z.title" = "Nema novih verzija";
-
 /* Class = "NSMenu"; title = "Services"; ObjectID = "hz9-B4-Xy5"; */
 "hz9-B4-Xy5.title" = "Usluge";
-
-/* Class = "NSMenuItem"; title = "Menu"; ObjectID = "1Z9-ws-FMW"; */
-"1Z9-ws-FMW.title" = "Meni";
-
-/* Class = "NSMenuItem"; title = "Open"; ObjectID = "w14-Ia-4l9"; */
-"w14-Ia-4l9.title" = "Otvori";
-
-/* Class = "NSTextFieldCell"; title = "Multiline Label"; ObjectID = "spt-ns-lYo"; */
-"spt-ns-lYo.title" = "Višeredna oznaka";
 
 /* Class = "NSMenu"; title = "File"; ObjectID = "bib-Uj-vzu"; */
 "bib-Uj-vzu.title" = "Datoteka";
@@ -92,9 +68,6 @@
 /* Class = "NSMenuItem"; title = "Check for Updates…"; ObjectID = "c4C-I9-Gd0"; */
 "c4C-I9-Gd0.title" = "Traži nove verzije…";
 
-/* Class = "NSToolbarItem"; paletteLabel = "Progress"; ObjectID = "OLo-39-3Sm"; */
-"OLo-39-3Sm.paletteLabel" = "Napredak";
-
 /* Class = "NSMenuItem"; title = "Speech"; ObjectID = "y5A-ib-gR6"; */
 "y5A-ib-gR6.title" = "Govor";
 
@@ -107,17 +80,8 @@
 /* Class = "NSMenuItem"; title = "Paste"; ObjectID = "GMn-QE-qPC"; */
 "GMn-QE-qPC.title" = "Nalepi";
 
-/* Class = "NSButton"; ibShadowedToolTip = "Reload"; ObjectID = "FM4-aR-lhK"; */
-"FM4-aR-lhK.ibShadowedToolTip" = "Učitaj ponovo";
-
 /* Class = "NSMenuItem"; title = "Delete"; ObjectID = "mS9-zq-Dvi"; */
 "mS9-zq-Dvi.title" = "Izbriši";
-
-/* Class = "NSToolbarItem"; label = "Reload"; ObjectID = "ZWx-q6-TJz"; */
-"ZWx-q6-TJz.label" = "Učitaj ponovo";
-
-/* Class = "NSMenuItem"; title = "Donate"; ObjectID = "o46-Ym-MCY"; */
-"o46-Ym-MCY.title" = "Doniraj";
 
 /* Class = "NSMenuItem"; title = "Smart Copy/Paste"; ObjectID = "iUE-OL-cvh"; */
 "iUE-OL-cvh.title" = "Pametno kopiranje/nalepljivanje";
@@ -133,9 +97,6 @@
 
 /* Class = "NSMenuItem"; title = "Check Document Now"; ObjectID = "eIs-LJ-TQe"; */
 "eIs-LJ-TQe.title" = "Proveri dokument sada";
-
-/* Class = "NSMenuItem"; title = "Show in Finder"; ObjectID = "h9B-7u-6ru"; */
-"h9B-7u-6ru.title" = "Pokaži u Finderu";
 
 /* Class = "NSMenu"; title = "Substitutions"; ObjectID = "l11-q2-MLf"; */
 "l11-q2-MLf.title" = "Zamene";
@@ -212,9 +173,6 @@
 /* Class = "NSMenuItem"; title = "Update"; ObjectID = "IAo-SY-fd9"; */
 "IAo-SY-fd9.title" = "Ažuriraj";
 
-/* Class = "NSToolbarItem"; label = "Update All"; ObjectID = "qS5-vO-h2j"; */
-"qS5-vO-h2j.label" = "Ažuriraj sve";
-
 /* Class = "NSMenuItem"; title = "Show Ignored Apps"; ObjectID = "Rh5-N3-X6H"; */
 "Rh5-N3-X6H.title" = "Pokaži zanemarene programe";
 
@@ -226,9 +184,6 @@
 
 /* Class = "NSMenuItem"; title = "Tidemark Help"; ObjectID = "FKE-Sm-Kum"; */
 "FKE-Sm-Kum.title" = "Pomoć za najnovije";
-
-/* Class = "NSToolbarItem"; paletteLabel = "Update All"; ObjectID = "qS5-vO-h2j"; */
-"qS5-vO-h2j.paletteLabel" = "Ažuriraj sve";
 
 /* Class = "NSMenuItem"; title = "Make Upper Case"; ObjectID = "Xng-11-x9Q"; */
 "Xng-11-x9Q.title" = "Pretvori u velika slova";
@@ -251,14 +206,8 @@
 /* Class = "NSMenuItem"; title = "Paste and Match Style"; ObjectID = "x6Q-gr-lO2"; */
 "x6Q-gr-lO2.title" = "Nalepi i uskladi stil";
 
-/* Class = "NSMenu"; title = "Menu"; ObjectID = "Ake-Tt-cX3"; */
-"Ake-Tt-cX3.title" = "Meni";
-
 /* Class = "NSMenuItem"; title = "Make Lower Case"; ObjectID = "SKi-gD-wYr"; */
 "SKi-gD-wYr.title" = "Pretvori u mala slova";
-
-/* Class = "NSToolbarItem"; label = "Progress"; ObjectID = "OLo-39-3Sm"; */
-"OLo-39-3Sm.label" = "Napredak";
 
 /* Class = "NSMenuItem"; title = "Ignore"; ObjectID = "PS4-wi-kF9"; */
 "PS4-wi-kF9.title" = "Zanemari";
@@ -266,17 +215,11 @@
 /* Class = "NSMenuItem"; title = "Don't Ignore"; ObjectID = "Ljr-hV-usc"; */
 "Ljr-hV-usc.title" = "Nemoj zanemariti";
 
-/* Class = "NSButton"; ibShadowedToolTip = "Update All"; ObjectID = "wmL-ks-XSr"; */
-"wmL-ks-XSr.ibShadowedToolTip" = "Ažuriraj sve";
-
 /* Class = "NSMenuItem"; title = "Minimize"; ObjectID = "OY7-WF-poV"; */
 "OY7-WF-poV.title" = "Smanji";
 
 /* Class = "NSMenuItem"; title = "About Tidemark"; ObjectID = "5kV-Vb-QxS"; */
 "5kV-Vb-QxS.title" = "O poslednjem";
-
-/* Class = "NSMenuItem"; title = "Check for Updates…"; ObjectID = "4vf-ia-dzo"; */
-"4vf-ia-dzo.title" = "Proveri ažuriranja…";
 
 /* Class = "NSMenuItem"; title = "Find Next"; ObjectID = "gU8-2v-afa"; */
 "gU8-2v-afa.title" = "Pronađi sledeće";

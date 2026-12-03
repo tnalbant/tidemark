@@ -10,17 +10,11 @@
 /* Button to retry an update in an error dialogue */
 "RetryAction" = "リトライ";
 
-/* The description of the app's source. e.g. 'Source: Mac App Store' */
-"AppSource" = "ソース: %@";
-
 /* Update String */
 "UpdateAction" = "更新";
 
 /* Update progress state of waiting to start an update */
 "WaitingUpdateStatus" = "待機中";
-/* Describes how many apps are in a section, number of apps is inserted in placeholder. */
-"SectionTitle" = "%1$@ <u>(%2$@)</u>";
-
 /* Title of alert stating that an error occurred during an app update. The placeholder %@ will be replaced with the name of the app. */
 "UpdateErrorAlertTitle" = "%@の更新中にエラーが発生しました。";
 

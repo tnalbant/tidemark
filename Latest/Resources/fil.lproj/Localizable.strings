@@ -1,6 +1,3 @@
-/* The title of a section divider in the app list. The first placeholder is the name of the section. The value in paranthesis describes how many apps are in that section, number of apps is inserted in the second placeholder. Use the HTML underline tag <u> to mark the deemphasized part of the text, which should be the count. Example: 'Installed Apps (42)' */
-"SectionTitle" = "%1$@ <u>(%2$@)</u>";
-
 /* Title of alert stating that an error occurred during an app update. The placeholder %@ will be replaced with the name of the app. */
 "UpdateErrorAlertTitle" = "May naganap na error habang ina-update ang %@.";
 
@@ -66,9 +63,6 @@
 
 /* Description of release notes empty state */
 "NoAppSelectedDescription" = "Pumili ng app mula sa listahan para basahin ang mga release notes.";
-
-/* The description of the app's source. e.g. 'Source: Mac App Store' */
-"AppSource" = "Pinagmulan: %@";
 
 /* Update String */
 "UpdateAction" = "I-update";

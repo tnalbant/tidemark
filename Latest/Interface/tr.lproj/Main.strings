@@ -1,12 +1,6 @@
 
-/* Class = "NSMenuItem"; title = "Update"; ObjectID = "00n-xr-jcQ"; */
-"00n-xr-jcQ.title" = "Güncelle";
-
 /* Class = "NSMenuItem"; title = "Find and Replace…"; ObjectID = "1Gu-Ep-ZWZ"; */
 "1Gu-Ep-ZWZ.title" = "Bul ve Değiştir…";
-
-/* Class = "NSMenuItem"; title = "Menu"; ObjectID = "1Z9-ws-FMW"; */
-"1Z9-ws-FMW.title" = "Menü";
 
 /* Class = "NSMenuItem"; title = "Enter Full Screen"; ObjectID = "4J7-dP-txa"; */
 "4J7-dP-txa.title" = "Tam Ekran Modu";
@@ -33,15 +27,6 @@
 /* Class = "NSMenuItem"; title = "Data Detectors"; ObjectID = "65u-P1-4rd"; */
 "65u-P1-4rd.title" = "Veri Dedektörleri";
 
-/* Class = "NSTextFieldCell"; title = "<dnl>"; ObjectID = "6YS-DP-XWA"; */
-"6YS-DP-XWA.title" = "<dnl>";
-
-/* Class = "NSTextFieldCell"; title = "No Updates Available"; ObjectID = "D2N-5U-W7Z"; */
-"D2N-5U-W7Z.title" = "Mevcut güncelleme yok";
-
-/* Class = "NSMenu"; title = "Menu"; ObjectID = "Ake-Tt-cX3"; */
-"Ake-Tt-cX3.title" = "Menü";
-
 /* Class = "NSMenuItem"; title = "Settings…"; ObjectID = "BOF-NM-1cW"; */
 "BOF-NM-1cW.title" = "Ayarlar…";
 
@@ -56,9 +41,6 @@
 
 /* Class = "NSMenuItem"; title = "Tidemark Help"; ObjectID = "FKE-Sm-Kum"; */
 "FKE-Sm-Kum.title" = "Tidemark Yardım";
-
-/* Class = "NSButton"; ibShadowedToolTip = "Reload"; ObjectID = "FM4-aR-lhK"; */
-"FM4-aR-lhK.ibShadowedToolTip" = "Tekrar yükle";
 
 /* Class = "NSMenuItem"; title = "Text Replacement"; ObjectID = "G1D-lo-gfr"; */
 "G1D-lo-gfr.title" = "Metin Değiştirme";
@@ -93,9 +75,6 @@
 /* Class = "NSMenu"; title = "Spelling"; ObjectID = "ucY-cy-GON"; */
 "ucY-cy-GON.title" = "Yazım";
 
-/* Class = "NSToolbarItem"; paletteLabel = "Reload"; ObjectID = "ZWx-q6-TJz"; */
-"ZWx-q6-TJz.paletteLabel" = "Yenile";
-
 /* Class = "NSMenu"; title = "View"; ObjectID = "HyV-fh-RgO"; */
 "HyV-fh-RgO.title" = "Görünüm";
 
@@ -107,12 +86,6 @@
 
 /* Class = "NSMenu"; title = "Services"; ObjectID = "hz9-B4-Xy5"; */
 "hz9-B4-Xy5.title" = "Servisler";
-
-/* Class = "NSMenuItem"; title = "Open"; ObjectID = "w14-Ia-4l9"; */
-"w14-Ia-4l9.title" = "Aç";
-
-/* Class = "NSTextFieldCell"; title = "Multiline Label"; ObjectID = "spt-ns-lYo"; */
-"spt-ns-lYo.title" = "Çok Satırlı Etiket";
 
 /* Class = "NSMenu"; title = "File"; ObjectID = "bib-Uj-vzu"; */
 "bib-Uj-vzu.title" = "Dosya";
@@ -126,9 +99,6 @@
 /* Class = "NSMenuItem"; title = "Check for Updates…"; ObjectID = "c4C-I9-Gd0"; */
 "c4C-I9-Gd0.title" = "Güncellemeleri Denetle…";
 
-/* Class = "NSToolbarItem"; paletteLabel = "Progress"; ObjectID = "OLo-39-3Sm"; */
-"OLo-39-3Sm.paletteLabel" = "İlerleme";
-
 /* Class = "NSMenuItem"; title = "Speech"; ObjectID = "y5A-ib-gR6"; */
 "y5A-ib-gR6.title" = "Konuşma";
 
@@ -140,12 +110,6 @@
 
 /* Class = "NSMenuItem"; title = "Delete"; ObjectID = "mS9-zq-Dvi"; */
 "mS9-zq-Dvi.title" = "Sil";
-
-/* Class = "NSToolbarItem"; label = "Reload"; ObjectID = "ZWx-q6-TJz"; */
-"ZWx-q6-TJz.label" = "Yenile";
-
-/* Class = "NSMenuItem"; title = "Donate"; ObjectID = "o46-Ym-MCY"; */
-"o46-Ym-MCY.title" = "Bağış";
 
 /* Class = "NSMenuItem"; title = "Smart Copy/Paste"; ObjectID = "iUE-OL-cvh"; */
 "iUE-OL-cvh.title" = "Akıllı Kopyala/Yapıştır";
@@ -161,9 +125,6 @@
 
 /* Class = "NSMenuItem"; title = "Check Document Now"; ObjectID = "eIs-LJ-TQe"; */
 "eIs-LJ-TQe.title" = "Belgeyi Şimdi Denetle";
-
-/* Class = "NSMenuItem"; title = "Show in Finder"; ObjectID = "h9B-7u-6ru"; */
-"h9B-7u-6ru.title" = "Finder'da Göster";
 
 /* Class = "NSMenu"; title = "Find"; ObjectID = "aCF-1x-0c1"; */
 "aCF-1x-0c1.title" = "Bul";
@@ -231,17 +192,11 @@
 /* Class = "NSMenuItem"; title = "Update"; ObjectID = "IAo-SY-fd9"; */
 "IAo-SY-fd9.title" = "Güncelleme";
 
-/* Class = "NSToolbarItem"; label = "Update All"; ObjectID = "qS5-vO-h2j"; */
-"qS5-vO-h2j.label" = "Tümünü Güncelle";
-
 /* Class = "NSMenuItem"; title = "Show Ignored Apps"; ObjectID = "Rh5-N3-X6H"; */
 "Rh5-N3-X6H.title" = "Yoksayılmış Uygulamaları Göster";
 
 /* Class = "NSMenuItem"; title = "Smart Dashes"; ObjectID = "uw5-pW-jNu"; */
 "uw5-pW-jNu.title" = "Akıllı Çizgiler";
-
-/* Class = "NSToolbarItem"; paletteLabel = "Update All"; ObjectID = "qS5-vO-h2j"; */
-"qS5-vO-h2j.paletteLabel" = "Tümünü Güncelle";
 
 /* Class = "NSMenuItem"; title = "Make Upper Case"; ObjectID = "Xng-11-x9Q"; */
 "Xng-11-x9Q.title" = "Büyük Harf Yap";
@@ -264,17 +219,11 @@
 /* Class = "NSMenuItem"; title = "Make Lower Case"; ObjectID = "SKi-gD-wYr"; */
 "SKi-gD-wYr.title" = "Küçük Harf Yap";
 
-/* Class = "NSToolbarItem"; label = "Progress"; ObjectID = "OLo-39-3Sm"; */
-"OLo-39-3Sm.label" = "İlerleme";
-
 /* Class = "NSMenuItem"; title = "Ignore"; ObjectID = "PS4-wi-kF9"; */
 "PS4-wi-kF9.title" = "Yoksay";
 
 /* Class = "NSMenuItem"; title = "Don't Ignore"; ObjectID = "Ljr-hV-usc"; */
 "Ljr-hV-usc.title" = "Yoksayma";
-
-/* Class = "NSButton"; ibShadowedToolTip = "Update All"; ObjectID = "wmL-ks-XSr"; */
-"wmL-ks-XSr.ibShadowedToolTip" = "Tümünü Güncelle";
 
 /* Class = "NSMenuItem"; title = "Minimize"; ObjectID = "OY7-WF-poV"; */
 "OY7-WF-poV.title" = "Küçült";
@@ -293,24 +242,15 @@
 
 /* Class = "NSMenuItem"; title = "Jump to Selection"; ObjectID = "pDo-aP-nIF"; */
 "pDo-aP-nIF.title" = "Seçime Atla";
-"3jr-8s-u5A.title" = "<dnl>";
-"DfQ-ss-Qv2.title" = "Ayarlar";
 "ivV-VN-4CO.title" = "Şuradan uygulamaları kontrol et:";
-"Pdj-YX-mnM.title" = "<dnl>";
 "Uax-et-NIt.title" = "Aç";
-"V9u-cb-GDY.title" = "<dnl>";
-"9ux-Hr-SHb.title" = "<dnl>";
 "Aeb-LJ-TzL.title" = "Dahil et:";
 "HfB-8a-u7P.title" = "Desteklenmeyen uygulamalar";
 "JNL-bS-gzr.title" = "Genel";
 "Mdn-MF-57Q.title" = "Güncelleme bilgisi olmayan uygulamaları göster.";
 "MRG-cS-c2g.title" = "Konumlar";
-"NC1-U2-waJ.title" = "<dnl>";
 "Ntm-I4-heJ.title" = "Sınırlı destekli uygulamalar";
-"NvM-TY-Zhn.title" = "<dnl>";
 "pNJ-Hl-Qxz.title" = "Sorunu Bildir…";
-"rG3-x9-kec.title" = "Sınırlı destekli uygulamaları listele. Güncelleme bilgileri eski veya hatalı olabilir ve güncellemeler Tidemark üzerinden doğrudan gerçekleştirilemez.\n";
-
 /* Class = "NSMenuItem"; title = "Skip This Version"; ObjectID = "Skp-v1-aBc"; */
 "Skp-v1-aBc.title" = "Bu Sürümü Atla";
 

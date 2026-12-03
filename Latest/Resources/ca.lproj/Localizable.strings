@@ -6,9 +6,6 @@
 
 /* Cancel button in an update dialogue */
 "CancelAction" = "Cancel · lar";
-/* Describes how many apps are in a section, number of apps is inserted in placeholder. */
-"SectionTitle" = "%1$@ <u>(%2$@)</u>";
-
 /* Touch Bar section title for available updates */
 "AvailableSection" = "Disponible";
 
@@ -41,9 +38,6 @@
 
 /* Touch Bar section title for installed apps */
 "InstalledSection" = "Instal·lat";
-
-/* The description of the app's source. e.g. 'Source: Mac App Store' */
-"AppSource" = "Font: %@";
 
 /* Table Section Header for already installed apps */
 "InstalledAppsSection" = "Aplicacions instal·lades";

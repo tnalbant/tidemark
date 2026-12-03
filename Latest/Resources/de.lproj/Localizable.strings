@@ -1,6 +1,3 @@
-/* The description of the app's source. e.g. 'Source: Mac App Store' */
-"AppSource" = "Quelle: %@";
-
 /* Error description when the attempt to update an app from the App Store failed because the user is not signed in with their App Store account. */
 "AppStoreNotSignedInError" = "Melde dich im Mac App Store an, um diese App zu aktualisieren.";
 
@@ -69,9 +66,6 @@
 
 /* Reveal in Finder Row action */
 "RevealAction" = "Zeigen";
-
-/* The title of a section divider in the app list. The first placeholder is the name of the section. The value in paranthesis describes how many apps are in that section, number of apps is inserted in the second placeholder. Use the HTML underline tag <u> to mark the deemphasized part of the text, which should be the count. Example: 'Installed Apps (42)' */
-"SectionTitle" = "%1$@ <u>(%2$@)</u>";
 
 /* Update String */
 "UpdateAction" = "Aktualisieren";

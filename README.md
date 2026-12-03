@@ -9,7 +9,7 @@ Tidemark is based on [Latest][1] by Max Langer. See [Credits](#credits) below.
 - **Sparkle apps** – reads the app's own Sparkle feed (stable channels only) and can install the update in place.
 - **Apps with their own updater** – VS Code–based apps (`product.json`) and Electron apps built with electron-builder (`app-update.yml`, generic and GitHub providers). Tidemark shows the new version and opens the app to update itself.
 - **Homebrew casks** – checks casks that Homebrew actually manages and can run the update through Homebrew.
-- **Mac App Store apps** – listed as installed apps, but not checked for updates.
+- **Mac App Store apps** – compared with Apple's public lookup service; "Update" opens the app's App Store page.
 
 ## What is different from Latest
 
@@ -19,13 +19,13 @@ Tidemark is based on [Latest][1] by Max Langer. See [Credits](#credits) below.
 - "Up to date" is shown only after a scan that proves it. Failed or partial scans are reported as such, and a scan or Homebrew update can never hang forever.
 - Version-scheme guard: a Homebrew cask that numbers versions differently from the app (for example by release year) does not produce a false update.
 - Skip This Version, first-seen dates when no release date exists, and GitHub release notes matched to the shown version.
-- A quieter, native AppKit redesign with better contrast and VoiceOver labels.
-- Mac App Store update support and the privileged install helper were removed.
-- Over 170 unit tests.
+- A SwiftUI interface with grouped cards, a glass sidebar, light and dark mode, better contrast and VoiceOver labels.
+- Installing App Store updates from inside the app and the privileged install helper were removed.
+- Over 200 unit tests.
 
 ## Installation
 
-There are no published releases yet. You can build Tidemark from source.
+Tidemark requires macOS 26 or later. There are no published releases yet. You can build Tidemark from source.
 
 ### Build from source
 

@@ -1,7 +1,6 @@
 "NoAppSelectedDescription" = "Dewiswch ap o'r rhestr i ddarllen ei nodiadau rhyddhau.";
 "UnsupportedLabel" = "Dim Cymorth";
 "LimitedSupportLabel" = "Cyfyngedig";
-"AppSource" = "Ffynhonnell: %@";
 "RemoteVersionFormat" = "Fersiwn newydd: %@";
 "ExternalUpdateActionWithAppName" = "yn %@";
 "UpdateAction" = "Diweddariad";
@@ -36,7 +35,6 @@
 "NameSortOption" = "Enw";
 "FullSupportDescription" = "Cefnogir yn llawn. Mae gwybodaeth ddibynadwy am y fersiwn ar gael, a gellir rheoli diweddariadau'n uniongyrchol o fewn yr ap.\n\nOs yw'r wybodaeth fersiwn a ddangosir yn anghywir, mae croeso i chi ysgrifennu adroddiad problem.";
 "IgnoredSection" = "Anwybyddu";
-"SectionTitle" = "%1$@ <u>(%2$@)</u>";
 "RetryAction" = "Ail geisiwch";
 "ExternalUpdateAction" = "Diweddaru yn %@";
 "DateSortOption" = "Dyddiad";

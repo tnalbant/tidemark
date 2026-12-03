@@ -1,8 +1,5 @@
 
 
-/* Describes how many apps are in a section, number of apps is inserted in placeholder. */
-"SectionTitle" = "%1$@ <u>(%2$@)</u>";
-
 /* Title of alert stating that an error occurred during an app update. The placeholder %@ will be replaced with the name of the app. */
 "UpdateErrorAlertTitle" = "เกิดข้อผิดพลาดขณะทำการอัปเดต %@.";
 
@@ -65,9 +62,6 @@
 
 /* Description of release notes empty state */
 "NoAppSelectedDescription" = "เลือกแอปจากรายการเพื่ออ่าน Release Notes";
-
-/* The description of the app's source. e.g. 'Source: Mac App Store' */
-"AppSource" = "มาจาก: %@";
 
 /* Update String */
 "UpdateAction" = "อัปเดต";

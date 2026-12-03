@@ -13,11 +13,7 @@ enum Theme {
 	/// Spacing between related elements.
 	enum Spacing {
 		static let extraSmall: CGFloat = 4
-		static let small: CGFloat = 8
 		static let medium: CGFloat = 12
-		static let large: CGFloat = 16
-		static let extraLarge: CGFloat = 20
-		static let huge: CGFloat = 24
 	}
 
 	/// Dynamic colors shared by the native interface.
@@ -61,66 +57,20 @@ enum Theme {
 		static var surface: NSColor { palette(dark: 0x1C1C1E, light: 0xFFFFFF) }
 		static var raisedSurface: NSColor { palette(dark: 0x2C2C2E, light: 0xE9E9EE) }
 		static var border: NSColor { palette(dark: 0x38383A, light: 0xDCDCE1) }
-		static var success: NSColor { .systemGreen }
-		static var warning: NSColor { .systemOrange }
 	}
 
 	/// Corner radii of the interface elements.
 	enum Radius {
-		static let control: CGFloat = 6
 		/// The badge for a compact inline status.
 		static let badge: CGFloat = 8
-		static let row: CGFloat = 12
 		static let card: CGFloat = 14
-		static let panel: CGFloat = 16
-		static let hero: CGFloat = 20
 	}
 
 	/// The fonts used throughout the interface.
 	enum Font {
-		/// The title of a window or a detail view.
-		static func title() -> NSFont {
-			.systemFont(ofSize: 20, weight: .semibold)
-		}
-
-		/// A large detail title.
-		static func display() -> NSFont {
-			.systemFont(ofSize: 24, weight: .semibold)
-		}
-
-		/// The title of an application row.
-		static func rowTitle() -> NSFont {
-			.systemFont(ofSize: 13, weight: .semibold)
-		}
-
-		/// A large sidebar headline.
-		static func headline() -> NSFont {
-			.systemFont(ofSize: 23, weight: .semibold)
-		}
-
-		/// The small uppercase label above the sidebar headline.
-		static func eyebrow() -> NSFont {
-			.systemFont(ofSize: 11, weight: .semibold)
-		}
-
 		/// The title of a section.
 		static func section() -> NSFont {
 			.systemFont(ofSize: 15, weight: .semibold)
-		}
-
-		/// The title inside a release-note card.
-		static func noteTitle() -> NSFont {
-			.systemFont(ofSize: 13, weight: .semibold)
-		}
-
-		/// Body copy inside a release-note card.
-		static func noteBody() -> NSFont {
-			.systemFont(ofSize: 12)
-		}
-
-		/// A prominent version string.
-		static func version() -> NSFont {
-			.monospacedDigitSystemFont(ofSize: 15, weight: .semibold)
 		}
 
 		/// Regular content.
@@ -131,11 +81,6 @@ enum Theme {
 		/// Secondary information.
 		static func caption() -> NSFont {
 			.systemFont(ofSize: 11)
-		}
-
-		/// Versions and counters, which should not change width while updating.
-		static func numeric() -> NSFont {
-			.monospacedDigitSystemFont(ofSize: 12, weight: .regular)
 		}
 	}
 

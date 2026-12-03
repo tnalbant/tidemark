@@ -8,6 +8,7 @@ import SwiftUI
 struct SidebarView: View {
 	@Bindable var model: AppListModel
 	@FocusState private var focus: Field?
+	@State private var didFocusList = false
 
 	private enum Field {
 		case search, list
@@ -93,7 +94,7 @@ struct SidebarView: View {
 	}
 
 	private var filterPicker: some View {
-		Picker("", selection: self.$model.filter) {
+		Picker(NSLocalizedString("ListFilterAccessibilityLabel", value: "Show apps", comment: "Accessible name of the sidebar list filter."), selection: self.$model.filter) {
 			ForEach(AppListSnapshot.ListFilter.allCases, id: \.self) { filter in
 				Text(filter.title).tag(filter)
 			}
@@ -121,6 +122,13 @@ struct SidebarView: View {
 			.scrollContentBackground(.hidden)
 			.environment(\.defaultMinListRowHeight, 46)
 			.focused(self.$focus, equals: .list)
+			.onAppear {
+				// AppKit hands the first text field the keyboard when the window opens; the list should have it,
+				// once, unless the user is already searching.
+				guard !self.didFocusList, self.model.query.isEmpty else { return }
+				self.didFocusList = true
+				DispatchQueue.main.async { self.focus = .list }
+			}
 			.onKeyPress(.return) {
 				guard let app = self.model.selectedApp else { return .ignored }
 				self.model.performPrimaryAction(on: app)

@@ -21,10 +21,10 @@ class AppStoreUpdateCheckerOperation: StatefulOperation, UpdateCheckerOperation,
 	}
 
 	static func canPerformUpdateCheck(forAppAt url: URL) -> Bool {
-		guard let receiptURL = Bundle(url: url)?.appStoreReceiptURL else { return false }
-
 		// Mac apps carry a receipt. iOS apps are wrapped in a macOS bundle and only come from the App Store.
-		return FileManager.default.fileExists(atPath: receiptURL.path) || receiptURL.path.contains("WrappedBundle")
+		return ["Contents/_MASReceipt/receipt", "WrappedBundle"].contains {
+			FileManager.default.fileExists(atPath: url.appendingPathComponent($0).path)
+		}
 	}
 
 	required init(with app: App.Bundle, repository: UpdateRepository?, completionBlock: @escaping UpdateCheckerCompletionBlock) {

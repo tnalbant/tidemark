@@ -1,8 +1,5 @@
 
 
-/* Describes how many apps are in a section, number of apps is inserted in placeholder. */
-"SectionTitle" = "%1$@ <u>(%2$@)</u>";
-
 /* Title of alert stating that an error occurred during an app update. The placeholder %@ will be replaced with the name of the app. */
 "UpdateErrorAlertTitle" = "%@ güncellenirken bir hata oluştu.";
 
@@ -65,9 +62,6 @@
 
 /* Description of release notes empty state */
 "NoAppSelectedDescription" = "Sürüm notlarını okumak için listeden bir uygulama seçin.";
-
-/* The description of the app's source. e.g. 'Source: Mac App Store' */
-"AppSource" = "Kaynak: %@";
 
 /* Update String */
 "UpdateAction" = "Güncelle";
@@ -170,7 +164,6 @@
 "EverythingUpToDateTitle" = "Her şey güncel";
 "NoUpdatesDescription" = "Yüklü uygulamalarınızda güncelleme olup olmadığını denetleyin.";
 "NoSearchResultsTitle" = "Eşleşen uygulama yok";
-"NoSearchResultsDescription" = "Farklı bir ad veya arama terimi deneyin.";
 "CheckAgainAction" = "Yeniden Denetle";
 "HiddenUpdatesTitle" = "Güncellemeler gizli";
 "HiddenUpdatesDescriptionOne" = "Bir uygulamanın güncellemesi var, ancak sınırlı destekli uygulamalar gizli.";
@@ -182,7 +175,6 @@
 "CompactVersionFormat" = "%1$@ → %2$@";
 "HomebrewBuiltInUpdateHint" = "Tidemark bu güncellemeyi Homebrew aracılığıyla doğrudan yükler.";
 "UpdateAllToolbarItemTitle" = "Tümünü Güncelle";
-"UpdateAllToolbarItemCount" = "Tümünü Güncelle (%d)";
 "UpdateSomeAppsCount" = "%d Uygulamayı Güncelle";
 
 /* Menu bar */
@@ -227,11 +219,7 @@
 "GenericChangelogVersionNotice" = "Bu genel bir changelog; seçili sürüme özgü olmayabilir.";
 "GenericChangelogSelectedVersion" = "Bu genel bir changelog; seçili sürüme (%@) özgü olmayabilir.";
 
-/* Toolbar, locations, and date semantics. */
-"ToolbarOneUpdate" = "1 güncelleme var";
-"ToolbarUpdatesAvailable" = "%d güncelleme var";
 "ReleaseDateTooltip" = "Sürüm tarihi";
-"LocationsColumnTitle" = "Konum / uygulama sayısı";
 "LocationColumnTitle" = "Konum";
 "AppCountColumnTitle" = "Uygulama sayısı";
 "DirectoryActionsAccessibilityLabel" = "Klasör işlemleri";
@@ -244,16 +232,11 @@
 "UserApplicationsLocation" = "Kullanıcı uygulamaları";
 "UserApplicationsLocationWithPath" = "Kullanıcı uygulamaları (%@)";
 
-/* Quiet Pro sidebar ve detay kartları. */
-"AppUpdatesEyebrow" = "UYGULAMA GÜNCELLEMELERİ";
-"AppsWaitingHeadline" = "%d uygulama seni bekliyor";
 "EverythingCurrentHeadline" = "Her şey güncel";
 "NothingToCheckHeadline" = "Denetlenecek uygulama yok";
 "ListFilterAll" = "Tümü";
 "ListFilterUpdates" = "Güncellemeler";
 "ListFilterInstalled" = "Yüklü";
-"ReleaseNotesTitle" = "Sürüm notları";
-"VersionEyebrow" = "SÜRÜM";
 "GeneralChangelogBadge" = "Genel changelog";
 "NewVersionReady" = "Yeni sürüm hazır";
 "VersionCurrent" = "Güncel";

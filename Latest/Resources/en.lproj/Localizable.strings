@@ -1,6 +1,3 @@
-/* The description of the app's source. e.g. 'Source: Mac App Store' */
-"AppSource" = "Source: %@";
-
 /* Error description when the attempt to update an app from the App Store failed because the user is not signed in with their App Store account. */
 /* Error description when the attempt to update an app from the App Store failed because the user is not signed in with their App Store account. */
 /* The source name of apps loaded from the App Store. */
@@ -101,9 +98,6 @@
 
 /* Reveal in Finder Row action */
 "RevealAction" = "Reveal";
-
-/* The title of a section divider in the app list. The first placeholder is the name of the section. The value in paranthesis describes how many apps are in that section, number of apps is inserted in the second placeholder. Use the HTML underline tag <u> to mark the deemphasized part of the text, which should be the count. Example: 'Installed Apps (42)' */
-"SectionTitle" = "%1$@ <u>(%2$@)</u>";
 
 /* Text for the given version number, e.g. "Version: 1.2.3" */
 "SingleCombinedVersionFormat" = "Version: %@";
@@ -219,7 +213,6 @@
 "MenuBarUpdatesAvailable" = "Tidemark — %d updates available";
 "MenuBarUpdatesSection" = "Available Updates";
 "NextAutomaticCheckFormat" = "Next automatic check: in %@";
-"NoSearchResultsDescription" = "Try a different name or search term.";
 "NoSearchResultsTitle" = "No matching apps";
 "NoUpdateChecksYet" = "No update check has run yet";
 "NoUpdatesDescription" = "Check your installed apps for available updates.";
@@ -236,7 +229,6 @@
 "SparkleSource" = "Sparkle";
 "StartupSection" = "Startup";
 "StatusSection" = "Status";
-"UpdateAllToolbarItemCount" = "Update All (%d)";
 "UpdateAllToolbarItemTitle" = "Update All";
 "UpdateSomeAppsCount" = "Update %d Apps";
 "UpdatesAvailable" = "%d updates available";
@@ -254,11 +246,7 @@
 "GenericChangelogVersionNotice" = "This is a general changelog and may not be specific to the selected version.";
 "GenericChangelogSelectedVersion" = "This is a general changelog and may not be specific to the selected version (%@).";
 
-/* Toolbar, locations, and date semantics. */
-"ToolbarOneUpdate" = "1 update available";
-"ToolbarUpdatesAvailable" = "%d updates available";
 "ReleaseDateTooltip" = "Release date";
-"LocationsColumnTitle" = "Location / app count";
 "LocationColumnTitle" = "Location";
 "AppCountColumnTitle" = "App count";
 "DirectoryActionsAccessibilityLabel" = "Directory actions";
@@ -271,16 +259,11 @@
 "UserApplicationsLocation" = "User applications";
 "UserApplicationsLocationWithPath" = "User applications (%@)";
 
-/* Quiet Pro sidebar and detail cards. */
-"AppUpdatesEyebrow" = "APP UPDATES";
-"AppsWaitingHeadline" = "%d apps waiting for you";
 "EverythingCurrentHeadline" = "Everything is up to date";
 "NothingToCheckHeadline" = "No apps to check";
 "ListFilterAll" = "All";
 "ListFilterUpdates" = "Updates";
 "ListFilterInstalled" = "Installed";
-"ReleaseNotesTitle" = "Release notes";
-"VersionEyebrow" = "VERSION";
 "GeneralChangelogBadge" = "General changelog";
 "NewVersionReady" = "New version ready";
 "VersionCurrent" = "Up to date";

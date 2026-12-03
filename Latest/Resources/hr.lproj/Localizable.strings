@@ -3,9 +3,6 @@
 
 /* Cancel button in an update dialogue */
 "CancelAction" = "Prekini";
-/* Describes how many apps are in a section, number of apps is inserted in placeholder. */
-"SectionTitle" = "%1$@ <u>(%2$@)</u>";
-
 /* Title of alert stating that an error occurred during an app update. The placeholder %@ will be replaced with the name of the app. */
 "UpdateErrorAlertTitle" = "Dogodila se greška prilikom aktualiziranja programa %@.";
 
@@ -71,9 +68,6 @@
 
 /* Description of release notes empty state */
 "NoAppSelectedDescription" = "Odaberi aplikaciju iz popisa čije napomene o izdanju želiš pročitati.";
-
-/* The description of the app's source. e.g. 'Source: Mac App Store' */
-"AppSource" = "Izvor: %@";
 
 /* Error message stating that update info could not be retrieved for a given app. */
 "UpdateInfoUnavailableError" = "Informacije o novim verzijama nisu dostupne";

@@ -1,3 +1,11 @@
+# Unreleased
+
+- Rebuilt interface in SwiftUI: new sidebar, detail view and settings, with grouped cards, a teal accent and light and dark mode.
+- Update buttons and progress now appear directly in the list.
+- The Touch Bar support was removed.
+- Requires macOS 26 or later.
+- Mac App Store apps are checked again; "Update" opens their App Store page.
+
 # Tidemark 0.13
 
 The first release under the name Tidemark, a modified version of Latest 0.10.3.
@@ -11,7 +19,7 @@ The first release under the name Tidemark, a modified version of Latest 0.10.3.
 - Release notes load only images from secure (HTTPS) addresses and nothing else from the web, and only web and mail links in them can be opened.
 - Requires HTTPS for update feeds and release notes.
 - A quieter, native redesign with better contrast and VoiceOver labels, and a new icon.
-- Mac App Store updates and the privileged install helper were removed.
+- Installing Mac App Store updates and the privileged install helper were removed.
 
 # Latest history
 

@@ -1,8 +1,5 @@
 
 
-/* Describes how many apps are in a section, number of apps is inserted in placeholder. */
-"SectionTitle" = "%1$@ <u>(%2$@)</u>";
-
 /* Title of alert stating that an error occurred during an app update. The placeholder %@ will be replaced with the name of the app. */
 "UpdateErrorAlertTitle" = "Ocorreu um erro a actualizar %@.";
 
@@ -74,9 +71,6 @@
 
 /* Description of release notes empty state */
 "NoAppSelectedDescription" = "Seleccione uma aplicação da lista para ler as notas de lançamento.";
-
-/* The description of the app's source. e.g. 'Source: Mac App Store' */
-"AppSource" = "Fonte: %@";
 
 /* Error message stating that update info could not be retrieved for a given app. */
 "UpdateInfoUnavailableError" = "Nenhuma actualização encontrada para esta app.";

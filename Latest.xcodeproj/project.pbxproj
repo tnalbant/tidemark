@@ -82,7 +82,6 @@
 		A10000000000000000000018 /* HomebrewUpdateOperationTest.swift in Sources */ = {isa = PBXBuildFile; fileRef = A10000000000000000000028 /* HomebrewUpdateOperationTest.swift */; };
 		A10000000000000000000019 /* AutomationSettingsTest.swift in Sources */ = {isa = PBXBuildFile; fileRef = A10000000000000000000029 /* AutomationSettingsTest.swift */; };
 		A10000000000000000000051 /* Theme.swift in Sources */ = {isa = PBXBuildFile; fileRef = A10000000000000000000041 /* Theme.swift */; };
-		A10000000000000000000052 /* SourceBadgeView.swift in Sources */ = {isa = PBXBuildFile; fileRef = A10000000000000000000042 /* SourceBadgeView.swift */; };
 		A10000000000000000000053 /* EmptyStateView.swift in Sources */ = {isa = PBXBuildFile; fileRef = A10000000000000000000043 /* EmptyStateView.swift */; };
 		A10000000000000000000055 /* VendorUpdateCheckerOperation.swift in Sources */ = {isa = PBXBuildFile; fileRef = A10000000000000000000054 /* VendorUpdateCheckerOperation.swift */; };
 		A10000000000000000000F02 /* AppStoreUpdateCheckerOperation.swift in Sources */ = {isa = PBXBuildFile; fileRef = A10000000000000000000F01 /* AppStoreUpdateCheckerOperation.swift */; };
@@ -301,7 +300,6 @@
 		A10000000000000000000F01 /* AppStoreUpdateCheckerOperation.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AppStoreUpdateCheckerOperation.swift; sourceTree = "<group>"; };
 		A10000000000000000000056 /* VendorUpdateCheckerOperationTest.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = VendorUpdateCheckerOperationTest.swift; sourceTree = "<group>"; };
 		A10000000000000000000041 /* Theme.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Theme.swift; sourceTree = "<group>"; };
-		A10000000000000000000042 /* SourceBadgeView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SourceBadgeView.swift; sourceTree = "<group>"; };
 		A10000000000000000000043 /* EmptyStateView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = EmptyStateView.swift; sourceTree = "<group>"; };
 		50C857312B23CD5200F5BF0B /* ro */ = {isa = PBXFileReference; lastKnownFileType = text.plist.strings; name = ro; path = ro.lproj/Main.strings; sourceTree = "<group>"; };
 		50C857322B23CD7D00F5BF0B /* ro */ = {isa = PBXFileReference; lastKnownFileType = text.plist.strings; name = ro; path = ro.lproj/InfoPlist.strings; sourceTree = "<group>"; };
@@ -630,7 +628,6 @@
 			isa = PBXGroup;
 			children = (
 				A10000000000000000000041 /* Theme.swift */,
-				A10000000000000000000042 /* SourceBadgeView.swift */,
 				A10000000000000000000043 /* EmptyStateView.swift */,
 			);
 			path = "Design System";
@@ -997,7 +994,6 @@
 				A10000000000000000000014 /* MenuBarController.swift in Sources */,
 				A10000000000000000000015 /* SettingsWindowManager.swift in Sources */,
 				A10000000000000000000051 /* Theme.swift in Sources */,
-				A10000000000000000000052 /* SourceBadgeView.swift in Sources */,
 				A10000000000000000000053 /* EmptyStateView.swift in Sources */,
 				B1DA696D4CAEE1F314D14FAE /* AutomationSettingsView.swift in Sources */,
 				B1B39CA4F62524C01124CF54 /* LocationsSettingsView.swift in Sources */,

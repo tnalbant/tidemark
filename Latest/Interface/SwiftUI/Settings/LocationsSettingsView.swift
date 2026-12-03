@@ -98,6 +98,9 @@ struct LocationsSettingsView: View {
 					.accessibilityLabel(remove)
 			}
 			.fixedSize()
+			.accessibilityElement(children: .contain)
+			.accessibilityLabel(NSLocalizedString("DirectoryActionsAccessibilityLabel", value: "Application directory actions", comment: "Accessible name for the add and remove directory controls."))
+			.accessibilityHint(NSLocalizedString("DirectoryActionsAccessibilityHelp", value: "Add a directory or remove the selected directory.", comment: "Accessible help for the add and remove directory controls."))
 		}
 		.padding(20)
 		.onAppear { self.model.reload() }

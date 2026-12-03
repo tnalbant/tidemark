@@ -1,4 +1,3 @@
-"AppSource" = "Andmeallikas: %@";
 "CancelAction" = "Katkesta";
 "LocalVersionFormat" = "Sinu versioon: %@";
 "NoAppSelectedDescription" = "Lugemaks rakenduse avaldamisega seotud teavet, vali ta loendist.";
@@ -36,7 +35,6 @@
 "NameSortOption" = "Nimi";
 "FullSupportDescription" = "Täismahuline tugi on olemas. Usaldusväärne versiooniteave on saadaval ja uuendusi saab hallata otse siin rakenduses.\n\nKui näidatud versiooniteave pole õige, siis palun koosta asjakohane veateade.";
 "IgnoredSection" = "Eiratud";
-"SectionTitle" = "%1$@ <u>(%2$@)</u>";
 "RetryAction" = "Proovi uuesti";
 "ExternalUpdateAction" = "Uuenda rakenduses %@";
 "DateSortOption" = "Kuupäev";
