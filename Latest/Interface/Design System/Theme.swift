@@ -52,6 +52,10 @@ enum Theme {
 		/// The text drawn on a solid `accent` fill.
 		static var onAccent: NSColor { palette(dark: 0x04201C, light: 0xFFFFFF) }
 
+		/// Text of list rows. Unlike the system label colors it does not turn white in a highlighted row.
+		static var text: NSColor { palette(dark: 0xFFFFFF, light: 0x1C1C1E) }
+		static var secondaryText: NSColor { palette(dark: 0xAEAEB2, light: 0x55555A) }
+
 		static var sidebar: NSColor { palette(dark: 0x1C1C1E, light: 0xF2F2F7) }
 		static var windowBackground: NSColor { palette(dark: 0x000000, light: 0xF2F2F7) }
 		static var surface: NSColor { palette(dark: 0x1C1C1E, light: 0xFFFFFF) }

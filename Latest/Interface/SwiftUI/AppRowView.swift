@@ -54,6 +54,7 @@ struct AppRowView: View {
 			VStack(alignment: .leading, spacing: 2) {
 				Text(self.name)
 					.font(.system(size: 13, weight: .semibold))
+					.foregroundStyle(Color(nsColor: Theme.Color.text))
 					.lineLimit(1)
 					.help(self.row.errorText ?? self.row.name)
 				// The date gives way before the version numbers are cut off.
@@ -62,7 +63,7 @@ struct AppRowView: View {
 					self.metadata(showingDate: false)
 				}
 				.font(.system(size: 11.5))
-				.foregroundStyle(.secondary)
+				.foregroundStyle(Color(nsColor: Theme.Color.secondaryText))
 			}
 			.frame(maxWidth: .infinity, alignment: .leading)
 			.accessibilityElement(children: .combine)
@@ -93,8 +94,8 @@ struct AppRowView: View {
 	private var name: AttributedString {
 		var name = AttributedString(self.row.name)
 		guard !self.query.isEmpty, let range = name.range(of: self.query, options: .caseInsensitive) else { return name }
-		name.foregroundColor = .secondary
-		name[range].foregroundColor = .primary
+		name.foregroundColor = Color(nsColor: Theme.Color.secondaryText)
+		name[range].foregroundColor = Color(nsColor: Theme.Color.text)
 		return name
 	}
 

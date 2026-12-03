@@ -22,4 +22,21 @@ final class RedesignThemeTest: XCTestCase {
 		XCTAssertEqual(hex(Theme.Color.accent, .aqua), 0x0C7A6F)
 		XCTAssertEqual(hex(Theme.Color.accent, .darkAqua), 0x3ED0BD)
 	}
+
+	/// The list highlights the selected row itself; its text must not turn white on the soft tint.
+	func testRowTextStaysReadableOnTheSelectionTint() {
+		func channels(_ value: UInt32) -> [Double] { [16, 8, 0].map { Double((value >> $0) & 0xff) / 255 } }
+		func luminance(_ c: [Double]) -> Double {
+			let l = c.map { $0 <= 0.04045 ? $0 / 12.92 : pow(($0 + 0.055) / 1.055, 2.4) }
+			return 0.2126 * l[0] + 0.7152 * l[1] + 0.0722 * l[2]
+		}
+		for appearance in [NSAppearance.Name.aqua, .darkAqua] {
+			let alpha = appearance == .darkAqua ? 0.18 : 0.14
+			let tint = zip(channels(hex(Theme.Color.accent, appearance)), channels(hex(Theme.Color.surface, appearance))).map { $0 * alpha + $1 * (1 - alpha) }
+			for color in [Theme.Color.text, Theme.Color.secondaryText] {
+				let pair = [luminance(channels(hex(color, appearance))), luminance(tint)].sorted()
+				XCTAssertGreaterThanOrEqual((pair[1] + 0.05) / (pair[0] + 0.05), 4.5, appearance.rawValue)
+			}
+		}
+	}
 }

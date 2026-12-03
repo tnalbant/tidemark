@@ -175,18 +175,21 @@ struct SidebarView: View {
 
 	private func row(_ row: AppRow, in section: ListSection) -> some View {
 		let isSelected = self.model.selection == row.id
-		let isFirst = section.rows.first?.id == row.id
+		let isFirst = section.rows.first?.id == row.id && !isSelected
 		let isLast = section.rows.last?.id == row.id
-		let shape = UnevenRoundedRectangle(topLeadingRadius: isFirst ? 14 : 0, bottomLeadingRadius: isLast ? 14 : 0, bottomTrailingRadius: isLast ? 14 : 0, topTrailingRadius: isFirst ? 14 : 0)
+		let shape = UnevenRoundedRectangle(topLeadingRadius: isFirst ? 14 : 0, bottomLeadingRadius: isLast && !isSelected ? 14 : 0, bottomTrailingRadius: isLast && !isSelected ? 14 : 0, topTrailingRadius: isFirst ? 14 : 0)
 		return AppRowView(row: row, query: self.model.query)
 			.tag(row.id)
 			.id(row.id)
 			.listRowSeparator(isLast ? .hidden : .visible, edges: .bottom)
 			.listRowSeparator(.hidden, edges: .top)
+			// The selected row paints a soft tint over the whole system highlight; the row text has
+			// fixed colors that stay readable on it.
 			.listRowBackground(
-				shape.fill(Color(nsColor: Theme.Color.surface).opacity(0.75))
+				shape.fill(Color(nsColor: Theme.Color.surface).opacity(isSelected ? 1 : 0.75))
 					.overlay(shape.fill(Color(nsColor: Theme.Color.accentSoft)).opacity(isSelected ? 1 : 0))
-					.padding(.horizontal, 8)
+					.padding(.horizontal, isSelected ? 0 : 8)
+					.padding(.vertical, isSelected ? -3 : 0)
 			)
 			.listRowInsets(EdgeInsets(top: 2, leading: 8, bottom: 2, trailing: 8))
 			.swipeActions(edge: .leading) {
