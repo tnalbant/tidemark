@@ -350,23 +350,22 @@ extension UpdateCheckCoordinator {
 	}
 
 	/// Returns the update source for the app at the given url.
+	///
+	/// App Store apps are recognized first: their updates come from the store, even if the bundle also
+	/// carries another updater.
 	static func source(forAppAt url: URL) -> App.Source? {
-		if isAppStoreApp(at: url) {
+		if AppStoreUpdateCheckerOperation.canPerformUpdateCheck(forAppAt: url) {
 			return .appStore
 		}
 
 		return Self.availableOperations.first { $0.canPerformUpdateCheck(forAppAt: url) }?.sourceType
 	}
 
-	/// App Store apps remain visible as installed apps, but are never checked for updates.
-	private static func isAppStoreApp(at url: URL) -> Bool {
-		guard let bundle = Bundle(url: url), let receiptURL = bundle.appStoreReceiptURL else { return false }
-		return FileManager.default.fileExists(atPath: receiptURL.path)
-	}
-
 	/// Returns the update check operation for the given app bundle.
 	static func operation(forChecking bundle: App.Bundle, repository: UpdateRepository?, completion: @escaping UpdateCheckerOperation.UpdateCheckerCompletionBlock) -> UpdateCheckerOperation? {
-		guard bundle.source != .appStore else { return nil }
+		if bundle.source == .appStore {
+			return AppStoreUpdateCheckerOperation(with: bundle, repository: repository, completionBlock: completion)
+		}
 		return Self.availableOperations.first { $0.sourceType == bundle.source }?.init(with: bundle, repository: repository, completionBlock: completion)
 	}
 	

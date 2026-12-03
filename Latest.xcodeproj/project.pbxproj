@@ -86,6 +86,7 @@
 		A10000000000000000000052 /* SourceBadgeView.swift in Sources */ = {isa = PBXBuildFile; fileRef = A10000000000000000000042 /* SourceBadgeView.swift */; };
 		A10000000000000000000053 /* EmptyStateView.swift in Sources */ = {isa = PBXBuildFile; fileRef = A10000000000000000000043 /* EmptyStateView.swift */; };
 		A10000000000000000000055 /* VendorUpdateCheckerOperation.swift in Sources */ = {isa = PBXBuildFile; fileRef = A10000000000000000000054 /* VendorUpdateCheckerOperation.swift */; };
+		A10000000000000000000F02 /* AppStoreUpdateCheckerOperation.swift in Sources */ = {isa = PBXBuildFile; fileRef = A10000000000000000000F01 /* AppStoreUpdateCheckerOperation.swift */; };
 		A10000000000000000000057 /* VendorUpdateCheckerOperationTest.swift in Sources */ = {isa = PBXBuildFile; fileRef = A10000000000000000000056 /* VendorUpdateCheckerOperationTest.swift */; };
 		50C9F0F5234637BD00FD1802 /* UpdateCheckerOperation.swift in Sources */ = {isa = PBXBuildFile; fileRef = 50C9F0F4234637BD00FD1802 /* UpdateCheckerOperation.swift */; };
 		50C9F10C234641E000FD1802 /* SparkleCheckerOperation.swift in Sources */ = {isa = PBXBuildFile; fileRef = 50C9F10B234641E000FD1802 /* SparkleCheckerOperation.swift */; };
@@ -301,6 +302,7 @@
 		A10000000000000000000028 /* HomebrewUpdateOperationTest.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = HomebrewUpdateOperationTest.swift; sourceTree = "<group>"; };
 		A10000000000000000000029 /* AutomationSettingsTest.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AutomationSettingsTest.swift; sourceTree = "<group>"; };
 		A10000000000000000000054 /* VendorUpdateCheckerOperation.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = VendorUpdateCheckerOperation.swift; sourceTree = "<group>"; };
+		A10000000000000000000F01 /* AppStoreUpdateCheckerOperation.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AppStoreUpdateCheckerOperation.swift; sourceTree = "<group>"; };
 		A10000000000000000000056 /* VendorUpdateCheckerOperationTest.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = VendorUpdateCheckerOperationTest.swift; sourceTree = "<group>"; };
 		A10000000000000000000041 /* Theme.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Theme.swift; sourceTree = "<group>"; };
 		A10000000000000000000042 /* SourceBadgeView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SourceBadgeView.swift; sourceTree = "<group>"; };
@@ -591,6 +593,7 @@
 			children = (
 				50C9F0F4234637BD00FD1802 /* UpdateCheckerOperation.swift */,
 				A10000000000000000000054 /* VendorUpdateCheckerOperation.swift */,
+				A10000000000000000000F01 /* AppStoreUpdateCheckerOperation.swift */,
 				5040D45928DBB753009BF379 /* Homebrew */,
 				5053159027DD447A002F8F3C /* Sparkle */,
 			);
@@ -1013,6 +1016,7 @@
 				A10000000000000000000052 /* SourceBadgeView.swift in Sources */,
 				A10000000000000000000053 /* EmptyStateView.swift in Sources */,
 				A10000000000000000000055 /* VendorUpdateCheckerOperation.swift in Sources */,
+				A10000000000000000000F02 /* AppStoreUpdateCheckerOperation.swift in Sources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};

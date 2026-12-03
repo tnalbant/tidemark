@@ -28,11 +28,39 @@ final class AppStorePolicyRegressionTest: XCTestCase {
 		)
 	}
 
-	func testAppStoreAppsHaveNoUpdateOperationOrBuiltInSupport() {
+	func testAppStoreAppsAreCheckedButNotUpdatedInApp() {
 		let appBundle = bundle(source: .appStore)
 		let app = App(bundle: appBundle, update: nil, isIgnored: false)
-		XCTAssertFalse(app.supported)
-		XCTAssertNil(UpdateCheckCoordinator.operation(forChecking: appBundle, repository: nil) { _ in })
+		XCTAssertTrue(app.supported)
+		XCTAssertEqual(App.Source.appStore.supportState, .limited)
+		XCTAssertTrue(UpdateCheckCoordinator.operation(forChecking: appBundle, repository: nil) { _ in } is AppStoreUpdateCheckerOperation)
+	}
+
+	func testAppStoreLookupDecodesAndOpensTheStorePage() throws {
+		let json = """
+		{"resultCount":1,"results":[{"version":"14.2","releaseNotes":"Fixes <b>bugs</b>\\n& more","currentVersionReleaseDate":"2026-11-20T08:00:00Z","trackViewUrl":"https://apps.apple.com/tr/app/pages/id409201541?mt=12","minimumOsVersion":"15.0"}]}
+		"""
+		let entry = try XCTUnwrap(JSONDecoder().decode(AppStoreLookup.self, from: Data(json.utf8)).results.first)
+		XCTAssertEqual(entry.versionNumber, "14.2")
+		XCTAssertEqual(entry.pageURL.scheme, "macappstore")
+		XCTAssertEqual(entry.pageURL.host, "apps.apple.com")
+		XCTAssertNotNil(entry.date)
+		XCTAssertEqual(entry.minimumOSVersion?.majorVersion, 15)
+		guard case .html(let html) = entry.releaseNotes else { return XCTFail("Expected HTML notes") }
+		XCTAssertEqual(html, "Fixes &lt;b&gt;bugs&lt;/b&gt;<br>&amp; more")
+	}
+
+	func testAppStoreLookupRejectsForeignPages() {
+		XCTAssertNil(AppStoreEntry.storePageURL(from: "https://example.com/app/id1"))
+		XCTAssertNil(AppStoreEntry.storePageURL(from: "http://apps.apple.com/app/id1"))
+		XCTAssertNotNil(AppStoreEntry.storePageURL(from: "https://apps.apple.com/app/id1"))
+	}
+
+	func testAppStoreLookupURL() throws {
+		let url = try XCTUnwrap(AppStoreUpdateCheckerOperation.lookupURL(bundleIdentifier: "com.apple.iWork.Pages", entity: "desktopSoftware", region: "TR"))
+		XCTAssertEqual(url.host, "itunes.apple.com")
+		XCTAssertTrue(url.absoluteString.contains("bundleId=com.apple.iWork.Pages"))
+		XCTAssertTrue(url.absoluteString.contains("country=TR"))
 	}
 
 	func testBulkUpdateDoesNotLaunchExternalUpdater() {

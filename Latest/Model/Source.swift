@@ -18,7 +18,7 @@ extension App {
 		/// The Sparkle Updater is the update source.
 		case sparkle
 		
-		/// The Mac App Store is the app source; updates are not checked.
+		/// The Mac App Store is the app source; updates are checked, and installed in the App Store app.
 		case appStore
 		
 		/// Homebrew is the update source.
@@ -93,11 +93,11 @@ extension App.Source {
 	/// Whether the source is supported by the app.
 	var supportState: SupportState {
 		switch self {
-		case .none, .appStore:
+		case .none:
 			return .none
 		case .sparkle:
 			return .full
-		case .homebrew, .vendor:
+		case .homebrew, .vendor, .appStore:
 			return .limited
 		}
 	}

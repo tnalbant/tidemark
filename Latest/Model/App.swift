@@ -111,7 +111,7 @@ extension App {
 	
 	/// Whether the app can be updated within Latest.
 	var supported: Bool {
-		return self.source != .none && self.source != .appStore
+		return self.source != .none
 	}
 	
 	/// A key for caches that must survive the app object being replaced.
