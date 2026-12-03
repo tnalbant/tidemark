@@ -107,7 +107,7 @@ struct AppRowView: View {
 		if self.row.app.latestUpdateDate != nil {
 			return NSLocalizedString("ReleaseDateTooltip", value: "Release date", comment: "Tooltip for a date supplied by the update source.")
 		}
-		return NSLocalizedString("FirstSeenDateTooltip", comment: "Tooltip of the date column, shown when the update source does not provide a release date and the date therefore marks when the update was first seen.")
+		return NSLocalizedString("FirstSeenDateTooltip", value: "Tidemark first saw this version on this date", comment: "Tooltip of the date column, shown when the update source does not provide a release date and the date therefore marks when the update was first seen.")
 	}
 }
 

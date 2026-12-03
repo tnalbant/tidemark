@@ -34,7 +34,7 @@ struct SidebarView: View {
 
 	private var header: some View {
 		HStack(spacing: 8) {
-			Text(NSLocalizedString("SidebarTitle", comment: "Large title above the app list."))
+			Text(NSLocalizedString("SidebarTitle", value: "Updates", comment: "Large title above the app list."))
 				.font(.system(size: 26, weight: .bold))
 				.lineLimit(1)
 				.minimumScaleFactor(0.7)
@@ -60,8 +60,8 @@ struct SidebarView: View {
 			.buttonStyle(.glass)
 			.buttonBorderShape(.circle)
 			.disabled(self.model.isChecking)
-			.help(NSLocalizedString("CheckForUpdatesToolbarItemToolTip", comment: "Tool tip of a toolbar button that checks for updates"))
-			.accessibilityLabel(NSLocalizedString("CheckForUpdatesToolbarItemToolTip", comment: "Tool tip of a toolbar button that checks for updates"))
+			.help(NSLocalizedString("CheckForUpdatesToolbarItemToolTip", value: "Check for Updates", comment: "Tool tip of a toolbar button that checks for updates"))
+			.accessibilityLabel(NSLocalizedString("CheckForUpdatesToolbarItemToolTip", value: "Check for Updates", comment: "Tool tip of a toolbar button that checks for updates"))
 		}
 		.padding(.horizontal, 16)
 	}
@@ -160,7 +160,7 @@ struct SidebarView: View {
 				Button(self.updateAllTitle(for: section)) { self.model.updateAll() }
 					.buttonStyle(.plain)
 					.foregroundStyle(Color(nsColor: Theme.Color.accentText))
-					.help(NSLocalizedString("UpdateAllToolbarItemToolTip", comment: "Tool tip of a toolbar button that performs updates for all apps with update available"))
+					.help(NSLocalizedString("UpdateAllToolbarItemToolTip", value: "Update all Apps", comment: "Tool tip of a toolbar button that performs updates for all apps with update available"))
 			}
 		}
 		.font(.system(size: 11.5, weight: .semibold))

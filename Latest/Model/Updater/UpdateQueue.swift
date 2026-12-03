@@ -47,6 +47,17 @@ class UpdateQueue: OperationQueue, @unchecked Sendable {
 		return self.operation(for: identifier)?.progressState ?? .none
 	}
 	
+	/// The state to show for an app: that of its running operation, or else how the last one failed.
+	func displayState(for identifier: App.Bundle.Identifier) -> UpdateOperation.ProgressState {
+		if let operation = self.operation(for: identifier) {
+			return operation.progressState
+		}
+		return self.failures[identifier].map { .error($0) } ?? .none
+	}
+
+	/// The error of the last operation per app, kept until a new one reports. Only used on the main thread.
+	private var failures = [App.Bundle.Identifier: Error]()
+
 	override func addOperation(_ op: Operation) {
 		// Abort if the operation is of an unknown type
 		guard let operation = op as? UpdateOperation else {
@@ -94,8 +105,8 @@ class UpdateQueue: OperationQueue, @unchecked Sendable {
 		
 		observers[observer] = handler
 		
-		// Call handler immediately to propagate initial state
-		handler(self.state(for: identifier))
+		// Call handler immediately to propagate initial state, including a failure nobody watched
+		handler(self.displayState(for: identifier))
 		
 		// Update observers
 		self.observers[identifier] = observers
@@ -111,6 +122,11 @@ class UpdateQueue: OperationQueue, @unchecked Sendable {
 		let state = self.state(for: identifier)
 		
 		DispatchQueue.main.async {
+			if case .error(let error) = state {
+				self.failures[identifier] = error
+			} else {
+				self.failures[identifier] = nil
+			}
 			self.observers[identifier]?.forEach { (key: NSObject, handler: UpdateQueue.ObserverHandler) in
 				handler(state)
 			}

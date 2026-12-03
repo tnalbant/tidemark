@@ -25,3 +25,24 @@ final class RedesignSettingsTest: XCTestCase {
 		XCTAssertEqual(LocationsModel.displayName(for: URL(fileURLWithPath: "/tmp/Other Apps")), "Other Apps")
 	}
 }
+
+final class RedesignLocalizationTest: XCTestCase {
+	/// Languages without the new texts must show English, never the key itself.
+	func testNewInterfaceTextsHaveEnglishFallbacks() throws {
+		let source = URL(fileURLWithPath: #filePath).deletingLastPathComponent().deletingLastPathComponent().appendingPathComponent("Latest")
+		let german = try String(contentsOf: source.appendingPathComponent("Resources/de.lproj/Localizable.strings"), encoding: .utf8)
+		let views = source.appendingPathComponent("Interface/SwiftUI")
+		let files = try XCTUnwrap(FileManager.default.enumerator(at: views, includingPropertiesForKeys: nil)).compactMap { $0 as? URL }.filter { $0.pathExtension == "swift" }
+		XCTAssertFalse(files.isEmpty)
+		let call = try NSRegularExpression(pattern: "NSLocalizedString\\(\"([^\"]+)\",\\s*(value:)?")
+		var bare = Set<String>()
+		for file in files {
+			let text = try String(contentsOf: file, encoding: .utf8) as NSString
+			for match in call.matches(in: text as String, range: NSRange(location: 0, length: text.length)) where match.range(at: 2).location == NSNotFound {
+				let key = text.substring(with: match.range(at: 1))
+				if !german.contains("\"\(key)\"") { bare.insert(key) }
+			}
+		}
+		XCTAssertEqual(bare.sorted(), [])
+	}
+}

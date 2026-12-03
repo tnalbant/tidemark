@@ -35,7 +35,8 @@ enum AppActionState {
 		case .installing:
 			return .indeterminate(status: NSLocalizedString("InstallingUpdateStatus", comment: "Update progress state of installing an update"))
 		case .error(let error):
-			return .failed(error)
+			// With nothing left to update, an earlier failure no longer matters.
+			return updateAvailable ? .failed(error) : .open
 		case .cancelling:
 			return .indeterminate(status: NSLocalizedString("CancellingUpdateStatus", comment: "Update progress state of cancelling an update"))
 		}
@@ -90,8 +91,10 @@ final class AppActionModel {
 		UpdateQueue.shared.removeObserver(self.token, for: self.app.identifier)
 	}
 
-	/// Performs what the button currently offers. Failures are presented by the view.
-	func perform() {
+	/// Performs what the button currently offers, on the newest information about the app.
+	/// Failures are presented by the view.
+	func perform(_ latest: App) {
+		self.refresh(app: latest)
 		switch self.state {
 		case .update:
 			self.app.performUpdate()
@@ -104,7 +107,8 @@ final class AppActionModel {
 		}
 	}
 
-	func retry() {
+	func retry(_ latest: App) {
+		self.refresh(app: latest)
 		self.app.performUpdate()
 	}
 }

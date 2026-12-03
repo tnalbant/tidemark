@@ -96,12 +96,12 @@ struct DetailView: View {
 		let settings = AppListSettings.shared
 		return VStack(spacing: 0) {
 			if let version = app.localizedVersionInformation?.compact(updateAvailable: app.updateAvailable) {
-				self.informationRow(NSLocalizedString("DetailVersionLabel", comment: "Label of the version row.")) {
+				self.informationRow(NSLocalizedString("DetailVersionLabel", value: "Version", comment: "Label of the version row.")) {
 					Text(version).monospacedDigit().textSelection(.enabled)
 				}
 				Divider().padding(.leading, 16)
 			}
-			self.informationRow(NSLocalizedString("DetailStatusLabel", comment: "Label of the update status row.")) {
+			self.informationRow(NSLocalizedString("DetailStatusLabel", value: "Status", comment: "Label of the update status row.")) {
 				Text(VersionStatus.note(for: app))
 					.foregroundStyle(app.updateAvailable ? Color(nsColor: Theme.Color.accentText) : .secondary)
 					.help(app.error?.localizedDescription ?? "")
@@ -114,7 +114,7 @@ struct DetailView: View {
 			}
 			if settings.includeUnsupportedApps || settings.includeAppsWithLimitedSupport {
 				Divider().padding(.leading, 16)
-				self.informationRow(NSLocalizedString("DetailSupportLabel", comment: "Label of the support status row.")) {
+				self.informationRow(NSLocalizedString("DetailSupportLabel", value: "Support", comment: "Label of the support status row.")) {
 					Button { self.showsSupportInfo = true } label: {
 						HStack(spacing: 5) {
 							Image(nsImage: app.source.supportState.statusImage).accessibilityHidden(true)
@@ -160,7 +160,7 @@ struct DetailView: View {
 		case .notes(let text, let isGeneric):
 			VStack(alignment: .leading, spacing: 10) {
 				HStack {
-					Text(NSLocalizedString("WhatsNewTitle", comment: "Title above the release notes."))
+					Text(NSLocalizedString("WhatsNewTitle", value: "What’s New", comment: "Title above the release notes."))
 						.font(.system(size: 19, weight: .bold))
 						.accessibilityAddTraits(.isHeader)
 					Spacer()

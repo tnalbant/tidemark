@@ -62,4 +62,62 @@ final class RedesignActionStateTest: XCTestCase {
 		XCTAssertEqual(text, status("InstallingUpdateStatus"))
 		model.detach()
 	}
+
+	private func makeApp(_ name: String, remote: String? = nil, action: @escaping () -> Void = {}) -> App {
+		let url = URL(fileURLWithPath: "/Applications/\(name).app")
+		let bundle = App.Bundle(version: Version(versionNumber: "1.0", buildNumber: nil), name: name, bundleIdentifier: "com.example.\(name.lowercased())", fileURL: url, source: .vendor)
+		let update = remote.map { App.Update(app: bundle, remoteVersion: Version(versionNumber: $0, buildNumber: nil), minimumOSVersion: nil, source: .vendor, date: nil, releaseNotes: nil, updateAction: .external(label: name, block: { _ in action() })) }
+		return App(bundle: bundle, update: update.map { .success($0) }, isIgnored: false)
+	}
+
+	private func drainMainQueue() async {
+		await withCheckedContinuation { continuation in DispatchQueue.main.async { continuation.resume() } }
+	}
+
+	private func waitUntilRemoved(_ identifier: App.Bundle.Identifier) async {
+		await drainMainQueue()
+		for _ in 0..<300 where UpdateQueue.shared.contains(identifier) {
+			try? await Task.sleep(for: .milliseconds(10))
+		}
+		XCTAssertFalse(UpdateQueue.shared.contains(identifier))
+	}
+
+	@MainActor
+	func testFailureWhileNobodyWatchedIsStillShown() async {
+		let app = makeApp("RedesignFailed", remote: "2.0")
+		let operation = IdleUpdateOperation(bundleIdentifier: app.bundleIdentifier, appIdentifier: app.identifier)
+		UpdateQueue.shared.addOperation(operation)
+		operation.finish(with: LatestError.updateInfoUnavailable)
+		await waitUntilRemoved(app.identifier)
+
+		let model = AppActionModel(app: app)
+		guard case .failed = model.state else { return XCTFail("expected the earlier failure, got \(model.state)") }
+		model.detach()
+
+		// Once there is nothing left to update, the old failure no longer matters.
+		let current = AppActionModel(app: makeApp("RedesignFailed"))
+		guard case .open = current.state else { return XCTFail("expected open, got \(current.state)") }
+		current.detach()
+
+		// A new attempt replaces the failure.
+		let retry = IdleUpdateOperation(bundleIdentifier: app.bundleIdentifier, appIdentifier: app.identifier)
+		UpdateQueue.shared.addOperation(retry)
+		retry.cancel()
+		retry.finish()
+		await waitUntilRemoved(app.identifier)
+		let after = AppActionModel(app: app)
+		guard case .update = after.state else { return XCTFail("expected update, got \(after.state)") }
+		after.detach()
+	}
+
+	@MainActor
+	func testButtonActsOnTheNewestInformationAboutTheApp() async {
+		let performed = expectation(description: "newest update performed")
+		var performedOld = false
+		let model = AppActionModel(app: makeApp("RedesignNewer", remote: "2.0", action: { performedOld = true }))
+		model.perform(makeApp("RedesignNewer", remote: "3.0", action: { performed.fulfill() }))
+		await fulfillment(of: [performed], timeout: 2)
+		XCTAssertFalse(performedOld)
+		model.detach()
+	}
 }

@@ -19,7 +19,7 @@ struct ActionButton: View {
 	}
 
 	private var state: AppActionState {
-		self.model?.state ?? .make(UpdateQueue.shared.state(for: self.app.identifier), updateAvailable: self.app.updateAvailable)
+		self.model?.state ?? .make(UpdateQueue.shared.displayState(for: self.app.identifier), updateAvailable: self.app.updateAvailable)
 	}
 
 	var body: some View {
@@ -28,8 +28,9 @@ struct ActionButton: View {
 			.onDisappear { self.model?.detach() }
 			.onChange(of: self.app.identifier) { self.connect() }
 			.onChange(of: self.app.updateAvailable) { self.connect() }
+			.onChange(of: self.app.releaseNotesCacheKey) { self.connect() }
 			.alert(self.errorTitle, isPresented: Binding(get: { self.presentedError != nil }, set: { if !$0 { self.presentedError = nil } })) {
-				Button(NSLocalizedString("RetryAction", comment: "Button to retry an update in an error dialogue")) { self.model?.retry() }
+				Button(NSLocalizedString("RetryAction", comment: "Button to retry an update in an error dialogue")) { self.model?.retry(self.app) }
 				Button(NSLocalizedString("CancelAction", comment: "Cancel button in an update dialogue"), role: .cancel) {}
 			} message: {
 				Text(self.presentedError?.localizedDescription ?? "")
@@ -45,7 +46,7 @@ struct ActionButton: View {
 			self.capsule(NSLocalizedString("OpenAction", comment: "Action to open a given app."))
 		case .progress(let fraction, let status):
 			let hint = NSLocalizedString("CancelUpdateHint", value: "Click to cancel the update", comment: "Tooltip hint and accessibility help on the progress button of a running update.")
-			Button { self.model?.perform() } label: {
+			Button { self.model?.perform(self.app) } label: {
 				ZStack {
 					ProgressRing(fraction: fraction)
 					Image(systemName: "stop.fill").font(.system(size: 8))
@@ -76,7 +77,7 @@ struct ActionButton: View {
 	}
 
 	@ViewBuilder private func capsule(_ title: String) -> some View {
-		Button { self.model?.perform() } label: {
+		Button { self.model?.perform(self.app) } label: {
 			Text(title)
 				.font(.system(size: self.prominent ? 14 : 12, weight: .bold))
 				.lineLimit(1)

@@ -62,6 +62,17 @@ final class RedesignListModelTest: XCTestCase {
 		XCTAssertNotEqual(model.sections, before)
 	}
 
+	func testDetailIsRefreshedWhenACheckResultArrivesForAnUpToDateApp() {
+		let model = makeModel()
+		model.receive([app("Alpha")])
+		model.selection = app("Alpha").identifier
+		var shown = [App?]()
+		model.onSelectionChange = { shown.append($0) }
+		model.receive([app("Alpha", remote: "1.0")])
+		XCTAssertEqual(shown.count, 1)
+		XCTAssertEqual(shown.last??.remoteVersion?.versionNumber, "1.0")
+	}
+
 	func testSelectionFollowsIdentifierAcrossReorder() {
 		let model = makeModel()
 		model.receive([app("Alpha"), app("Beta")])
