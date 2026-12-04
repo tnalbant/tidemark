@@ -132,6 +132,28 @@ extension App {
 		return SkippedVersions.isSkipped(self.remoteVersion, for: self.bundleIdentifier)
 	}
 	
+	/// Until when the update of the app is snoozed, or `nil` if it is not snoozed.
+	var snoozedUntil: Date? {
+		return SnoozedUpdates.snoozedUntil(self.bundleIdentifier)
+	}
+
+	/// Whether the user snoozed the update of the app and the snooze has not ended yet.
+	var isSnoozed: Bool {
+		return SnoozedUpdates.isSnoozed(self.bundleIdentifier)
+	}
+
+	/// Whether the app has an update the user has not put aside: not ignored, not skipped and not snoozed.
+	///
+	/// Counts, badges, notifications and "Update All" are all based on this.
+	var isPendingUpdate: Bool {
+		return self.updateAvailable && !self.isIgnored && !self.isVersionSkipped && !self.isSnoozed
+	}
+
+	/// Whether the update of the app can be snoozed right now.
+	var canSnooze: Bool {
+		return self.isPendingUpdate
+	}
+
 	/// Whether the app should be visible in the app list with the given settings.
 	///
 	/// This is the single source of truth for the list filters, so counts shown in the
@@ -363,6 +385,7 @@ extension App {
 			|| old.remoteVersion != new.remoteVersion
 			|| old.updateAvailable != new.updateAvailable
 			|| old.isIgnored != new.isIgnored
+			|| old.snoozedUntil != new.snoozedUntil
 			|| old.source != new.source
 	}
 

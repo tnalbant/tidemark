@@ -81,7 +81,7 @@ struct AppRowView: View {
 			.frame(maxWidth: .infinity, alignment: .leading)
 			.accessibilityElement(children: .combine)
 			.accessibilityHint(self.row.errorText ?? "")
-			if self.row.updateAvailable && !self.row.isIgnored {
+			if self.row.updateAvailable && !self.row.isIgnored && self.row.snoozedUntil == nil {
 				ActionButton(app: self.row.app, prominent: false)
 			}
 		}
@@ -98,6 +98,11 @@ struct AppRowView: View {
 				Text("·")
 				Text(Self.dateFormatter.string(from: date))
 					.help(self.dateHint)
+			}
+			if let until = self.row.snoozedUntil {
+				Text("·")
+				Text(SnoozeText.until(until))
+					.help(SnoozeText.untilLong(until))
 			}
 		}
 		.lineLimit(1)
@@ -122,6 +127,22 @@ struct AppRowView: View {
 			return NSLocalizedString("ReleaseDateTooltip", value: "Release date", comment: "Tooltip for a date supplied by the update source.")
 		}
 		return NSLocalizedString("FirstSeenDateTooltip", value: "Tidemark first saw this version on this date", comment: "Tooltip of the date column, shown when the update source does not provide a release date and the date therefore marks when the update was first seen.")
+	}
+}
+
+/// Texts of the snooze commands and status.
+enum SnoozeText {
+	static var snooze: String { NSLocalizedString("SnoozeMenu", value: "Snooze", comment: "Title of the menu that hides an available update for a while.") }
+	static var cancel: String { NSLocalizedString("CancelSnoozeAction", value: "Cancel Snooze", comment: "Action that brings a snoozed update back immediately.") }
+
+	/// The short badge text of a row, e.g. "Until 12 Dec".
+	static func until(_ date: Date) -> String {
+		String(format: NSLocalizedString("SnoozedUntilShort", value: "Until %@", comment: "Secondary text of a row whose update is snoozed. The placeholder is a short date like 12 Dec."), date.formatted(.dateTime.day().month(.abbreviated)))
+	}
+
+	/// The longer statement of the detail column, e.g. "Snoozed until 12 Dec 2026".
+	static func untilLong(_ date: Date) -> String {
+		String(format: NSLocalizedString("SnoozedUntilLong", value: "Snoozed until %@", comment: "Tool tip and detail text for a snoozed update. The placeholder is a date."), date.formatted(date: .abbreviated, time: .omitted))
 	}
 }
 

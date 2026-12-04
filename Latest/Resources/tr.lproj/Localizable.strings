@@ -427,3 +427,36 @@
 
 /* Weekly summary notification body. The first placeholder is the number of apps, the second a list of app names. */
 "WeeklySummaryUpdates" = "%d güncelleme bekliyor: %@";
+
+/* Table Section Header for apps whose update is snoozed */
+"SnoozedAppsSection" = "Beklemede";
+
+/* Touch Bar section title for apps whose update is snoozed */
+"SnoozedSection" = "Beklemede";
+
+/* Title of the menu that hides an available update for a while. */
+"SnoozeMenu" = "Beklet";
+
+/* Action that brings a snoozed update back immediately. */
+"CancelSnoozeAction" = "Beklemeyi İptal Et";
+
+/* Snooze duration in the menu that hides an update for one week. */
+"SnoozeOneWeek" = "1 Hafta";
+
+/* Snooze duration in the menu that hides an update for two weeks. */
+"SnoozeTwoWeeks" = "2 Hafta";
+
+/* Snooze duration in the menu that hides an update for one month. */
+"SnoozeOneMonth" = "1 Ay";
+
+/* Secondary text of a row whose update is snoozed. The placeholder is a short date like 12 Dec. */
+"SnoozedUntilShort" = "%@ tarihine kadar";
+
+/* Tool tip and detail text for a snoozed update. The placeholder is a date. */
+"SnoozedUntilLong" = "%@ tarihine kadar beklemede";
+
+/* Tool tip of the Snooze menu in the detail column. */
+"SnoozeHelp" = "Bu güncellemeyi bir süre gizle. Süre dolunca kendiliğinden geri gelir.";
+
+/* Label of the row showing when a snoozed update comes back. */
+"DetailSnoozedUntilLabel" = "Bekleme bitişi";

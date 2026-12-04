@@ -9,7 +9,7 @@
 /// Describes the contents of the app list.
 ///
 /// This structure supports the following states:
-/// - All apps with updates available
+/// - All apps with updates available, followed by those whose update is snoozed
 /// - All installed apps, separated from the ones with updates through sections
 /// - A filtered list of apps based on a given filter string
 struct AppListSnapshot {
@@ -120,10 +120,13 @@ struct AppListSnapshot {
 		// Build the final list in one pass over the sorted apps.
 		var availableUpdates = [Entry]()
 		var installedUpdates = [Entry]()
+		var snoozedUpdates = [Entry]()
 		var ignoredUpdates = [Entry]()
 		for app in sorted.map(\.app) {
 			if app.isIgnored {
 				ignoredUpdates.append(.app(app))
+			} else if app.updateAvailable && app.isSnoozed {
+				snoozedUpdates.append(.app(app))
 			} else if app.updateAvailable {
 				availableUpdates.append(.app(app))
 			} else {
@@ -134,6 +137,9 @@ struct AppListSnapshot {
 		if !availableUpdates.isEmpty {
 			availableUpdates.insert(.section(Self.updatableAppsSection(withCount: availableUpdates.count)), at: 0)
 		}
+		if !snoozedUpdates.isEmpty {
+			snoozedUpdates.insert(.section(Self.snoozedAppsSection(withCount: snoozedUpdates.count)), at: 0)
+		}
 		if !installedUpdates.isEmpty {
 			installedUpdates.insert(.section(Self.updatedAppsSection(withCount: installedUpdates.count)), at: 0)
 		}
@@ -141,7 +147,7 @@ struct AppListSnapshot {
 			ignoredUpdates.insert(.section(Self.ignoredAppsSection(withCount: ignoredUpdates.count)), at: 0)
 		}
 		
-		return availableUpdates + installedUpdates + ignoredUpdates
+		return availableUpdates + snoozedUpdates + installedUpdates + ignoredUpdates
 	}
 	
 
@@ -185,6 +191,12 @@ struct AppListSnapshot {
 	private static func updatedAppsSection(withCount numberOfApps: Int) -> Section {
 		let title = NSLocalizedString("InstalledAppsSection", comment: "Table Section Header for already installed apps")
 		let shortTitle = NSLocalizedString("InstalledSection", comment: "Touch Bar section title for installed apps")
+		return Section(title: title, shortTitle: shortTitle, numberOfApps: numberOfApps)
+	}
+
+	private static func snoozedAppsSection(withCount numberOfApps: Int) -> Section {
+		let title = NSLocalizedString("SnoozedAppsSection", value: "Snoozed", comment: "Table Section Header for apps whose update is snoozed")
+		let shortTitle = NSLocalizedString("SnoozedSection", value: "Snoozed", comment: "Touch Bar section title for apps whose update is snoozed")
 		return Section(title: title, shortTitle: shortTitle, numberOfApps: numberOfApps)
 	}
 

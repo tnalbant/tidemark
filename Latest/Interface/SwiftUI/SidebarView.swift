@@ -249,7 +249,7 @@ struct SidebarView: View {
 					.tint(.gray)
 			}
 			.swipeActions(edge: .trailing) {
-				if row.updateAvailable && !row.app.isUpdating {
+				if row.updateAvailable && row.snoozedUntil == nil && !row.app.isUpdating {
 					Button(row.app.updateTitle, systemImage: "square.and.arrow.down") { self.model.update(row.app) }
 				}
 			}
@@ -263,6 +263,16 @@ struct SidebarView: View {
 		let updatable = self.model.updatableApps(in: identifiers).count
 		if updatable > 0 {
 			Button(self.updateSelectedTitle(updatable)) { self.model.update(identifiers) }
+		}
+		if self.model.canSnooze(identifiers) {
+			Menu(SnoozeText.snooze) {
+				ForEach(SnoozedUpdates.Duration.allCases, id: \.self) { duration in
+					Button(duration.title) { self.model.snooze(identifiers, for: duration) }
+				}
+			}
+		}
+		if self.model.hasSnoozed(in: identifiers) {
+			Button(SnoozeText.cancel) { self.model.cancelSnooze(for: identifiers) }
 		}
 		Button(MenuTitle.ignore) { self.model.setIgnored(true, for: identifiers) }
 		Divider()
@@ -279,6 +289,15 @@ struct SidebarView: View {
 		}
 		if app.updateAvailable {
 			Button(MenuTitle.skip) { self.model.skipVersion(of: app) }
+		}
+		if app.canSnooze {
+			Menu(SnoozeText.snooze) {
+				ForEach(SnoozedUpdates.Duration.allCases, id: \.self) { duration in
+					Button(duration.title) { self.model.snooze(app, for: duration) }
+				}
+			}
+		} else if app.isSnoozed && app.updateAvailable && !app.isIgnored {
+			Button(SnoozeText.cancel) { self.model.cancelSnooze(for: app) }
 		}
 		Divider()
 		Button(NSLocalizedString("OpenAction", comment: "Action to open a given app.")) { self.model.open(app) }

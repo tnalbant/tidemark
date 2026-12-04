@@ -45,11 +45,17 @@ class AppDataStore: AppProviding {
 	
 	/// The queue on which updates to the collection are being performed.
 	private var updateQueue = DispatchQueue(label: "DataStoreQueue")
+
+	/// Refreshes the observers when a snooze starts, is cancelled or ends.
+	private var snoozeWatcher: SnoozeExpiryWatcher?
 	
 	
 	init() {
 		self.updateScheduler = DispatchSource.makeUserDataAddSource(queue: .global())
 		self.setupScheduler()
+
+		// Snoozes ending or changing alter the pending updates without any app changing.
+		self.snoozeWatcher = SnoozeExpiryWatcher { [weak self] in self?.scheduleFilterUpdate() }
 	}
 
 	deinit {
@@ -96,17 +102,17 @@ class AppDataStore: AppProviding {
 		}
 	}
 	
-	/// A subset of apps that can be updated. Ignored apps are not part of this list.
+	/// A subset of apps that can be updated. Ignored apps, skipped versions and snoozed updates are not part of this list.
 	var updatableApps: [App] {
 		updateQueue.sync {
-			return self.apps.filter({ $0.updateAvailable && $0.usesBuiltInUpdater && !$0.isIgnored && !$0.isVersionSkipped })
+			return self.apps.filter({ $0.isPendingUpdate && $0.usesBuiltInUpdater })
 		}
 	}
 
-	/// All apps with an available update, excluding ignored apps and skipped versions.
+	/// All apps with an available update, excluding ignored apps, skipped versions and snoozed updates.
 	var appsWithUpdates: [App] {
 		updateQueue.sync {
-			return self.apps.filter({ $0.updateAvailable && !$0.isIgnored && !$0.isVersionSkipped })
+			return self.apps.filter({ $0.isPendingUpdate })
 		}
 	}
 
@@ -114,7 +120,7 @@ class AppDataStore: AppProviding {
 	var visibleAppsWithUpdates: [App] {
 		updateQueue.sync {
 			return self.apps
-				.filter({ $0.updateAvailable && !$0.isIgnored && !$0.isVersionSkipped && $0.isVisible() })
+				.filter({ $0.isPendingUpdate && $0.isVisible() })
 				.sorted { $0.name.localizedStandardCompare($1.name) == .orderedAscending }
 		}
 	}
@@ -122,7 +128,7 @@ class AppDataStore: AppProviding {
 	/// The number of apps with an available update that are filtered out of the app list by the current settings.
 	var hiddenUpdateCount: Int {
 		updateQueue.sync {
-			return self.apps.filter({ $0.updateAvailable && !$0.isIgnored && !$0.isVersionSkipped && !$0.isVisible() }).count
+			return self.apps.filter({ $0.isPendingUpdate && !$0.isVisible() }).count
 		}
 	}
 		
@@ -132,7 +138,7 @@ class AppDataStore: AppProviding {
 	var visibleUpdateCount: Int {
 		updateQueue.sync {
 			return self.apps.reduce(0) { count, app in
-				app.updateAvailable && !app.isIgnored && !app.isVersionSkipped && app.isVisible() ? count + 1 : count
+				app.isPendingUpdate && app.isVisible() ? count + 1 : count
 			}
 		}
 	}
@@ -208,6 +214,11 @@ class AppDataStore: AppProviding {
 		}
 
 		UserDefaults.standard.set(Array(ignoredApps), forKey: Self.IgnoredAppsKey)
+
+		// An ignored app belongs to the Ignored section, a snooze would only linger.
+		if ignored {
+			SnoozedUpdates.cancel(app.bundleIdentifier)
+		}
 		
 		updateQueue.sync {
 			self.update(app.with(ignoredState: ignored))

@@ -115,6 +115,7 @@ struct DetailView: View {
 			VStack(alignment: .trailing, spacing: 5) {
 				ActionButton(app: app, prominent: true)
 					.id(app.identifier)
+				self.snoozeControl(app)
 				if app.updateAvailable, let updater = app.externalUpdaterName {
 					Text(String(format: NSLocalizedString("ExternalUpdateActionWithAppName", comment: "An explanatory text indicating where the update will be performed. The placeholder will be filled with the name of the external updater (App Store, App Name). The text will appear below the Update button, so that it reads: \"Update in XY\""), updater))
 						.font(.system(size: 11))
@@ -123,6 +124,26 @@ struct DetailView: View {
 						.frame(maxWidth: 170, alignment: .trailing)
 				}
 			}
+		}
+	}
+
+	/// The menu that snoozes a pending update, or the button that cancels a snooze.
+	@ViewBuilder private func snoozeControl(_ app: App) -> some View {
+		if app.canSnooze {
+			Menu(SnoozeText.snooze) {
+				ForEach(SnoozedUpdates.Duration.allCases, id: \.self) { duration in
+					Button(duration.title) { SnoozedUpdates.snooze(app.bundleIdentifier, until: duration.end()) }
+				}
+			}
+			.menuStyle(.borderlessButton)
+			.fixedSize()
+			.font(.system(size: 12))
+			.help(NSLocalizedString("SnoozeHelp", value: "Hide this update for a while. It comes back by itself.", comment: "Tool tip of the Snooze menu in the detail column."))
+		} else if app.updateAvailable, !app.isIgnored, app.isSnoozed {
+			Button(SnoozeText.cancel) { SnoozedUpdates.cancel(app.bundleIdentifier) }
+				.buttonStyle(.plain)
+				.font(.system(size: 12))
+				.foregroundStyle(Color(nsColor: Theme.Color.accentText))
 		}
 	}
 
@@ -141,6 +162,12 @@ struct DetailView: View {
 				Text(VersionStatus.note(for: app))
 					.foregroundStyle(app.updateAvailable ? Color(nsColor: Theme.Color.accentText) : .secondary)
 					.help(app.error?.localizedDescription ?? "")
+			}
+			if app.updateAvailable, !app.isIgnored, let until = app.snoozedUntil {
+				Divider().padding(.leading, 16)
+				self.informationRow(NSLocalizedString("DetailSnoozedUntilLabel", value: "Snoozed until", comment: "Label of the row showing when a snoozed update comes back.")) {
+					Text(until.formatted(date: .long, time: .omitted))
+				}
 			}
 			if let date = app.latestUpdateDate {
 				Divider().padding(.leading, 16)

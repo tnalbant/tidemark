@@ -21,13 +21,16 @@ struct AppRow: Identifiable, Equatable {
 	let versionKey: String
 	let releaseDate: Date?
 	let isIntelOnly: Bool
+	/// When the snoozed update comes back, `nil` if the row's update is not snoozed.
+	let snoozedUntil: Date?
 
 	init(app: App) {
 		self.id = app.identifier
 		self.app = app
 		self.name = app.name
 		self.version = app.localizedVersionInformation?.compact(updateAvailable: app.updateAvailable) ?? ""
-		self.date = app.updateAvailable ? app.displayDate : nil
+		self.snoozedUntil = app.updateAvailable && !app.isIgnored ? app.snoozedUntil : nil
+		self.date = app.updateAvailable && self.snoozedUntil == nil ? app.displayDate : nil
 		self.updateAvailable = app.updateAvailable
 		self.isIgnored = app.isIgnored
 		self.source = app.source
@@ -42,7 +45,7 @@ struct AppRow: Identifiable, Equatable {
 			&& lhs.updateAvailable == rhs.updateAvailable && lhs.isIgnored == rhs.isIgnored
 			&& lhs.source == rhs.source && lhs.errorText == rhs.errorText
 			&& lhs.versionKey == rhs.versionKey && lhs.releaseDate == rhs.releaseDate
-			&& lhs.isIntelOnly == rhs.isIntelOnly
+			&& lhs.isIntelOnly == rhs.isIntelOnly && lhs.snoozedUntil == rhs.snoozedUntil
 	}
 }
 
@@ -204,7 +207,7 @@ final class AppListModel: NSObject, Observer {
 
 	/// Updates the app if it has an update, otherwise opens it.
 	func performPrimaryAction(on app: App) {
-		if app.updateAvailable && !app.isUpdating {
+		if app.updateAvailable && !app.isUpdating && !app.isSnoozed {
 			self.update(app)
 		} else {
 			self.open(app)
@@ -255,6 +258,41 @@ final class AppListModel: NSObject, Observer {
 		self.provider.setIgnoredState(ignored, for: app)
 	}
 
+	/// Hides the available updates of the apps for the duration. Apps without a pending update are left out.
+	func snooze(_ identifiers: Set<App.Bundle.Identifier>, for duration: SnoozedUpdates.Duration) {
+		let end = duration.end()
+		for app in self.apps where identifiers.contains(app.identifier) && app.canSnooze {
+			SnoozedUpdates.snooze(app.bundleIdentifier, until: end)
+		}
+		self.rebuild()
+	}
+
+	func snooze(_ app: App, for duration: SnoozedUpdates.Duration) {
+		self.snooze([app.identifier], for: duration)
+	}
+
+	/// Brings the snoozed updates of the apps back.
+	func cancelSnooze(for identifiers: Set<App.Bundle.Identifier>) {
+		for app in self.apps where identifiers.contains(app.identifier) && app.isSnoozed {
+			SnoozedUpdates.cancel(app.bundleIdentifier)
+		}
+		self.rebuild()
+	}
+
+	func cancelSnooze(for app: App) {
+		self.cancelSnooze(for: [app.identifier])
+	}
+
+	/// Whether any of the apps can be snoozed.
+	func canSnooze(_ identifiers: Set<App.Bundle.Identifier>) -> Bool {
+		return self.apps.contains { identifiers.contains($0.identifier) && $0.canSnooze }
+	}
+
+	/// Whether any of the apps has a snoozed update.
+	func hasSnoozed(in identifiers: Set<App.Bundle.Identifier>) -> Bool {
+		return self.apps.contains { identifiers.contains($0.identifier) && $0.isSnoozed && $0.updateAvailable && !$0.isIgnored }
+	}
+
 	func skipVersion(of app: App) {
 		SkippedVersions.skip(app.remoteVersion, for: app.bundleIdentifier)
 		self.rebuild()
@@ -300,7 +338,7 @@ final class AppListModel: NSObject, Observer {
 		var rows = [AppRow]()
 		func closeSection() {
 			guard let header, let first = rows.first else { return }
-			sections.append(ListSection(id: header.title, title: header.title, rows: rows, isUpdates: first.updateAvailable && !first.isIgnored))
+			sections.append(ListSection(id: header.title, title: header.title, rows: rows, isUpdates: first.updateAvailable && !first.isIgnored && first.snoozedUntil == nil))
 			rows = []
 		}
 		for entry in snapshot.entries {
@@ -365,7 +403,7 @@ final class AppListModel: NSObject, Observer {
 
 	private func resolveEmptyState(query: String?, status: ScanStatus) -> EmptyState {
 		let settings = AppListSettings.shared
-		let hiddenApps = self.apps.filter { $0.updateAvailable && !$0.isIgnored && !$0.isVersionSkipped && !$0.isVisible(with: settings) }
+		let hiddenApps = self.apps.filter { $0.isPendingUpdate && !$0.isVisible(with: settings) }
 		var hiddenUpdates: (count: Int, reason: HiddenUpdatesReason)?
 		if !hiddenApps.isEmpty {
 			hiddenUpdates = (hiddenApps.count, HiddenUpdatesReason(

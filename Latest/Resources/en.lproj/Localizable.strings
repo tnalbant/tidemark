@@ -454,3 +454,36 @@
 
 /* Weekly summary notification body. The first placeholder is the number of apps, the second a list of app names. */
 "WeeklySummaryUpdates" = "%d updates waiting: %@";
+
+/* Table Section Header for apps whose update is snoozed */
+"SnoozedAppsSection" = "Snoozed";
+
+/* Touch Bar section title for apps whose update is snoozed */
+"SnoozedSection" = "Snoozed";
+
+/* Title of the menu that hides an available update for a while. */
+"SnoozeMenu" = "Snooze";
+
+/* Action that brings a snoozed update back immediately. */
+"CancelSnoozeAction" = "Cancel Snooze";
+
+/* Snooze duration in the menu that hides an update for one week. */
+"SnoozeOneWeek" = "1 Week";
+
+/* Snooze duration in the menu that hides an update for two weeks. */
+"SnoozeTwoWeeks" = "2 Weeks";
+
+/* Snooze duration in the menu that hides an update for one month. */
+"SnoozeOneMonth" = "1 Month";
+
+/* Secondary text of a row whose update is snoozed. The placeholder is a short date like 12 Dec. */
+"SnoozedUntilShort" = "Until %@";
+
+/* Tool tip and detail text for a snoozed update. The placeholder is a date. */
+"SnoozedUntilLong" = "Snoozed until %@";
+
+/* Tool tip of the Snooze menu in the detail column. */
+"SnoozeHelp" = "Hide this update for a while. It comes back by itself.";
+
+/* Label of the row showing when a snoozed update comes back. */
+"DetailSnoozedUntilLabel" = "Snoozed until";
