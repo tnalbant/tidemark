@@ -119,7 +119,7 @@ final class AutoInstaller {
 		switch app.source {
 		case .sparkle: app.usesBuiltInUpdater
 		case .homebrew: app.usesBuiltInUpdater
-		case .none, .appStore, .vendor: false
+		case .none, .appStore, .vendor, .github: false
 		}
 	}
 

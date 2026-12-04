@@ -556,3 +556,77 @@
 
 /* Error description when an automatic update was stopped because the app was opened. */
 "AutoInstallAppOpenedError" = "Uygulama, güncelleme otomatik kurulmadan önce açıldı. Kendiniz güncelleyin ya da sonraki sürümü bekleyin.";
+
+/* GitHub sources */
+
+/* Source badge for apps checked through a GitHub repository. */
+"GitHubSource" = "GitHub";
+
+/* Error title when GitHub stopped answering because too many checks were made. */
+"GitHubRateLimitedError" = "GitHub sınırına ulaşıldı";
+
+/* Explains the GitHub rate limit. The placeholder is the time when checks work again. */
+"GitHubRateLimitedErrorFailureReason" = "GitHub, hesapsız saatte 60 kontrole izin verir. Tidemark %@ sonrasında yeniden deneyecek.";
+
+/* Explains the GitHub rate limit when the time it ends is unknown. */
+"GitHubRateLimitedErrorFailureReasonNoTime" = "GitHub, hesapsız saatte 60 kontrole izin verir. Tidemark daha sonra yeniden deneyecek.";
+
+/* Error title when a GitHub repository has no stable release. */
+"GitHubNoReleaseError" = "Sürüm bulunamadı";
+
+/* Explains a missing GitHub release. The placeholder is the repository as owner/repo. */
+"GitHubNoReleaseErrorFailureReason" = "%@ deposunda yayımlanmış kararlı sürüm yok ya da depo mevcut değil.";
+
+/* Error title when GitHub could not be contacted. */
+"GitHubUnreachableError" = "GitHub'a ulaşılamadı";
+
+/* Explains that GitHub could not be reached. */
+"GitHubUnreachableErrorFailureReason" = "Ağ bağlantını kontrol et. Tidemark bir sonraki güncelleme kontrolünde yeniden deneyecek.";
+
+/* Error title when the version of a GitHub release cannot be compared with the installed version. */
+"GitHubVersionUnusableError" = "Sürüm numarası karşılaştırılamıyor";
+
+/* Explains why a GitHub release is not compared. The placeholder is the release tag. */
+"GitHubVersionUnusableErrorFailureReason" = "Son sürümün etiketi “%@”; Tidemark bunu yüklü sürümle karşılaştıramadığı için güncelleme bildirmiyor.";
+
+/* Validation message in the Add GitHub Source sheet when the field is empty. */
+"ManualSourceErrorEmpty" = "owner/repo biçiminde bir depo gir.";
+
+/* Validation message in the Add GitHub Source sheet when the address belongs to another site. */
+"ManualSourceErrorNotGitHub" = "Yalnızca github.com depoları desteklenir.";
+
+/* Validation message in the Add GitHub Source sheet when the input is not a repository. */
+"ManualSourceErrorInvalid" = "Bu geçerli bir depo değil. owner/repo biçimini ya da bir github.com adresi kullan.";
+
+/* Label of the row showing the GitHub repository attached to an app. */
+"ManualSourceLabel" = "Kaynak";
+
+/* Button that removes the GitHub repository attached to an app. */
+"ManualSourceRemoveAction" = "Kaynağı Kaldır";
+
+/* Accessibility label of the button that removes the GitHub source. The placeholder is the repository as owner/repo. */
+"ManualSourceRemoveAccessibility" = "%@ GitHub kaynağını kaldır";
+
+/* Help text next to the button that adds a GitHub source. */
+"ManualSourceHelp" = "Bu uygulamanın sürümlerini denetlemek için bir GitHub deposu bağla.";
+
+/* Button that opens the sheet for attaching a GitHub repository to an app. */
+"ManualSourceAddAction" = "Kaynak Ekle…";
+
+/* Accessibility label of the button that adds a GitHub source. The placeholder is the app name. */
+"ManualSourceAddAccessibility" = "%@ için GitHub kaynağı ekle";
+
+/* Title of the sheet for attaching a GitHub repository to an app. */
+"ManualSourceSheetTitle" = "GitHub Kaynağı Ekle";
+
+/* Explanation in the sheet for attaching a GitHub repository to an app. */
+"ManualSourceSheetText" = "GitHub deposunu owner/repo biçiminde gir ya da adresini yapıştır. Tidemark en son kararlı sürümü yüklü sürümle karşılaştırır. Taslaklar ve ön sürümler yok sayılır.";
+
+/* Placeholder of the repository field in the Add GitHub Source sheet. */
+"ManualSourcePlaceholder" = "owner/repo";
+
+/* Accessibility label of the repository field in the Add GitHub Source sheet. */
+"ManualSourceFieldAccessibility" = "GitHub deposu";
+
+/* Button that attaches the entered GitHub repository. */
+"ManualSourceAddButton" = "Ekle";

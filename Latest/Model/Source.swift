@@ -27,10 +27,13 @@ extension App {
 		/// The app's own update feed is the update source.
 		case vendor
 
+		/// A GitHub repository the user attached is the update source. Updates open the release page.
+		case github
+
 		/// The icon representing the source.
 		var sourceIcon: NSImage? {
 			switch self {
-			case .none, .vendor:
+			case .none, .vendor, .github:
 				return nil
 			case .sparkle:
 				return NSImage(named: "sparkle")
@@ -54,6 +57,8 @@ extension App {
 				return NSLocalizedString("HomebrewSource", comment: "The source name of apps checked via the Homebrew package manager.")
 			case .vendor:
 				return NSLocalizedString("VendorSource", comment: "Source badge for apps that publish their own update feed.")
+			case .github:
+				return NSLocalizedString("GitHubSource", value: "GitHub", comment: "Source badge for apps checked through a GitHub repository.")
 			}
 		}
 		
@@ -70,6 +75,8 @@ extension App {
 				return NSLocalizedString("HomebrewSource", comment: "The source name for apps checked via the Homebrew package manager.")
 			case .vendor:
 				return NSLocalizedString("VendorSource", comment: "The source name for apps checked via their own update feed.")
+			case .github:
+				return NSLocalizedString("GitHubSource", value: "GitHub", comment: "The source name for apps checked through a GitHub repository.")
 			}
 		}
 	}
@@ -97,7 +104,7 @@ extension App.Source {
 			return .none
 		case .sparkle:
 			return .full
-		case .homebrew, .vendor, .appStore:
+		case .homebrew, .vendor, .appStore, .github:
 			return .limited
 		}
 	}

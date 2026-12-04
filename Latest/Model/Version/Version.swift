@@ -369,3 +369,25 @@ extension OperatingSystemVersion {
 	
 }
 
+
+
+extension Version {
+
+	/// Whether two version numbers use different schemes, e.g. a release year instead of a version.
+	static func schemesAreIncompatible(installed: Version, remote: Version) -> Bool {
+		guard let installedNumber = installed.leadingNumber,
+			  let remoteNumber = remote.leadingNumber else {
+			return false
+		}
+
+		let isYear = { (value: Int) in (2000...2100).contains(value) }
+		return isYear(remoteNumber) != isYear(installedNumber)
+	}
+
+	/// The first number of the version string, e.g. `8` for `8.5.9307`.
+	private var leadingNumber: Int? {
+		guard let string = versionNumber, let first = string.split(separator: ".").first else { return nil }
+		return Int(first)
+	}
+
+}

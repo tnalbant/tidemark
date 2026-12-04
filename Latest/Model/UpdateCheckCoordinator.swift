@@ -67,6 +67,10 @@ class UpdateCheckCoordinator {
 			guard let self, let identifier = notification.object as? App.Bundle.Identifier else { return }
 			self.refreshAfterUpdate(of: identifier)
 		}
+		NotificationCenter.default.addObserver(forName: .manualSourcesDidChange, object: nil, queue: .main) { [weak self] notification in
+			guard let self, let bundleIdentifier = notification.object as? String else { return }
+			self.recheck(bundleIdentifier: bundleIdentifier)
+		}
 	}
 	
 	
@@ -185,6 +189,12 @@ class UpdateCheckCoordinator {
 		self.recheckLock.unlock()
 		
 		self.library.startQuery()
+	}
+	
+	/// Checks the app with the given bundle identifier again, e.g. after its manual source changed.
+	func recheck(bundleIdentifier: String) {
+		guard let bundle = self.currentBundles.first(where: { $0.bundleIdentifier == bundleIdentifier }) else { return }
+		self.refreshAfterUpdate(of: bundle.identifier)
 	}
 	
 	/// The data store updated apps should be passed to
@@ -363,6 +373,10 @@ extension UpdateCheckCoordinator {
 
 	/// Returns the update check operation for the given app bundle.
 	static func operation(forChecking bundle: App.Bundle, repository: UpdateRepository?, completion: @escaping UpdateCheckerOperation.UpdateCheckerCompletionBlock) -> UpdateCheckerOperation? {
+		// A repository the user attached takes precedence over what Tidemark found by itself.
+		if ManualSources.canAddSource(for: bundle.source), let gitHubRepository = ManualSources.repository(for: bundle.bundleIdentifier) {
+			return GitHubReleaseCheckerOperation(with: bundle, gitHubRepository: gitHubRepository, completionBlock: completion)
+		}
 		if bundle.source == .appStore {
 			return AppStoreUpdateCheckerOperation(with: bundle, repository: repository, completionBlock: completion)
 		}

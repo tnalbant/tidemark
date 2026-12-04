@@ -182,6 +182,12 @@ struct DetailView: View {
 					.foregroundStyle(app.updateAvailable ? Color(nsColor: Theme.Color.accentText) : .secondary)
 					.help(app.error?.localizedDescription ?? "")
 			}
+			if let error = app.error as? LatestError, error.isGitHubError, let reason = error.failureReason {
+				Divider().padding(.leading, 16)
+				self.informationRow(error.localizedDescription) {
+					Text(reason).textSelection(.enabled)
+				}
+			}
 			if app.updateAvailable, !app.isIgnored, let until = app.snoozedUntil {
 				Divider().padding(.leading, 16)
 				self.informationRow(NSLocalizedString("DetailSnoozedUntilLabel", value: "Snoozed until", comment: "Label of the row showing when a snoozed update comes back.")) {
@@ -226,6 +232,11 @@ struct DetailView: View {
 						SupportInfoView(state: app.source.supportState)
 					}
 				}
+			}
+			if ManualSources.canAddSource(for: app.bundle.source) {
+				Divider().padding(.leading, 16)
+				ManualSourceRow(app: app)
+					.id(app.bundleIdentifier)
 			}
 		}
 		.card()
@@ -565,5 +576,119 @@ private struct AutoInstallToggle: View {
 	private func reload() {
 		self.isOn = AutoInstallSettings.isEnabled(for: self.bundleIdentifier)
 		self.checksAutomatically = AutomationSettings.automaticallyChecksForUpdates
+	}
+}
+
+
+extension LatestError {
+	/// Whether the error comes from checking a GitHub repository.
+	var isGitHubError: Bool {
+		switch self {
+		case .githubRateLimited, .githubNoRelease, .githubUnreachable, .githubVersionUnusable: true
+		default: false
+		}
+	}
+}
+
+/// The row that attaches a GitHub repository to an app, or shows and removes the one that is attached.
+private struct ManualSourceRow: View {
+	let app: App
+	@State private var repository: GitHubRepository?
+	@State private var showsSheet = false
+
+	var body: some View {
+		VStack(alignment: .leading, spacing: 4) {
+			HStack(alignment: .firstTextBaseline, spacing: 12) {
+				if let repository = self.repository {
+					Text(NSLocalizedString("ManualSourceLabel", value: "Source", comment: "Label of the row showing the GitHub repository attached to an app."))
+					Spacer(minLength: 8)
+					Link("\(App.Source.github.badgeName ?? "GitHub") · \(repository.slug)", destination: repository.pageURL)
+						.textSelection(.enabled)
+						.help(repository.pageURL.absoluteString)
+					Button(NSLocalizedString("ManualSourceRemoveAction", value: "Remove Source", comment: "Button that removes the GitHub repository attached to an app.")) {
+						ManualSources.set(nil, for: self.app.bundleIdentifier)
+					}
+					.buttonStyle(.glass)
+					.accessibilityLabel(String(format: NSLocalizedString("ManualSourceRemoveAccessibility", value: "Remove GitHub source %@", comment: "Accessibility label of the button that removes the GitHub source. The placeholder is the repository as owner/repo."), repository.slug))
+				} else {
+					Text(NSLocalizedString("ManualSourceHelp", value: "Link a GitHub repository to check its releases for this app.", comment: "Help text next to the button that adds a GitHub source."))
+						.font(.system(size: 12))
+						.foregroundStyle(.secondary)
+						.fixedSize(horizontal: false, vertical: true)
+					Spacer(minLength: 8)
+					Button(NSLocalizedString("ManualSourceAddAction", value: "Add Source…", comment: "Button that opens the sheet for attaching a GitHub repository to an app.")) { self.showsSheet = true }
+						.buttonStyle(.glass)
+						.accessibilityLabel(String(format: NSLocalizedString("ManualSourceAddAccessibility", value: "Add a GitHub source for %@", comment: "Accessibility label of the button that adds a GitHub source. The placeholder is the app name."), self.app.name))
+				}
+			}
+		}
+		.padding(.horizontal, 16)
+		.padding(.vertical, 11)
+		.onAppear { self.reload() }
+		.onReceive(NotificationCenter.default.publisher(for: .manualSourcesDidChange)) { _ in self.reload() }
+		.sheet(isPresented: self.$showsSheet) {
+			ManualSourceSheet(bundleIdentifier: self.app.bundleIdentifier)
+		}
+	}
+
+	private func reload() {
+		self.repository = ManualSources.repository(for: self.app.bundleIdentifier)
+	}
+}
+
+/// Asks for the GitHub repository to attach to an app.
+private struct ManualSourceSheet: View {
+	let bundleIdentifier: String
+	@Environment(\.dismiss) private var dismiss
+	@State private var input = ""
+	@State private var hasEdited = false
+
+	private var result: Result<GitHubRepository, GitHubRepository.ParseError> {
+		GitHubRepository.parse(self.input)
+	}
+
+	private var errorMessage: String? {
+		guard self.hasEdited, case .failure(let error) = self.result else { return nil }
+		return error.errorDescription
+	}
+
+	var body: some View {
+		VStack(alignment: .leading, spacing: 14) {
+			Text(NSLocalizedString("ManualSourceSheetTitle", value: "Add GitHub Source", comment: "Title of the sheet for attaching a GitHub repository to an app."))
+				.font(.title3.weight(.semibold))
+				.accessibilityAddTraits(.isHeader)
+			Text(NSLocalizedString("ManualSourceSheetText", value: "Enter a GitHub repository as owner/repo or paste its address. Tidemark compares the latest stable release with the installed version. Drafts and pre-releases are ignored.", comment: "Explanation in the sheet for attaching a GitHub repository to an app."))
+				.font(.callout)
+				.foregroundStyle(.secondary)
+				.fixedSize(horizontal: false, vertical: true)
+			TextField(NSLocalizedString("ManualSourcePlaceholder", value: "owner/repo", comment: "Placeholder of the repository field in the Add GitHub Source sheet."), text: self.$input)
+				.textFieldStyle(.roundedBorder)
+				.accessibilityLabel(NSLocalizedString("ManualSourceFieldAccessibility", value: "GitHub repository", comment: "Accessibility label of the repository field in the Add GitHub Source sheet."))
+				.onChange(of: self.input) { _, _ in self.hasEdited = true }
+				.onSubmit { self.add() }
+			if let message = self.errorMessage {
+				Text(message)
+					.font(.caption)
+					.foregroundStyle(Color(nsColor: Theme.Color.warningText))
+					.fixedSize(horizontal: false, vertical: true)
+			}
+			HStack {
+				Spacer()
+				Button(NSLocalizedString("CancelAction", comment: "Cancel button in an update dialogue"), role: .cancel) { self.dismiss() }
+					.keyboardShortcut(.cancelAction)
+				Button(NSLocalizedString("ManualSourceAddButton", value: "Add", comment: "Button that attaches the entered GitHub repository.")) { self.add() }
+					.keyboardShortcut(.defaultAction)
+					.disabled({ if case .failure = self.result { true } else { false } }())
+			}
+		}
+		.padding(20)
+		.frame(width: 400)
+	}
+
+	private func add() {
+		self.hasEdited = true
+		guard case .success(let repository) = self.result else { return }
+		ManualSources.set(repository, for: self.bundleIdentifier)
+		self.dismiss()
 	}
 }

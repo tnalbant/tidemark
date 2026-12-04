@@ -583,3 +583,77 @@
 
 /* Error description when an automatic update was stopped because the app was opened. */
 "AutoInstallAppOpenedError" = "The app was opened before the update could be installed automatically. Update it yourself, or wait for the next version.";
+
+/* GitHub sources */
+
+/* Source badge for apps checked through a GitHub repository. */
+"GitHubSource" = "GitHub";
+
+/* Error title when GitHub stopped answering because too many checks were made. */
+"GitHubRateLimitedError" = "GitHub limit reached";
+
+/* Explains the GitHub rate limit. The placeholder is the time when checks work again. */
+"GitHubRateLimitedErrorFailureReason" = "GitHub allows 60 checks per hour without an account. Tidemark will try again after %@.";
+
+/* Explains the GitHub rate limit when the time it ends is unknown. */
+"GitHubRateLimitedErrorFailureReasonNoTime" = "GitHub allows 60 checks per hour without an account. Tidemark will try again later.";
+
+/* Error title when a GitHub repository has no stable release. */
+"GitHubNoReleaseError" = "No release found";
+
+/* Explains a missing GitHub release. The placeholder is the repository as owner/repo. */
+"GitHubNoReleaseErrorFailureReason" = "%@ has no published stable release, or the repository does not exist.";
+
+/* Error title when GitHub could not be contacted. */
+"GitHubUnreachableError" = "GitHub could not be reached";
+
+/* Explains that GitHub could not be reached. */
+"GitHubUnreachableErrorFailureReason" = "Check your network connection. Tidemark will try again at the next update check.";
+
+/* Error title when the version of a GitHub release cannot be compared with the installed version. */
+"GitHubVersionUnusableError" = "Release version cannot be compared";
+
+/* Explains why a GitHub release is not compared. The placeholder is the release tag. */
+"GitHubVersionUnusableErrorFailureReason" = "The latest release is tagged “%@”, which Tidemark cannot compare with the installed version, so no update is reported.";
+
+/* Validation message in the Add GitHub Source sheet when the field is empty. */
+"ManualSourceErrorEmpty" = "Enter a repository such as owner/repo.";
+
+/* Validation message in the Add GitHub Source sheet when the address belongs to another site. */
+"ManualSourceErrorNotGitHub" = "Only github.com repositories are supported.";
+
+/* Validation message in the Add GitHub Source sheet when the input is not a repository. */
+"ManualSourceErrorInvalid" = "This is not a valid repository. Use owner/repo or a github.com address.";
+
+/* Label of the row showing the GitHub repository attached to an app. */
+"ManualSourceLabel" = "Source";
+
+/* Button that removes the GitHub repository attached to an app. */
+"ManualSourceRemoveAction" = "Remove Source";
+
+/* Accessibility label of the button that removes the GitHub source. The placeholder is the repository as owner/repo. */
+"ManualSourceRemoveAccessibility" = "Remove GitHub source %@";
+
+/* Help text next to the button that adds a GitHub source. */
+"ManualSourceHelp" = "Link a GitHub repository to check its releases for this app.";
+
+/* Button that opens the sheet for attaching a GitHub repository to an app. */
+"ManualSourceAddAction" = "Add Source…";
+
+/* Accessibility label of the button that adds a GitHub source. The placeholder is the app name. */
+"ManualSourceAddAccessibility" = "Add a GitHub source for %@";
+
+/* Title of the sheet for attaching a GitHub repository to an app. */
+"ManualSourceSheetTitle" = "Add GitHub Source";
+
+/* Explanation in the sheet for attaching a GitHub repository to an app. */
+"ManualSourceSheetText" = "Enter a GitHub repository as owner/repo or paste its address. Tidemark compares the latest stable release with the installed version. Drafts and pre-releases are ignored.";
+
+/* Placeholder of the repository field in the Add GitHub Source sheet. */
+"ManualSourcePlaceholder" = "owner/repo";
+
+/* Accessibility label of the repository field in the Add GitHub Source sheet. */
+"ManualSourceFieldAccessibility" = "GitHub repository";
+
+/* Button that attaches the entered GitHub repository. */
+"ManualSourceAddButton" = "Add";

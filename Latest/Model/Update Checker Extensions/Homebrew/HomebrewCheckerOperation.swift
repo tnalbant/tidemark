@@ -156,19 +156,7 @@ class HomebrewCheckerOperation: StatefulOperation, UpdateCheckerOperation, @unch
 	
 	/// Whether two version numbers use different schemes, e.g. a release year instead of a version.
 	static func versionSchemesAreIncompatible(installed: Version, remote: Version) -> Bool {
-		guard let installedNumber = Self.leadingNumber(of: installed),
-			  let remoteNumber = Self.leadingNumber(of: remote) else {
-			return false
-		}
-		
-		let isYear = { (value: Int) in (2000...2100).contains(value) }
-		return isYear(remoteNumber) != isYear(installedNumber)
-	}
-	
-	/// Returns the first number of a version string, e.g. `8` for `8.5.9307`.
-	private static func leadingNumber(of version: Version) -> Int? {
-		guard let string = version.versionNumber, let first = string.split(separator: ".").first else { return nil }
-		return Int(first)
+		Version.schemesAreIncompatible(installed: installed, remote: remote)
 	}
 	
 }
