@@ -283,3 +283,27 @@
 
 /* Label of the support status row. */
 "DetailSupportLabel" = "Destek durumu";
+
+/* Label of the row showing which processors the app supports. */
+"DetailArchitectureLabel" = "Mimari";
+
+/* Architecture value for apps built for Apple silicon. */
+"ArchitectureAppleSilicon" = "Apple Silicon";
+
+/* Architecture value for apps built for both Apple silicon and Intel. */
+"ArchitectureUniversal" = "Universal (Apple Silicon + Intel)";
+
+/* Architecture value for apps built only for Intel Macs. */
+"ArchitectureIntelOnly" = "Yalnız Intel";
+
+/* Warning shown in the detail pane for apps built only for Intel Macs. */
+"IntelOnlyWarning" = "Bu uygulama yalnız Intel işlemcili Mac'ler için yapılmış; Apple Silicon'da Rosetta ile çalışır. Apple'a göre Rosetta tüm uygulamalar için yalnız macOS 27'ye kadar kalacak; sonrasında yalnız bazı eski oyunlarda çalışacak. Apple Silicon sürümüne ya da bir alternatife bakın.";
+
+/* Note shown when the newest known release is old. The placeholder is the number of years. */
+"MayBeAbandonedNote" = "%d yılı aşkın süredir yeni sürüm yok; geliştirici bu uygulamayı bırakmış olabilir.";
+
+/* Small badge in the app list for apps built only for Intel Macs. */
+"IntelOnlyBadge" = "Intel";
+
+/* Tooltip of the Intel badge in the app list. */
+"IntelOnlyBadgeHelp" = "Yalnız Intel işlemcili Mac'ler için yapılmış";

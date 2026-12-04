@@ -36,13 +36,18 @@ extension App {
 		/// The source of the bundle (App Store, Sparkle...)
 		let source: Source
 		
-		init(version: Version, name: String, bundleIdentifier: String, fileURL: URL, source: Source) {
+		/// The processor architectures the app's executable supports.
+		let architecture: ArchitectureSupport
+		
+		/// Creates a bundle. A `nil` architecture is detected from the app on disk.
+		init(version: Version, name: String, bundleIdentifier: String, fileURL: URL, source: Source, architecture: ArchitectureSupport? = nil) {
 			self.version = version
 			self.name = name
 			self.identifier = fileURL
 			self.bundleIdentifier = bundleIdentifier
 			self.fileURL = fileURL
 			self.source = source
+			self.architecture = architecture ?? MachOArchitecture.support(forAppAt: fileURL)
 			
 			let date = try? fileURL.resourceValues(forKeys: [.contentModificationDateKey]).contentModificationDate
 			self.modificationDate = date ?? Date.distantPast

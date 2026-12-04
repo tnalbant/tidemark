@@ -310,3 +310,27 @@
 
 /* Label of the support status row. */
 "DetailSupportLabel" = "Support";
+
+/* Label of the row showing which processors the app supports. */
+"DetailArchitectureLabel" = "Architecture";
+
+/* Architecture value for apps built for Apple silicon. */
+"ArchitectureAppleSilicon" = "Apple Silicon";
+
+/* Architecture value for apps built for both Apple silicon and Intel. */
+"ArchitectureUniversal" = "Universal (Apple Silicon + Intel)";
+
+/* Architecture value for apps built only for Intel Macs. */
+"ArchitectureIntelOnly" = "Intel only";
+
+/* Warning shown in the detail pane for apps built only for Intel Macs. */
+"IntelOnlyWarning" = "This app is built only for Intel Macs and runs through Rosetta on Apple silicon. Apple has said Rosetta will stay available for all apps only through macOS 27; after that it remains just for some older games. Look for an Apple silicon version or an alternative.";
+
+/* Note shown when the newest known release is old. The placeholder is the number of years. */
+"MayBeAbandonedNote" = "No new version in over %d years — the developer may have stopped working on this app.";
+
+/* Small badge in the app list for apps built only for Intel Macs. */
+"IntelOnlyBadge" = "Intel";
+
+/* Tooltip of the Intel badge in the app list. */
+"IntelOnlyBadgeHelp" = "Built only for Intel Macs";

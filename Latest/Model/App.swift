@@ -189,6 +189,28 @@ extension App {
 		return self.update?.date
 	}
 	
+	/// The processor architectures the app supports.
+	var architecture: ArchitectureSupport {
+		return self.bundle.architecture
+	}
+	
+	/// Whether the app only runs through Rosetta on Apple silicon.
+	var isIntelOnly: Bool {
+		return self.architecture == .intelOnly
+	}
+	
+	/// Years since the newest known release, when it is long enough ago to suggest the app is abandoned.
+	var mayBeAbandonedYears: Int? {
+		return Self.abandonmentYears(latestRelease: self.latestUpdateDate)
+	}
+	
+	/// The whole years between a release and now, or `nil` when that is under two years or the date is unknown.
+	static func abandonmentYears(latestRelease: Date?, now: Date = Date()) -> Int? {
+		guard let latestRelease else { return nil }
+		let years = Calendar.current.dateComponents([.year], from: latestRelease, to: now).year ?? 0
+		return years >= 2 ? years : nil
+	}
+	
 	/// The release notes of the update
 	var releaseNotes: Update.ReleaseNotes? {
 		return self.update?.releaseNotes

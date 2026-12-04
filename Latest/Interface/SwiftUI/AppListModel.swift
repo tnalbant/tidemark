@@ -20,6 +20,7 @@ struct AppRow: Identifiable, Equatable {
 	/// Versions and date behind the row, which the detail pane shows even when the row text stays the same.
 	let versionKey: String
 	let releaseDate: Date?
+	let isIntelOnly: Bool
 
 	init(app: App) {
 		self.id = app.identifier
@@ -33,6 +34,7 @@ struct AppRow: Identifiable, Equatable {
 		self.errorText = app.error?.localizedDescription
 		self.versionKey = app.releaseNotesCacheKey
 		self.releaseDate = app.latestUpdateDate
+		self.isIntelOnly = app.isIntelOnly
 	}
 
 	static func == (lhs: AppRow, rhs: AppRow) -> Bool {
@@ -40,6 +42,7 @@ struct AppRow: Identifiable, Equatable {
 			&& lhs.updateAvailable == rhs.updateAvailable && lhs.isIgnored == rhs.isIgnored
 			&& lhs.source == rhs.source && lhs.errorText == rhs.errorText
 			&& lhs.versionKey == rhs.versionKey && lhs.releaseDate == rhs.releaseDate
+			&& lhs.isIntelOnly == rhs.isIntelOnly
 	}
 }
 

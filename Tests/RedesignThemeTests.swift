@@ -39,4 +39,21 @@ final class RedesignThemeTest: XCTestCase {
 			}
 		}
 	}
+	/// The Intel badge and warning notes use small warning text on the surface and on the badge's own tint.
+	func testWarningTextIsReadable() {
+		func channels(_ value: UInt32) -> [Double] { [16, 8, 0].map { Double((value >> $0) & 0xff) / 255 } }
+		func luminance(_ c: [Double]) -> Double {
+			let l = c.map { $0 <= 0.04045 ? $0 / 12.92 : pow(($0 + 0.055) / 1.055, 2.4) }
+			return 0.2126 * l[0] + 0.7152 * l[1] + 0.0722 * l[2]
+		}
+		for appearance in [NSAppearance.Name.aqua, .darkAqua] {
+			let warning = channels(hex(Theme.Color.warningText, appearance))
+			let surface = channels(hex(Theme.Color.surface, appearance))
+			let tint = zip(warning, surface).map { $0 * 0.12 + $1 * 0.88 }
+			for background in [surface, tint] {
+				let pair = [luminance(warning), luminance(background)].sorted()
+				XCTAssertGreaterThanOrEqual((pair[1] + 0.05) / (pair[0] + 0.05), 4.5, appearance.rawValue)
+			}
+		}
+	}
 }

@@ -53,6 +53,8 @@ enum Theme {
 		static var onAccent: NSColor { palette(dark: 0x04201C, light: 0xFFFFFF) }
 
 		/// Text of list rows. Unlike the system label colors it does not turn white in a highlighted row.
+		/// Warning text and symbols, at least 4.5:1 on the surface and on its own soft tint.
+		static var warningText: NSColor { palette(dark: 0xFFB340, light: 0x9A4A00) }
 		static var text: NSColor { palette(dark: 0xFFFFFF, light: 0x1C1C1E) }
 		static var secondaryText: NSColor { palette(dark: 0xAEAEB2, light: 0x55555A) }
 

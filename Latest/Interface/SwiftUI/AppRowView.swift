@@ -52,11 +52,24 @@ struct AppRowView: View {
 		HStack(spacing: 10) {
 			AppIconView(app: self.row.app, size: 36)
 			VStack(alignment: .leading, spacing: 2) {
-				Text(self.name)
-					.font(.system(size: 13, weight: .semibold))
-					.foregroundStyle(Color(nsColor: Theme.Color.text))
-					.lineLimit(1)
-					.help(self.row.errorText ?? self.row.name)
+				HStack(spacing: 6) {
+					Text(self.name)
+						.font(.system(size: 13, weight: .semibold))
+						.foregroundStyle(Color(nsColor: Theme.Color.text))
+						.lineLimit(1)
+						.layoutPriority(1)
+						.help(self.row.errorText ?? self.row.name)
+					if self.row.isIntelOnly {
+						Text(NSLocalizedString("IntelOnlyBadge", value: "Intel", comment: "Small badge in the app list for apps built only for Intel Macs."))
+							.font(.system(size: 10, weight: .semibold))
+							.foregroundStyle(Color(nsColor: Theme.Color.warningText))
+							.padding(.horizontal, 6)
+							.padding(.vertical, 1)
+							.background(Color(nsColor: Theme.Color.warningText).opacity(0.12), in: .capsule)
+							.fixedSize()
+							.help(NSLocalizedString("IntelOnlyBadgeHelp", value: "Built only for Intel Macs", comment: "Tooltip of the Intel badge in the app list."))
+					}
+				}
 				// The date gives way before the version numbers are cut off.
 				ViewThatFits(in: .horizontal) {
 					self.metadata(showingDate: true)

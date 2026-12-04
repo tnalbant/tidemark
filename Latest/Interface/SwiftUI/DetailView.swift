@@ -32,6 +32,7 @@ struct DetailView: View {
 					VStack(alignment: .leading, spacing: 20) {
 						self.header(app)
 						self.information(app)
+						self.notes(for: app)
 						self.releaseNotes
 					}
 					.padding(24)
@@ -112,6 +113,12 @@ struct DetailView: View {
 					Text(date.formatted(date: .long, time: .omitted))
 				}
 			}
+			if app.architecture != .unknown {
+				Divider().padding(.leading, 16)
+				self.informationRow(NSLocalizedString("DetailArchitectureLabel", value: "Architecture", comment: "Label of the row showing which processors the app supports.")) {
+					self.architectureValue(app.architecture)
+				}
+			}
 			if settings.includeUnsupportedApps || settings.includeAppsWithLimitedSupport {
 				Divider().padding(.leading, 16)
 				self.informationRow(NSLocalizedString("DetailSupportLabel", value: "Support", comment: "Label of the support status row.")) {
@@ -131,6 +138,49 @@ struct DetailView: View {
 				}
 			}
 		}
+		.card()
+	}
+
+	@ViewBuilder private func architectureValue(_ architecture: ArchitectureSupport) -> some View {
+		switch architecture {
+		case .appleSilicon:
+			Text(NSLocalizedString("ArchitectureAppleSilicon", value: "Apple Silicon", comment: "Architecture value for apps built for Apple silicon."))
+		case .universal:
+			Text(NSLocalizedString("ArchitectureUniversal", value: "Universal (Apple Silicon + Intel)", comment: "Architecture value for apps built for both Apple silicon and Intel."))
+		case .intelOnly:
+			HStack(spacing: 5) {
+				Image(systemName: "exclamationmark.triangle.fill").foregroundStyle(Color(nsColor: Theme.Color.warningText)).accessibilityHidden(true)
+				Text(NSLocalizedString("ArchitectureIntelOnly", value: "Intel only", comment: "Architecture value for apps built only for Intel Macs."))
+			}
+		case .unknown:
+			EmptyView()
+		}
+	}
+
+	/// Warning notes about the app, shown below the information card.
+	@ViewBuilder private func notes(for app: App) -> some View {
+		if app.isIntelOnly {
+			self.noteCard(NSLocalizedString("IntelOnlyWarning", value: "This app is built only for Intel Macs and runs through Rosetta on Apple silicon. Apple has said Rosetta will stay available for all apps only through macOS 27; after that it remains just for some older games. Look for an Apple silicon version or an alternative.", comment: "Warning shown in the detail pane for apps built only for Intel Macs."))
+		}
+		if let years = app.mayBeAbandonedYears {
+			self.noteCard(String(format: NSLocalizedString("MayBeAbandonedNote", value: "No new version in over %d years — the developer may have stopped working on this app.", comment: "Note shown when the newest known release is old. The placeholder is the number of years."), years))
+		}
+	}
+
+	private func noteCard(_ text: String) -> some View {
+		HStack(alignment: .firstTextBaseline, spacing: 8) {
+			Image(systemName: "exclamationmark.triangle.fill")
+				.foregroundStyle(Color(nsColor: Theme.Color.warningText))
+				.accessibilityHidden(true)
+			Text(text)
+				.font(.system(size: 12))
+				.foregroundStyle(.secondary)
+				.fixedSize(horizontal: false, vertical: true)
+			Spacer(minLength: 0)
+		}
+		.padding(.horizontal, 16)
+		.padding(.vertical, 11)
+		.frame(maxWidth: .infinity, alignment: .leading)
 		.card()
 	}
 
