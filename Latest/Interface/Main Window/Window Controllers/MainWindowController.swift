@@ -46,6 +46,10 @@ class MainWindowController: NSWindowController, NSMenuItemValidation, NSMenuDele
 		self.listModel.onSelectionChange = { [weak self] app in
 			self?.detailModel.show(app)
 		}
+		self.listModel.onMultipleSelectionChange = { [weak self] count, updatableCount in
+			self?.detailModel.showMultipleSelection(count: count, updatableCount: updatableCount)
+		}
+		self.detailModel.onUpdateSelected = { [weak self] in self?.listModel.updateSelected() }
 
         if let splitViewController = self.contentViewController as? NSSplitViewController {
 			splitViewController.splitView.autosaveName = "MainSplitView"

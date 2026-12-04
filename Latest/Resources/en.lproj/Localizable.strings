@@ -358,3 +358,21 @@
 
 /* Label of the row showing the last update Tidemark installed for the app. */
 "DetailLastUpdateLabel" = "Last update";
+
+/* Button that updates only the selected apps. The placeholder is the number of apps that can be updated. */
+"UpdateSelectedCount" = "Update Selected (%d)";
+
+/* Tool tip of the button that updates only the selected apps. */
+"UpdateSelectedToolTip" = "Update only the selected apps";
+
+/* Title of the detail column when several apps are selected. The placeholder is the number of apps. */
+"MultipleAppsSelected" = "%d apps selected";
+
+/* Note under the selection summary. The placeholder is the number of selected apps without an update Tidemark can install. */
+"SelectedNotUpdatableNote" = "%d of them have no update Tidemark can install.";
+
+/* Short title of the Update All button in a narrow sidebar. The placeholder is the number of apps. */
+"UpdateAllShortCount" = "All (%d)";
+
+/* Short title of the Update Selected button in a narrow sidebar. The placeholder is the number of apps that can be updated. */
+"UpdateSelectedShortCount" = "Selected (%d)";

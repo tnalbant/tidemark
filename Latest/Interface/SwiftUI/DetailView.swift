@@ -40,6 +40,8 @@ struct DetailView: View {
 					.frame(maxWidth: .infinity)
 				}
 				.id(app.identifier)
+			} else if let multiple = self.model.multipleSelection {
+				self.multipleSelection(multiple)
 			} else {
 				ContentUnavailableView(
 					NSLocalizedString("NoAppSelectedTitle", comment: "Title of release notes empty state"),
@@ -51,6 +53,39 @@ struct DetailView: View {
 		.frame(maxWidth: .infinity, maxHeight: .infinity)
 		.background(Color(nsColor: Theme.Color.windowBackground))
 		.tint(Color(nsColor: Theme.Color.accent))
+	}
+
+	// MARK: - Multiple selection
+
+	private func multipleSelection(_ multiple: DetailModel.MultipleSelection) -> some View {
+		VStack(spacing: 14) {
+			Image(systemName: "square.stack.3d.up")
+				.font(.system(size: 44))
+				.foregroundStyle(.secondary)
+				.accessibilityHidden(true)
+			Text(String(format: NSLocalizedString("MultipleAppsSelected", value: "%d apps selected", comment: "Title of the detail column when several apps are selected. The placeholder is the number of apps."), multiple.count))
+				.font(.title2.weight(.semibold))
+			if multiple.updatableCount > 0 {
+				Button { self.model.onUpdateSelected?() } label: {
+					Text(String(format: NSLocalizedString("UpdateSelectedCount", value: "Update Selected (%d)", comment: "Button that updates only the selected apps. The placeholder is the number of apps that can be updated."), multiple.updatableCount))
+						.font(.system(size: 14, weight: .bold))
+						.foregroundStyle(Color(nsColor: Theme.Color.onAccent))
+						.padding(.horizontal, 26)
+						.padding(.vertical, 8)
+						.background(Color(nsColor: Theme.Color.accent), in: .capsule)
+						.contentShape(.capsule)
+				}
+				.buttonStyle(.plain)
+				.help(NSLocalizedString("UpdateSelectedToolTip", value: "Update only the selected apps", comment: "Tool tip of the button that updates only the selected apps."))
+			}
+			if multiple.count > multiple.updatableCount {
+				Text(String(format: NSLocalizedString("SelectedNotUpdatableNote", value: "%d of them have no update Tidemark can install.", comment: "Note under the selection summary. The placeholder is the number of selected apps without an update Tidemark can install."), multiple.count - multiple.updatableCount))
+					.font(.callout)
+					.foregroundStyle(.secondary)
+					.multilineTextAlignment(.center)
+			}
+		}
+		.padding(24)
 	}
 
 	// MARK: - Header

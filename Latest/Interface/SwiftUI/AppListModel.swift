@@ -82,8 +82,24 @@ final class AppListModel: NSObject, Observer {
 		}
 	}
 
+	/// The identifiers of all selected rows, which the list binds to.
+	var selectedIDs: Set<App.Bundle.Identifier> = [] {
+		didSet {
+			guard self.selectedIDs != oldValue else { return }
+			self.refreshSelectedUpdatable()
+			self.reportSelection()
+		}
+	}
+
+	/// The selected app when exactly one row is selected.
 	var selection: App.Bundle.Identifier? {
-		didSet { self.reportSelection() }
+		get { self.selectedIDs.count == 1 ? self.selectedIDs.first : nil }
+		set {
+			let identifiers: Set<App.Bundle.Identifier> = newValue.map { [$0] } ?? []
+			if identifiers != self.selectedIDs {
+				self.selectedIDs = identifiers
+			}
+		}
 	}
 
 	private(set) var sections: [ListSection] = []
@@ -95,6 +111,11 @@ final class AppListModel: NSObject, Observer {
 	private(set) var statusText = ""
 	private(set) var updatableCount = 0
 	var canUpdateAll: Bool { self.updatableCount > 0 }
+	/// The selected apps "Update Selected" would update.
+	private(set) var selectedUpdatableApps: [App] = []
+	var selectedUpdatableCount: Int { self.selectedUpdatableApps.count }
+	var selectedCount: Int { self.selectedIDs.count }
+	var canUpdateSelected: Bool { self.selectedCount >= 2 && self.selectedUpdatableCount > 0 }
 	/// Incremented to ask the view to focus the search field.
 	var searchFocusRequest = 0
 
@@ -104,7 +125,11 @@ final class AppListModel: NSObject, Observer {
 	/// Called when another app is selected or the selected app's information changed.
 	@ObservationIgnored var onSelectionChange: ((App?) -> Void)?
 
+	/// Called when two or more apps are selected, with the number of selected apps and how many of them can be updated.
+	@ObservationIgnored var onMultipleSelectionChange: ((Int, Int) -> Void)?
+
 	@ObservationIgnored private var reportedRow: AppRow?
+	@ObservationIgnored private var reportedMultiple: DetailModel.MultipleSelection?
 	@ObservationIgnored private let provider: AppProviding
 	@ObservationIgnored private let status: () -> ScanStatus
 	@ObservationIgnored private var apps: [App] = []
@@ -198,6 +223,30 @@ final class AppListModel: NSObject, Observer {
 		}
 	}
 
+	/// Updates the selected apps that have an update Tidemark can install.
+	func updateSelected() {
+		for app in self.selectedUpdatableApps {
+			app.performUpdate(isBulkUpdate: true)
+		}
+	}
+
+	/// The apps among the identifiers that have an update Tidemark can install.
+	func updatableApps(in identifiers: Set<App.Bundle.Identifier>) -> [App] {
+		self.provider.updatableApps.filter { identifiers.contains($0.identifier) && !$0.isUpdating }
+	}
+
+	func update(_ identifiers: Set<App.Bundle.Identifier>) {
+		for app in self.updatableApps(in: identifiers) {
+			app.performUpdate(isBulkUpdate: true)
+		}
+	}
+
+	func setIgnored(_ ignored: Bool, for identifiers: Set<App.Bundle.Identifier>) {
+		for app in self.apps where identifiers.contains(app.identifier) {
+			self.provider.setIgnoredState(ignored, for: app)
+		}
+	}
+
 	func update(_ app: App) {
 		DispatchQueue.main.async { app.performUpdate() }
 	}
@@ -267,8 +316,10 @@ final class AppListModel: NSObject, Observer {
 		if sections != self.sections {
 			self.sections = sections
 		}
-		if let selection = self.selection, !sections.contains(where: { $0.rows.contains { $0.id == selection } }) {
-			self.selection = nil
+		let visible = Set(sections.lazy.flatMap(\.rows).map(\.id))
+		let remaining = self.selectedIDs.intersection(visible)
+		if remaining != self.selectedIDs {
+			self.selectedIDs = remaining
 		}
 
 		let status = self.status()
@@ -280,6 +331,7 @@ final class AppListModel: NSObject, Observer {
 		}
 		self.statusText = text
 		self.updatableCount = self.provider.updatableApps.count
+		self.refreshSelectedUpdatable()
 		self.emptyState = sections.isEmpty ? self.resolveEmptyState(query: query, status: status) : nil
 		self.reportSelection()
 		self.onStatusChange?()
@@ -287,9 +339,26 @@ final class AppListModel: NSObject, Observer {
 
 	private var rows: [AppRow] { self.sections.flatMap(\.rows) }
 
+	private func refreshSelectedUpdatable() {
+		let apps = self.updatableApps(in: self.selectedIDs)
+		if apps.map(\.identifier) != self.selectedUpdatableApps.map(\.identifier) {
+			self.selectedUpdatableApps = apps
+		}
+	}
+
 	private func reportSelection() {
+		if self.selectedIDs.count >= 2 {
+			let multiple = DetailModel.MultipleSelection(count: self.selectedIDs.count, updatableCount: self.selectedUpdatableCount)
+			guard multiple != self.reportedMultiple else { return }
+			self.reportedMultiple = multiple
+			self.reportedRow = nil
+			self.onMultipleSelectionChange?(multiple.count, multiple.updatableCount)
+			return
+		}
 		let row = self.rows.first { $0.id == self.selection }
-		guard row != self.reportedRow else { return }
+		let wasMultiple = self.reportedMultiple != nil
+		self.reportedMultiple = nil
+		guard wasMultiple || row != self.reportedRow else { return }
 		self.reportedRow = row
 		self.onSelectionChange?(row?.app)
 	}

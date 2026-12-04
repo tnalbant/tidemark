@@ -19,10 +19,20 @@ typealias NotesLoader = (App, @escaping (ReleaseNotesProvider.ReleaseNotes) -> V
 /// The app shown in the detail column and its release notes.
 @MainActor @Observable
 final class DetailModel {
+	/// How many apps are selected when the user selected several.
+	struct MultipleSelection: Equatable {
+		let count: Int
+		let updatableCount: Int
+	}
+
 	private(set) var app: App?
+	private(set) var multipleSelection: MultipleSelection?
 	private(set) var notes: NotesState = .none
 	/// The newest update Tidemark installed for the shown app.
 	private(set) var lastUpdate: UpdateLogEntry?
+
+	/// Updates the selected apps. Set by the window controller.
+	@ObservationIgnored var onUpdateSelected: (() -> Void)?
 
 	@ObservationIgnored private let loader: NotesLoader
 	@ObservationIgnored private let isGenericChangelog: (App) -> Bool
@@ -56,7 +66,14 @@ final class DetailModel {
 		self.init(loader: { provider.releaseNotes(for: $0, with: $1) }, isGenericChangelog: { provider.isGenericChangelog(for: $0) })
 	}
 
+	/// Shows a summary of several selected apps instead of one app.
+	func showMultipleSelection(count: Int, updatableCount: Int) {
+		self.show(nil)
+		self.multipleSelection = MultipleSelection(count: count, updatableCount: updatableCount)
+	}
+
 	func show(_ app: App?) {
+		self.multipleSelection = nil
 		let previous = self.app
 		self.app = app
 		self.refreshLastUpdate()

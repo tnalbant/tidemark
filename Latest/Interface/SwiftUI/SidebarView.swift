@@ -118,7 +118,7 @@ struct SidebarView: View {
 
 	private var list: some View {
 		ScrollViewReader { proxy in
-			List(selection: self.$model.selection) {
+			List(selection: self.$model.selectedIDs) {
 				ForEach(self.model.sections) { section in
 					Section {
 						ForEach(section.rows) { row in
@@ -141,21 +141,29 @@ struct SidebarView: View {
 				DispatchQueue.main.async { self.focus = .list }
 			}
 			.onKeyPress(.return) {
+				if self.model.canUpdateSelected {
+					self.model.updateSelected()
+					return .handled
+				}
 				guard let app = self.model.selectedApp else { return .ignored }
 				self.model.performPrimaryAction(on: app)
 				return .handled
 			}
 			.contextMenu(forSelectionType: App.Bundle.Identifier.self) { identifiers in
-				if let app = self.app(for: identifiers.first) {
+				if identifiers.count > 1 {
+					self.menu(forSeveral: identifiers)
+				} else if let app = self.app(for: identifiers.first) {
 					self.menu(for: app)
 				}
 			} primaryAction: { identifiers in
-				if let app = self.app(for: identifiers.first) {
+				if identifiers.count > 1 {
+					self.model.update(identifiers)
+				} else if let app = self.app(for: identifiers.first) {
 					self.model.performPrimaryAction(on: app)
 				}
 			}
-			.onChange(of: self.model.selection) {
-				if let selection = self.model.selection {
+			.onChange(of: self.model.selectedIDs) {
+				if self.model.selectedCount == 1, let selection = self.model.selection {
 					proxy.scrollTo(selection)
 				}
 			}
@@ -163,18 +171,50 @@ struct SidebarView: View {
 	}
 
 	private func header(of section: ListSection) -> some View {
-		HStack {
+		// Both buttons keep their full titles when they fit; in a narrow sidebar they get short ones first,
+		// and only then does the section title give way.
+		ViewThatFits(in: .horizontal) {
+			self.headerRow(of: section, shortTitles: false, titleYields: false)
+			self.headerRow(of: section, shortTitles: true, titleYields: false)
+			self.headerRow(of: section, shortTitles: true, titleYields: true)
+		}
+		.font(.system(size: 11.5, weight: .semibold))
+	}
+
+	private func headerRow(of section: ListSection, shortTitles: Bool, titleYields: Bool) -> some View {
+		HStack(spacing: 10) {
 			Text("\(section.title) · \(section.rows.count)")
 				.lineLimit(1)
+				.layoutPriority(titleYields ? -1 : 0)
 			Spacer(minLength: 4)
-			if section.isUpdates && self.model.canUpdateAll {
-				Button(self.updateAllTitle(for: section)) { self.model.updateAll() }
+			if section.isUpdates && self.model.canUpdateSelected {
+				Button(self.updateSelectedTitle(self.model.selectedUpdatableCount, short: shortTitles)) { self.model.updateSelected() }
 					.buttonStyle(.plain)
 					.foregroundStyle(Color(nsColor: Theme.Color.accentText))
+					.lineLimit(1)
+					.fixedSize()
+					.help(NSLocalizedString("UpdateSelectedToolTip", value: "Update only the selected apps", comment: "Tool tip of the button that updates only the selected apps."))
+			}
+			if section.isUpdates && self.model.canUpdateAll {
+				Button(shortTitles ? self.shortUpdateAllTitle : self.updateAllTitle(for: section)) { self.model.updateAll() }
+					.buttonStyle(.plain)
+					.foregroundStyle(Color(nsColor: Theme.Color.accentText))
+					.lineLimit(1)
+					.fixedSize()
 					.help(NSLocalizedString("UpdateAllToolbarItemToolTip", value: "Update all Apps", comment: "Tool tip of a toolbar button that performs updates for all apps with update available"))
 			}
 		}
-		.font(.system(size: 11.5, weight: .semibold))
+	}
+
+	private var shortUpdateAllTitle: String {
+		String(format: NSLocalizedString("UpdateAllShortCount", value: "All (%d)", comment: "Short title of the Update All button in a narrow sidebar. The placeholder is the number of apps."), self.model.updatableCount)
+	}
+
+	private func updateSelectedTitle(_ count: Int, short: Bool = false) -> String {
+		if short {
+			return String(format: NSLocalizedString("UpdateSelectedShortCount", value: "Selected (%d)", comment: "Short title of the Update Selected button in a narrow sidebar. The placeholder is the number of apps that can be updated."), count)
+		}
+		return String(format: NSLocalizedString("UpdateSelectedCount", value: "Update Selected (%d)", comment: "Button that updates only the selected apps. The placeholder is the number of apps that can be updated."), count)
 	}
 
 	private func updateAllTitle(for section: ListSection) -> String {
@@ -185,7 +225,7 @@ struct SidebarView: View {
 	}
 
 	private func row(_ row: AppRow, in section: ListSection) -> some View {
-		let isSelected = self.model.selection == row.id
+		let isSelected = self.model.selectedIDs.contains(row.id)
 		let isFirst = section.rows.first?.id == row.id && !isSelected
 		let isLast = section.rows.last?.id == row.id
 		let shape = UnevenRoundedRectangle(topLeadingRadius: isFirst ? 14 : 0, bottomLeadingRadius: isLast && !isSelected ? 14 : 0, bottomTrailingRadius: isLast && !isSelected ? 14 : 0, topTrailingRadius: isFirst ? 14 : 0)
@@ -217,6 +257,15 @@ struct SidebarView: View {
 
 	private func app(for identifier: App.Bundle.Identifier?) -> App? {
 		self.model.sections.lazy.flatMap(\.rows).first { $0.id == identifier }?.app
+	}
+
+	@ViewBuilder private func menu(forSeveral identifiers: Set<App.Bundle.Identifier>) -> some View {
+		let updatable = self.model.updatableApps(in: identifiers).count
+		if updatable > 0 {
+			Button(self.updateSelectedTitle(updatable)) { self.model.update(identifiers) }
+		}
+		Button(MenuTitle.ignore) { self.model.setIgnored(true, for: identifiers) }
+		Divider()
 	}
 
 	@ViewBuilder private func menu(for app: App) -> some View {

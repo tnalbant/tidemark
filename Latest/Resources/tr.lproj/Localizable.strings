@@ -331,3 +331,21 @@
 
 /* Label of the row showing the last update Tidemark installed for the app. */
 "DetailLastUpdateLabel" = "Son güncelleme";
+
+/* Button that updates only the selected apps. The placeholder is the number of apps that can be updated. */
+"UpdateSelectedCount" = "Seçilenleri Güncelle (%d)";
+
+/* Tool tip of the button that updates only the selected apps. */
+"UpdateSelectedToolTip" = "Yalnız seçili uygulamaları güncelle";
+
+/* Title of the detail column when several apps are selected. The placeholder is the number of apps. */
+"MultipleAppsSelected" = "%d uygulama seçili";
+
+/* Note under the selection summary. The placeholder is the number of selected apps without an update Tidemark can install. */
+"SelectedNotUpdatableNote" = "Bunlardan %d tanesinin Tidemark'ın kurabileceği bir güncellemesi yok.";
+
+/* Short title of the Update All button in a narrow sidebar. The placeholder is the number of apps. */
+"UpdateAllShortCount" = "Tümü (%d)";
+
+/* Short title of the Update Selected button in a narrow sidebar. The placeholder is the number of apps that can be updated. */
+"UpdateSelectedShortCount" = "Seçilenler (%d)";
