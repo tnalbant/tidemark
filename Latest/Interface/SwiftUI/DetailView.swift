@@ -113,6 +113,14 @@ struct DetailView: View {
 					Text(date.formatted(date: .long, time: .omitted))
 				}
 			}
+			if let entry = self.model.lastUpdate {
+				Divider().padding(.leading, 16)
+				self.informationRow(NSLocalizedString("DetailLastUpdateLabel", value: "Last update", comment: "Label of the row showing the last update Tidemark installed for the app.")) {
+					Text("\(entry.compactVersions) · \(entry.method.title) · \(entry.date.formatted(date: .abbreviated, time: .omitted))")
+						.monospacedDigit()
+						.textSelection(.enabled)
+				}
+			}
 			if app.architecture != .unknown {
 				Divider().padding(.leading, 16)
 				self.informationRow(NSLocalizedString("DetailArchitectureLabel", value: "Architecture", comment: "Label of the row showing which processors the app supports.")) {

@@ -334,3 +334,27 @@
 
 /* Tooltip of the Intel badge in the app list. */
 "IntelOnlyBadgeHelp" = "Built only for Intel Macs";
+
+/* Tool tip and accessibility label of the button that opens the update history. */
+"UpdateHistoryButton" = "Update History";
+
+/* Title of the sheet listing the updates installed by the app. */
+"UpdateHistoryTitle" = "Update History";
+
+/* Title shown when the update history is empty. */
+"UpdateHistoryEmpty" = "No updates yet";
+
+/* Description shown when the update history is empty. */
+"UpdateHistoryEmptyDescription" = "Apps you update with Tidemark will appear here.";
+
+/* Button that removes all entries of the update history. */
+"ClearUpdateHistoryAction" = "Clear History";
+
+/* Title of the confirmation before the update history is cleared. */
+"ClearUpdateHistoryConfirm" = "Clear the update history?";
+
+/* Button that closes the update history sheet. */
+"DoneAction" = "Done";
+
+/* Label of the row showing the last update Tidemark installed for the app. */
+"DetailLastUpdateLabel" = "Last update";

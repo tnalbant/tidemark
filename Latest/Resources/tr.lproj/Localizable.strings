@@ -307,3 +307,27 @@
 
 /* Tooltip of the Intel badge in the app list. */
 "IntelOnlyBadgeHelp" = "Yalnız Intel işlemcili Mac'ler için yapılmış";
+
+/* Tool tip and accessibility label of the button that opens the update history. */
+"UpdateHistoryButton" = "Güncelleme Geçmişi";
+
+/* Title of the sheet listing the updates installed by the app. */
+"UpdateHistoryTitle" = "Güncelleme Geçmişi";
+
+/* Title shown when the update history is empty. */
+"UpdateHistoryEmpty" = "Henüz güncelleme yok";
+
+/* Description shown when the update history is empty. */
+"UpdateHistoryEmptyDescription" = "Tidemark ile güncellediğiniz uygulamalar burada görünür.";
+
+/* Button that removes all entries of the update history. */
+"ClearUpdateHistoryAction" = "Geçmişi Temizle";
+
+/* Title of the confirmation before the update history is cleared. */
+"ClearUpdateHistoryConfirm" = "Güncelleme geçmişi temizlensin mi?";
+
+/* Button that closes the update history sheet. */
+"DoneAction" = "Bitti";
+
+/* Label of the row showing the last update Tidemark installed for the app. */
+"DetailLastUpdateLabel" = "Son güncelleme";

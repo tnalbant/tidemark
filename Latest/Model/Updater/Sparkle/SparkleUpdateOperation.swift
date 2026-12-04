@@ -18,6 +18,8 @@ class SparkleUpdateOperation: UpdateOperation, @unchecked Sendable {
 	// Callback to be called when the operation has been cancelled
 	fileprivate var cancellationCallback: (() -> Void)?
 	
+	override var logMethod: UpdateLogEntry.Method? { .sparkle }
+
 	/// Schedules an progress update notification.
 	private let progressScheduler: DispatchSourceUserDataAdd
 	

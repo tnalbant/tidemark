@@ -21,6 +21,8 @@ typealias NotesLoader = (App, @escaping (ReleaseNotesProvider.ReleaseNotes) -> V
 final class DetailModel {
 	private(set) var app: App?
 	private(set) var notes: NotesState = .none
+	/// The newest update Tidemark installed for the shown app.
+	private(set) var lastUpdate: UpdateLogEntry?
 
 	@ObservationIgnored private let loader: NotesLoader
 	@ObservationIgnored private let isGenericChangelog: (App) -> Bool
@@ -28,11 +30,25 @@ final class DetailModel {
 	@ObservationIgnored private var loadingTask: Task<Void, Never>?
 	/// Identifies the latest request. Results and spinners of earlier ones are dropped.
 	@ObservationIgnored private var request = 0
+	@ObservationIgnored private let updateLog: UpdateLog
+	@ObservationIgnored private var logObserver: NSObjectProtocol?
 
-	init(loader: @escaping NotesLoader, loadingDelay: Duration = .milliseconds(200), isGenericChangelog: @escaping (App) -> Bool = { _ in false }) {
+	init(loader: @escaping NotesLoader, loadingDelay: Duration = .milliseconds(200), isGenericChangelog: @escaping (App) -> Bool = { _ in false }, updateLog: UpdateLog = .shared) {
+		self.updateLog = updateLog
 		self.loader = loader
 		self.loadingDelay = loadingDelay
 		self.isGenericChangelog = isGenericChangelog
+		self.logObserver = NotificationCenter.default.addObserver(forName: .updateLogDidChange, object: nil, queue: .main) { [weak self] _ in
+			MainActor.assumeIsolated { self?.refreshLastUpdate() }
+		}
+	}
+
+	deinit {
+		if let logObserver { NotificationCenter.default.removeObserver(logObserver) }
+	}
+
+	private func refreshLastUpdate() {
+		self.lastUpdate = self.app.flatMap { self.updateLog.entries(forBundleIdentifier: $0.bundleIdentifier).first }
 	}
 
 	convenience init() {
@@ -43,6 +59,7 @@ final class DetailModel {
 	func show(_ app: App?) {
 		let previous = self.app
 		self.app = app
+		self.refreshLastUpdate()
 		guard let app else {
 			self.cancel()
 			self.notes = .none

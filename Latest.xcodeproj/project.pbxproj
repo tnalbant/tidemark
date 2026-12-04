@@ -14,6 +14,7 @@
 		B13367A38415F538F472313A /* DetailViewController.swift in Sources */ = {isa = PBXBuildFile; fileRef = B1ED3C6FEE96B0255607A493 /* DetailViewController.swift */; };
 		B17382B633FB23200DF6E9AF /* DetailView.swift in Sources */ = {isa = PBXBuildFile; fileRef = B13C7175A4DF858BA09BE505 /* DetailView.swift */; };
 		B1BC414247D8DC22360A864E /* DetailModel.swift in Sources */ = {isa = PBXBuildFile; fileRef = B13E23FD7A197255A61A2B0A /* DetailModel.swift */; };
+		C7A20000A1B2C3D4E5F60004 /* UpdateLogView.swift in Sources */ = {isa = PBXBuildFile; fileRef = C7A20000A1B2C3D4E5F60003 /* UpdateLogView.swift */; };
 		B10E6BD8E7025A49EC715A20 /* ReleaseNotesTextView.swift in Sources */ = {isa = PBXBuildFile; fileRef = B18B2196A5749E088235ADBE /* ReleaseNotesTextView.swift */; };
 		B1EF8E78A3AA02931D1DD999 /* ReleaseNotesFormatter.swift in Sources */ = {isa = PBXBuildFile; fileRef = B1A4CE04BE97B5FEB6AA5DC6 /* ReleaseNotesFormatter.swift */; };
 		B117700E245D3352034DD419 /* RedesignDetailTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = B15B465C7B0F95CC1A6D0EFF /* RedesignDetailTests.swift */; };
@@ -26,7 +27,9 @@
 		B1728E0088682D9EBCCABB47 /* ActionButton.swift in Sources */ = {isa = PBXBuildFile; fileRef = B1D80BE4B9500587B89A2192 /* ActionButton.swift */; };
 		B14CFF9990F826F8DAF9A561 /* AppActionModel.swift in Sources */ = {isa = PBXBuildFile; fileRef = B1AC28DBD226AFC069A5FD86 /* AppActionModel.swift */; };
 		C7A10000A1B2C3D4E5F60719 /* MachOArchitecture.swift in Sources */ = {isa = PBXBuildFile; fileRef = C7A10000A1B2C3D4E5F60718 /* MachOArchitecture.swift */; };
+		C7A20000A1B2C3D4E5F60002 /* UpdateLog.swift in Sources */ = {isa = PBXBuildFile; fileRef = C7A20000A1B2C3D4E5F60001 /* UpdateLog.swift */; };
 		C7A10000A1B2C3D4E5F6071B /* ArchitectureTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = C7A10000A1B2C3D4E5F6071A /* ArchitectureTests.swift */; };
+		C7A20000A1B2C3D4E5F60006 /* UpdateLogTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = C7A20000A1B2C3D4E5F60005 /* UpdateLogTests.swift */; };
 		B1A8F9C9908F565B3FD712DA /* RedesignActionTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = B187559B7AAAD8A26AE2E53F /* RedesignActionTests.swift */; };
 		B17B15FBAFBDAEAEDC699019 /* RedesignThemeTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = B156CDB1F116CD3A155CCBA6 /* RedesignThemeTests.swift */; };
 		A20000000000000000000001 /* UpdateCheckOutcome.swift in Sources */ = {isa = PBXBuildFile; fileRef = A20000000000000000000003 /* UpdateCheckOutcome.swift */; };
@@ -119,6 +122,7 @@
 		B1ED3C6FEE96B0255607A493 /* DetailViewController.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = DetailViewController.swift; sourceTree = "<group>"; };
 		B13C7175A4DF858BA09BE505 /* DetailView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = DetailView.swift; sourceTree = "<group>"; };
 		B13E23FD7A197255A61A2B0A /* DetailModel.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = DetailModel.swift; sourceTree = "<group>"; };
+		C7A20000A1B2C3D4E5F60003 /* UpdateLogView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = UpdateLogView.swift; sourceTree = "<group>"; };
 		B18B2196A5749E088235ADBE /* ReleaseNotesTextView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ReleaseNotesTextView.swift; sourceTree = "<group>"; };
 		B1A4CE04BE97B5FEB6AA5DC6 /* ReleaseNotesFormatter.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ReleaseNotesFormatter.swift; sourceTree = "<group>"; };
 		B15B465C7B0F95CC1A6D0EFF /* RedesignDetailTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = RedesignDetailTests.swift; sourceTree = "<group>"; };
@@ -131,7 +135,9 @@
 		B1D80BE4B9500587B89A2192 /* ActionButton.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ActionButton.swift; sourceTree = "<group>"; };
 		B1AC28DBD226AFC069A5FD86 /* AppActionModel.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AppActionModel.swift; sourceTree = "<group>"; };
 		C7A10000A1B2C3D4E5F60718 /* MachOArchitecture.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MachOArchitecture.swift; sourceTree = "<group>"; };
+		C7A20000A1B2C3D4E5F60001 /* UpdateLog.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = UpdateLog.swift; sourceTree = "<group>"; };
 		C7A10000A1B2C3D4E5F6071A /* ArchitectureTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ArchitectureTests.swift; sourceTree = "<group>"; };
+		C7A20000A1B2C3D4E5F60005 /* UpdateLogTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = UpdateLogTests.swift; sourceTree = "<group>"; };
 		B187559B7AAAD8A26AE2E53F /* RedesignActionTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = RedesignActionTests.swift; sourceTree = "<group>"; };
 		B156CDB1F116CD3A155CCBA6 /* RedesignThemeTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = RedesignThemeTests.swift; sourceTree = "<group>"; };
 		A20000000000000000000003 /* UpdateCheckOutcome.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = UpdateCheckOutcome.swift; sourceTree = "<group>"; };
@@ -386,6 +392,7 @@
 				B1ED3C6FEE96B0255607A493 /* DetailViewController.swift */,
 				B13C7175A4DF858BA09BE505 /* DetailView.swift */,
 				B13E23FD7A197255A61A2B0A /* DetailModel.swift */,
+				C7A20000A1B2C3D4E5F60003 /* UpdateLogView.swift */,
 				B18B2196A5749E088235ADBE /* ReleaseNotesTextView.swift */,
 				B1A4CE04BE97B5FEB6AA5DC6 /* ReleaseNotesFormatter.swift */,
 				B1CCF4D3680B8FFD408B54B9 /* EmptyListView.swift */,
@@ -593,6 +600,7 @@
 				A20000000000000000000003 /* UpdateCheckOutcome.swift */,
 				A20000000000000000000007 /* UpdateSummaryState.swift */,
 				C7A10000A1B2C3D4E5F60718 /* MachOArchitecture.swift */,
+				C7A20000A1B2C3D4E5F60001 /* UpdateLog.swift */,
 				50C8573E2B25CF6100F5BF0B /* Update Repository */,
 				50366E5127DFD14100D4E247 /* Source.swift */,
 				50E4EB052B17DAB900A70A7D /* Version */,
@@ -691,6 +699,7 @@
 				B1F096515D2154BFEFF7D8B3 /* RedesignListModelTests.swift */,
 				B187559B7AAAD8A26AE2E53F /* RedesignActionTests.swift */,
 				C7A10000A1B2C3D4E5F6071A /* ArchitectureTests.swift */,
+				C7A20000A1B2C3D4E5F60005 /* UpdateLogTests.swift */,
 				B156CDB1F116CD3A155CCBA6 /* RedesignThemeTests.swift */,
 				A10000000000000000000029 /* AutomationSettingsTest.swift */,
 				50C81D731FBADC9100324C2E /* VersionTest.swift */,
@@ -983,6 +992,7 @@
 				A20000000000000000000001 /* UpdateCheckOutcome.swift in Sources */,
 				A20000000000000000000005 /* UpdateSummaryState.swift in Sources */,
 				C7A10000A1B2C3D4E5F60719 /* MachOArchitecture.swift in Sources */,
+				C7A20000A1B2C3D4E5F60002 /* UpdateLog.swift in Sources */,
 				5073753F278998A300F371D8 /* AppLibrary.swift in Sources */,
 				506DF77621248F6200D792FC /* AppDataStore.swift in Sources */,
 				50ABFD252E9AF75B006CE4BC /* MainWindowController+Toolbar.swift in Sources */,
@@ -1008,6 +1018,7 @@
 				B13367A38415F538F472313A /* DetailViewController.swift in Sources */,
 				B17382B633FB23200DF6E9AF /* DetailView.swift in Sources */,
 				B1BC414247D8DC22360A864E /* DetailModel.swift in Sources */,
+				C7A20000A1B2C3D4E5F60004 /* UpdateLogView.swift in Sources */,
 				B10E6BD8E7025A49EC715A20 /* ReleaseNotesTextView.swift in Sources */,
 				B1EF8E78A3AA02931D1DD999 /* ReleaseNotesFormatter.swift in Sources */,
 				B108DC2AD63E2A7104E26BCA /* EmptyListView.swift in Sources */,
@@ -1040,6 +1051,7 @@
 				B14BC9138A68B4EE69CB2907 /* RedesignListModelTests.swift in Sources */,
 				B1A8F9C9908F565B3FD712DA /* RedesignActionTests.swift in Sources */,
 				C7A10000A1B2C3D4E5F6071B /* ArchitectureTests.swift in Sources */,
+				C7A20000A1B2C3D4E5F60006 /* UpdateLogTests.swift in Sources */,
 				B17B15FBAFBDAEAEDC699019 /* RedesignThemeTests.swift in Sources */,
 				A10000000000000000000019 /* AutomationSettingsTest.swift in Sources */,
 				50FEB87D2B1BE630006FB75D /* OSVersionTest.swift in Sources */,

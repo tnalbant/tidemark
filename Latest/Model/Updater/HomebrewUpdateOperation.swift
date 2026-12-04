@@ -21,6 +21,8 @@ class HomebrewUpdateOperation: UpdateOperation, @unchecked Sendable {
 
 	override var serialGroup: String? { "homebrew" }
 
+	override var logMethod: UpdateLogEntry.Method? { .homebrew }
+
 	/// The running brew process, kept for cancellation.
 	private var process: Process?
 	private let processLock = NSLock()

@@ -9,6 +9,7 @@ struct SidebarView: View {
 	@Bindable var model: AppListModel
 	@FocusState private var focus: Field?
 	@State private var didFocusList = false
+	@State private var showsUpdateLog = false
 
 	private enum Field {
 		case search, list
@@ -52,6 +53,16 @@ struct SidebarView: View {
 				.controlSize(.small)
 				.accessibilityLabel(self.model.summary.text)
 			}
+			Button { self.showsUpdateLog = true } label: {
+				Image(systemName: "clock.arrow.circlepath")
+					.font(.system(size: 13, weight: .semibold))
+					.frame(width: 18, height: 18)
+			}
+			.buttonStyle(.glass)
+			.buttonBorderShape(.circle)
+			.help(NSLocalizedString("UpdateHistoryButton", value: "Update History", comment: "Tool tip and accessibility label of the button that opens the update history."))
+			.accessibilityLabel(NSLocalizedString("UpdateHistoryButton", value: "Update History", comment: "Tool tip and accessibility label of the button that opens the update history."))
+			.sheet(isPresented: self.$showsUpdateLog) { UpdateLogView() }
 			Button { self.model.checkForUpdates() } label: {
 				Image(systemName: "arrow.clockwise")
 					.font(.system(size: 13, weight: .semibold))
