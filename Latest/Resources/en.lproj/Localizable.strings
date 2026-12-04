@@ -418,3 +418,39 @@
 
 /* Notarization value when the check needs an internet connection. */
 "NotarizationUnknown" = "Could not be verified offline";
+
+/* Settings checkbox for the time range without notifications. */
+"QuietHours" = "Quiet hours";
+
+/* Label before the hour quiet hours begin. */
+"QuietHoursFrom" = "From";
+
+/* Label before the hour quiet hours end. */
+"QuietHoursTo" = "To";
+
+/* Settings checkbox for the weekly notification. */
+"WeeklySummary" = "Weekly summary";
+
+/* Label before the weekday of the weekly summary. */
+"WeeklySummaryDay" = "Day";
+
+/* Label before the hour of the weekly summary. */
+"WeeklySummaryTime" = "Time";
+
+/* Settings section title. */
+"QuietAndSummarySection" = "Quiet Hours and Summary";
+
+/* Explanation below the quiet hours setting. */
+"QuietHoursNote" = "Notifications that arrive during quiet hours are sent as one notification when they end.";
+
+/* Explanation below the weekly summary setting. */
+"WeeklySummaryNote" = "A notification listing the updates still waiting, once a week.";
+
+/* Title of the weekly notification listing the updates still waiting. */
+"WeeklySummaryTitle" = "Weekly summary";
+
+/* Weekly summary notification body for one update. The placeholder is the app name. */
+"WeeklySummaryOneUpdate" = "1 update waiting: %@";
+
+/* Weekly summary notification body. The first placeholder is the number of apps, the second a list of app names. */
+"WeeklySummaryUpdates" = "%d updates waiting: %@";

@@ -86,30 +86,62 @@ final class UpdateScheduler {
 			isAutomaticCheckRunning = false
 			UpdateNotifier.shared.notifyIfNeeded()
 		}
+		// A summary missed while the Mac was off is caught up after the next finished check.
+		UpdateNotifier.shared.deliverWeeklySummaryIfDue()
 
 		reschedule()
 	}
 
 }
 
-/// Shows a notification when a background check finds new updates.
+/// Shows a notification when a background check finds new updates, and a weekly summary.
 final class UpdateNotifier: NSObject, UNUserNotificationCenterDelegate {
+
+	/// What to do with a notification that is about to be shown.
+	enum Decision: Equatable {
+		case post
+		case deferUntil(Date)
+		case skip
+	}
 
 	static let shared = UpdateNotifier()
 
+	/// Seconds added after the quiet hours end, so the timer never fires just before them.
+	private static let quietEndMargin: TimeInterval = 5
+
 	private var hasStarted = false
 	private var notificationPending = false
+	private var summaryPending = false
+	private var observers = [NSObjectProtocol]()
 
-	/// Installs the notification delegate.
+	/// Whether the update notification waits for the quiet hours to end.
+	private var notificationDeferred = false
+
+	/// Whether the weekly summary waits for the quiet hours to end.
+	private var summaryDeferred = false
+
+	/// One timer for everything deferred by the quiet hours.
+	private var quietTimer: Timer?
+	private var summaryTimer: Timer?
+
+	/// Installs the notification delegate and starts watching for wake and settings changes.
 	func start() {
 		guard !hasStarted else { return }
 		hasStarted = true
 		UNUserNotificationCenter.current().delegate = self
+
+		observers.append(NSWorkspace.shared.notificationCenter.addObserver(forName: NSWorkspace.didWakeNotification, object: nil, queue: .main) { [weak self] _ in
+			self?.reevaluate()
+		})
+		observers.append(NotificationCenter.default.addObserver(forName: .automationSettingsDidChange, object: nil, queue: .main) { [weak self] _ in
+			self?.reevaluate()
+		})
+		reevaluate()
 	}
 
 	/// Asks for permission the first time notifications are enabled.
 	func requestAuthorizationIfNeeded() {
-		guard AutomationSettings.notifyAboutUpdates else { return }
+		guard AutomationSettings.notifyAboutUpdates || AutomationSettings.weeklySummaryEnabled else { return }
 
 		let center = UNUserNotificationCenter.current()
 		center.getNotificationSettings { settings in
@@ -122,50 +154,174 @@ final class UpdateNotifier: NSObject, UNUserNotificationCenterDelegate {
 		}
 	}
 
+	/// Decides whether a notification is posted now, held until the quiet hours end, or dropped.
+	///
+	/// Pass `notifiedKeys` to drop a notification about updates the user already heard of; the
+	/// weekly summary passes nil because repeating them is its purpose.
+	static func decision(isEnabled: Bool, isMainWindowInUse: Bool, keys: Set<String>, notifiedKeys: Set<String>?, quietHours: QuietHours?, now: Date, calendar: Calendar) -> Decision {
+		guard isEnabled, !isMainWindowInUse, !keys.isEmpty else { return .skip }
+		if let notifiedKeys, keys.isSubset(of: notifiedKeys) { return .skip }
+		if let quietHours, quietHours.contains(now, calendar: calendar) {
+			return .deferUntil(quietHours.end(after: now, calendar: calendar))
+		}
+		return .post
+	}
+
+	/// Re-checks everything that waits for a time: after a wake, a settings change or a launch.
+	private func reevaluate() {
+		if notificationDeferred {
+			notifyIfNeeded()
+		}
+		deliverWeeklySummaryIfDue()
+		scheduleWeeklySummary()
+	}
+
+	private var isMainWindowInUse: Bool {
+		let mainWindowVisible = NSApp.windows.contains { $0.identifier?.rawValue == "MainWindow" && $0.isVisible }
+		return NSApp.isActive && mainWindowVisible
+	}
+
 	/// Posts a notification if the current set of updates contains something new.
 	func notifyIfNeeded() {
-		guard AutomationSettings.notifyAboutUpdates else { return }
-		let mainWindowVisible = NSApp.windows.contains { $0.identifier?.rawValue == "MainWindow" && $0.isVisible }
-		guard !NSApp.isActive || !mainWindowVisible else { return }
 		guard !notificationPending else { return }
 
 		let apps = UpdateCheckCoordinator.shared.appProvider.visibleAppsWithUpdates
-		guard !apps.isEmpty else { return }
-
 		let keys = Set(apps.map { Self.key(for: $0) })
-		let notifiedKeys = AutomationSettings.lastNotifiedUpdateKeys
-		guard !keys.isSubset(of: notifiedKeys) else { return }
+		let decision = Self.decision(isEnabled: AutomationSettings.notifyAboutUpdates, isMainWindowInUse: isMainWindowInUse, keys: keys, notifiedKeys: AutomationSettings.lastNotifiedUpdateKeys, quietHours: AutomationSettings.quietHours, now: Date(), calendar: .current)
 
-		let count = apps.count
-		let content = UNMutableNotificationContent()
-		content.title = count == 1
-			? NSLocalizedString("OneUpdateAvailable", value: "1 update available", comment: "Notification title shown when one app has an update.")
-			: String(format: NSLocalizedString("UpdatesAvailable", value: "%d updates available", comment: "Notification title shown when multiple apps have updates. The placeholder is the number of apps."), count)
+		switch decision {
+		case .skip:
+			notificationDeferred = false
+			cancelQuietTimerIfIdle()
+		case .deferUntil(let date):
+			// The timer calls this method again, which reads the then current updates.
+			notificationDeferred = true
+			armQuietTimer(at: date)
+		case .post:
+			notificationDeferred = false
+			cancelQuietTimerIfIdle()
+			let content = UNMutableNotificationContent()
+			content.title = apps.count == 1
+				? NSLocalizedString("OneUpdateAvailable", value: "1 update available", comment: "Notification title shown when one app has an update.")
+				: String(format: NSLocalizedString("UpdatesAvailable", value: "%d updates available", comment: "Notification title shown when multiple apps have updates. The placeholder is the number of apps."), apps.count)
+			content.body = Self.nameList(for: apps)
+			content.sound = .default
 
-		var body = ListFormatter.localizedString(byJoining: apps.prefix(3).map { $0.bundle.name })
-		if count > 3 {
-			body += " " + String(format: NSLocalizedString("AndMoreUpdates", value: "and %d more", comment: "Notification body suffix. The placeholder is the number of additional apps with updates."), count - 3)
-		}
-		content.body = body
-		content.sound = .default
-
-		let request = UNNotificationRequest(identifier: "LatestUpdatesAvailable", content: content, trigger: nil)
-		notificationPending = true
-		let center = UNUserNotificationCenter.current()
-		center.getNotificationSettings { settings in
-			guard settings.authorizationStatus == .authorized || settings.authorizationStatus == .provisional else {
-				DispatchQueue.main.async { self.notificationPending = false }
-				return
-			}
-			center.add(request) { error in
-				DispatchQueue.main.async {
-					self.notificationPending = false
-					if error == nil {
-						AutomationSettings.lastNotifiedUpdateKeys = keys
-					}
+			notificationPending = true
+			add(UNNotificationRequest(identifier: "LatestUpdatesAvailable", content: content, trigger: nil)) { [weak self] succeeded in
+				self?.notificationPending = false
+				if succeeded {
+					AutomationSettings.lastNotifiedUpdateKeys = keys
 				}
 			}
 		}
+	}
+
+	/// Posts the weekly summary if this week's is due.
+	func deliverWeeklySummaryIfDue() {
+		guard AutomationSettings.weeklySummaryEnabled, !summaryPending else { return }
+		let now = Date()
+		let calendar = Calendar.current
+		guard AutomationSettings.weeklySummarySchedule.isDue(now: now, lastSent: AutomationSettings.lastWeeklySummaryDate, calendar: calendar) else { return }
+
+		// Right after launch the list is still empty; wait for the first check instead of
+		// counting this week as handled.
+		let coordinator = UpdateCheckCoordinator.shared
+		guard !coordinator.isChecking, coordinator.lastOutcome != nil || !coordinator.appProvider.visibleAppsWithUpdates.isEmpty else { return }
+
+		let apps = coordinator.appProvider.visibleAppsWithUpdates
+		let keys = Set(apps.map { Self.key(for: $0) })
+		let decision = Self.decision(isEnabled: true, isMainWindowInUse: isMainWindowInUse, keys: keys, notifiedKeys: nil, quietHours: AutomationSettings.quietHours, now: now, calendar: calendar)
+
+		switch decision {
+		case .deferUntil(let date):
+			summaryDeferred = true
+			armQuietTimer(at: date)
+		case .skip:
+			// Nothing to list, or the user is looking at the list: this week is handled.
+			AutomationSettings.lastWeeklySummaryDate = now
+			summaryDeferred = false
+			cancelQuietTimerIfIdle()
+		case .post:
+			AutomationSettings.lastWeeklySummaryDate = now
+			summaryDeferred = false
+			cancelQuietTimerIfIdle()
+
+			let content = UNMutableNotificationContent()
+			content.title = NSLocalizedString("WeeklySummaryTitle", value: "Weekly summary", comment: "Title of the weekly notification listing the updates still waiting.")
+			let names = Self.nameList(for: apps)
+			content.body = apps.count == 1
+				? String(format: NSLocalizedString("WeeklySummaryOneUpdate", value: "1 update waiting: %@", comment: "Weekly summary notification body for one update. The placeholder is the app name."), names)
+				: String(format: NSLocalizedString("WeeklySummaryUpdates", value: "%d updates waiting: %@", comment: "Weekly summary notification body. The first placeholder is the number of apps, the second a list of app names."), apps.count, names)
+			content.sound = .default
+
+			summaryPending = true
+			add(UNNotificationRequest(identifier: "TidemarkWeeklySummary", content: content, trigger: nil)) { [weak self] _ in
+				self?.summaryPending = false
+			}
+		}
+	}
+
+	/// Re-arms the one-shot timer for the next weekly summary.
+	func scheduleWeeklySummary() {
+		summaryTimer?.invalidate()
+		summaryTimer = nil
+		guard AutomationSettings.weeklySummaryEnabled else { return }
+
+		let next = AutomationSettings.weeklySummarySchedule.nextOccurrence(after: Date(), calendar: .current)
+		let timer = Timer(fire: next.addingTimeInterval(1), interval: 0, repeats: false) { [weak self] _ in
+			self?.summaryTimer = nil
+			self?.deliverWeeklySummaryIfDue()
+			self?.scheduleWeeklySummary()
+		}
+		RunLoop.main.add(timer, forMode: .common)
+		summaryTimer = timer
+	}
+
+	/// Arms the single timer that releases what the quiet hours held back.
+	private func armQuietTimer(at date: Date) {
+		quietTimer?.invalidate()
+		let timer = Timer(fire: date.addingTimeInterval(Self.quietEndMargin), interval: 0, repeats: false) { [weak self] _ in
+			guard let self else { return }
+			self.quietTimer = nil
+			if self.notificationDeferred {
+				self.notifyIfNeeded()
+			}
+			if self.summaryDeferred {
+				self.deliverWeeklySummaryIfDue()
+			}
+		}
+		RunLoop.main.add(timer, forMode: .common)
+		quietTimer = timer
+	}
+
+	private func cancelQuietTimerIfIdle() {
+		guard !notificationDeferred, !summaryDeferred else { return }
+		quietTimer?.invalidate()
+		quietTimer = nil
+	}
+
+	/// Adds the request if notifications are allowed; reports whether it was added.
+	private func add(_ request: UNNotificationRequest, completion: @escaping (Bool) -> Void) {
+		let center = UNUserNotificationCenter.current()
+		center.getNotificationSettings { settings in
+			guard settings.authorizationStatus == .authorized || settings.authorizationStatus == .provisional else {
+				DispatchQueue.main.async { completion(false) }
+				return
+			}
+			center.add(request) { error in
+				DispatchQueue.main.async { completion(error == nil) }
+			}
+		}
+	}
+
+	/// The first three app names, followed by how many more there are.
+	private static func nameList(for apps: [App]) -> String {
+		var body = ListFormatter.localizedString(byJoining: apps.prefix(3).map { $0.bundle.name })
+		if apps.count > 3 {
+			body += " " + String(format: NSLocalizedString("AndMoreUpdates", value: "and %d more", comment: "Notification body suffix. The placeholder is the number of additional apps with updates."), apps.count - 3)
+		}
+		return body
 	}
 
 	private static func key(for app: App) -> String {
@@ -220,8 +376,10 @@ final class AutomationController {
 	private func applySettings() {
 		menuBarController?.isEnabled = AutomationSettings.showInMenuBar
 
-		if AutomationSettings.automaticallyChecksForUpdates {
+		if AutomationSettings.automaticallyChecksForUpdates || AutomationSettings.weeklySummaryEnabled {
 			UpdateNotifier.shared.requestAuthorizationIfNeeded()
+		}
+		if AutomationSettings.automaticallyChecksForUpdates {
 			scheduler.reschedule()
 		} else {
 			scheduler.stop()

@@ -12,6 +12,12 @@ struct AutomationSettingsView: View {
 	@State private var checksAutomatically = false
 	@State private var interval = 24
 	@State private var notifies = false
+	@State private var quietHoursOn = false
+	@State private var quietStart = 22
+	@State private var quietEnd = 8
+	@State private var weeklySummaryOn = false
+	@State private var summaryWeekday = 2
+	@State private var summaryHour = 10
 	@State private var showsInMenuBar = false
 	@State private var opensAtLogin = false
 	@State private var notificationStatus: UNAuthorizationStatus?
@@ -49,6 +55,33 @@ struct AutomationSettingsView: View {
 				Text(NSLocalizedString("BackgroundChecksSection", value: "Background Checks", comment: "Settings section title."))
 			} footer: {
 				self.note(NSLocalizedString("BackgroundChecksNote", value: "Checks run while Tidemark is open. Closing the window keeps it running in the menu bar.", comment: "Explanation below the automatic update check setting."))
+			}
+			Section {
+				Toggle(NSLocalizedString("QuietHours", value: "Quiet hours", comment: "Settings checkbox for the time range without notifications."), isOn: self.quietHoursBinding)
+				Picker(NSLocalizedString("QuietHoursFrom", value: "From", comment: "Label before the hour quiet hours begin."), selection: self.quietStartBinding) {
+					ForEach(0..<24, id: \.self) { hour in Text(self.hourTitle(for: hour)).tag(hour) }
+				}
+				.disabled(!self.quietHoursOn)
+				Picker(NSLocalizedString("QuietHoursTo", value: "To", comment: "Label before the hour quiet hours end."), selection: self.quietEndBinding) {
+					ForEach(0..<24, id: \.self) { hour in Text(self.hourTitle(for: hour)).tag(hour) }
+				}
+				.disabled(!self.quietHoursOn)
+				Toggle(NSLocalizedString("WeeklySummary", value: "Weekly summary", comment: "Settings checkbox for the weekly notification."), isOn: self.weeklySummaryBinding)
+				Picker(NSLocalizedString("WeeklySummaryDay", value: "Day", comment: "Label before the weekday of the weekly summary."), selection: self.summaryWeekdayBinding) {
+					ForEach(self.orderedWeekdays, id: \.self) { weekday in Text(Calendar.current.weekdaySymbols[weekday - 1]).tag(weekday) }
+				}
+				.disabled(!self.weeklySummaryOn)
+				Picker(NSLocalizedString("WeeklySummaryTime", value: "Time", comment: "Label before the hour of the weekly summary."), selection: self.summaryHourBinding) {
+					ForEach(0..<24, id: \.self) { hour in Text(self.hourTitle(for: hour)).tag(hour) }
+				}
+				.disabled(!self.weeklySummaryOn)
+			} header: {
+				Text(NSLocalizedString("QuietAndSummarySection", value: "Quiet Hours and Summary", comment: "Settings section title."))
+			} footer: {
+				VStack(alignment: .leading, spacing: 4) {
+					self.note(NSLocalizedString("QuietHoursNote", value: "Notifications that arrive during quiet hours are sent as one notification when they end.", comment: "Explanation below the quiet hours setting."))
+					self.note(NSLocalizedString("WeeklySummaryNote", value: "A notification listing the updates still waiting, once a week.", comment: "Explanation below the weekly summary setting."))
+				}
 			}
 			Section {
 				Toggle(NSLocalizedString("ShowInMenuBar", value: "Show Tidemark in the menu bar", comment: "Settings checkbox for the menu bar item."), isOn: self.menuBarBinding)
@@ -120,6 +153,70 @@ struct AutomationSettingsView: View {
 		})
 	}
 
+	private var quietHoursBinding: Binding<Bool> {
+		Binding(get: { self.quietHoursOn }, set: { value in
+			self.quietHoursOn = value
+			AutomationSettings.quietHoursEnabled = value
+			if value {
+				UpdateNotifier.shared.requestAuthorizationIfNeeded()
+			}
+		})
+	}
+
+	private var quietStartBinding: Binding<Int> {
+		Binding(get: { self.quietStart }, set: { value in
+			self.quietStart = value
+			AutomationSettings.quietHoursStart = value
+		})
+	}
+
+	private var quietEndBinding: Binding<Int> {
+		Binding(get: { self.quietEnd }, set: { value in
+			self.quietEnd = value
+			AutomationSettings.quietHoursEnd = value
+		})
+	}
+
+	private var weeklySummaryBinding: Binding<Bool> {
+		Binding(get: { self.weeklySummaryOn }, set: { value in
+			self.weeklySummaryOn = value
+			AutomationSettings.weeklySummaryEnabled = value
+			if value {
+				UpdateNotifier.shared.requestAuthorizationIfNeeded()
+			}
+		})
+	}
+
+	private var summaryWeekdayBinding: Binding<Int> {
+		Binding(get: { self.summaryWeekday }, set: { value in
+			self.summaryWeekday = value
+			AutomationSettings.weeklySummaryWeekday = value
+		})
+	}
+
+	private var summaryHourBinding: Binding<Int> {
+		Binding(get: { self.summaryHour }, set: { value in
+			self.summaryHour = value
+			AutomationSettings.weeklySummaryHour = value
+		})
+	}
+
+	/// The weekdays, starting with the first day of the week in the user's calendar.
+	private var orderedWeekdays: [Int] {
+		let first = Calendar.current.firstWeekday
+		return (0..<7).map { (first - 1 + $0) % 7 + 1 }
+	}
+
+	/// A localized time such as 22:00 or 10 PM for the hour.
+	private func hourTitle(for hour: Int) -> String {
+		let calendar = Calendar.current
+		let formatter = DateFormatter()
+		formatter.calendar = calendar
+		formatter.setLocalizedDateFormatFromTemplate("jm")
+		let date = calendar.date(bySettingHour: hour, minute: 0, second: 0, of: Date()) ?? Date()
+		return formatter.string(from: date)
+	}
+
 	private var menuBarBinding: Binding<Bool> {
 		Binding(get: { self.showsInMenuBar }, set: { value in
 			self.showsInMenuBar = value
@@ -163,6 +260,12 @@ struct AutomationSettingsView: View {
 		self.checksAutomatically = AutomationSettings.automaticallyChecksForUpdates
 		self.interval = AutomationSettings.checkIntervalHours
 		self.notifies = AutomationSettings.notifyAboutUpdates
+		self.quietHoursOn = AutomationSettings.quietHoursEnabled
+		self.quietStart = AutomationSettings.quietHoursStart
+		self.quietEnd = AutomationSettings.quietHoursEnd
+		self.weeklySummaryOn = AutomationSettings.weeklySummaryEnabled
+		self.summaryWeekday = AutomationSettings.weeklySummaryWeekday
+		self.summaryHour = AutomationSettings.weeklySummaryHour
 		self.showsInMenuBar = AutomationSettings.showInMenuBar
 		self.opensAtLogin = SMAppService.mainApp.status == .enabled
 	}

@@ -25,6 +25,13 @@ enum AutomationSettings {
 		static let notifyAboutUpdates = "NotifyAboutUpdates"
 		static let lastCheckDate = "LastAutomaticCheckDate"
 		static let lastNotifiedUpdates = "LastNotifiedUpdates"
+		static let quietHoursEnabled = "QuietHoursEnabled"
+		static let quietHoursStart = "QuietHoursStart"
+		static let quietHoursEnd = "QuietHoursEnd"
+		static let weeklySummaryEnabled = "WeeklySummaryEnabled"
+		static let weeklySummaryWeekday = "WeeklySummaryWeekday"
+		static let weeklySummaryHour = "WeeklySummaryHour"
+		static let lastWeeklySummaryDate = "LastWeeklySummaryDate"
 	}
 
 	/// Intervals offered in the settings, in hours.
@@ -36,7 +43,11 @@ enum AutomationSettings {
 			Key.showInMenuBar: true,
 			Key.automaticallyChecksForUpdates: true,
 			Key.checkIntervalHours: 24,
-			Key.notifyAboutUpdates: true
+			Key.notifyAboutUpdates: true,
+			Key.quietHoursStart: 22,
+			Key.quietHoursEnd: 8,
+			Key.weeklySummaryWeekday: 2,
+			Key.weeklySummaryHour: 10
 		])
 	}
 
@@ -138,6 +149,99 @@ enum AutomationSettings {
 	static var lastNotifiedUpdateKeys: Set<String> {
 		get { Set(UserDefaults.standard.stringArray(forKey: Key.lastNotifiedUpdates) ?? []) }
 		set { UserDefaults.standard.set(Array(newValue).sorted(), forKey: Key.lastNotifiedUpdates) }
+	}
+
+	// MARK: - Quiet hours
+
+	/// Whether notifications are held back during the quiet hours.
+	static var quietHoursEnabled: Bool {
+		get { UserDefaults.standard.bool(forKey: Key.quietHoursEnabled) }
+		set { set(newValue, forKey: Key.quietHoursEnabled) }
+	}
+
+	/// The hour (0 to 23) at which the quiet hours begin.
+	static var quietHoursStart: Int {
+		get { storedInt(forKey: Key.quietHoursStart, in: 0...23, default: 22) }
+		set {
+			guard (0...23).contains(newValue) else { return }
+			set(newValue, forKey: Key.quietHoursStart)
+		}
+	}
+
+	/// The hour (0 to 23) at which the quiet hours end.
+	static var quietHoursEnd: Int {
+		get { storedInt(forKey: Key.quietHoursEnd, in: 0...23, default: 8) }
+		set {
+			guard (0...23).contains(newValue) else { return }
+			set(newValue, forKey: Key.quietHoursEnd)
+		}
+	}
+
+	/// The quiet hours in effect, or nil when they are off or cover no time.
+	static var quietHours: QuietHours? {
+		guard quietHoursEnabled else { return nil }
+		let hours = QuietHours(start: quietHoursStart, end: quietHoursEnd)
+		return hours.isActive ? hours : nil
+	}
+
+	// MARK: - Weekly summary
+
+	/// Whether a weekly summary notification is sent.
+	///
+	/// Turning it on counts the moment as already handled, so the first summary arrives at the next
+	/// occurrence instead of immediately for one in the past.
+	static var weeklySummaryEnabled: Bool {
+		get { UserDefaults.standard.bool(forKey: Key.weeklySummaryEnabled) }
+		set {
+			if newValue && !weeklySummaryEnabled {
+				lastWeeklySummaryDate = Date()
+			}
+			set(newValue, forKey: Key.weeklySummaryEnabled)
+		}
+	}
+
+	/// The weekday of the summary, 1 (Sunday) to 7 (Saturday).
+	static var weeklySummaryWeekday: Int {
+		get { storedInt(forKey: Key.weeklySummaryWeekday, in: 1...7, default: 2) }
+		set {
+			guard (1...7).contains(newValue) else { return }
+			lastWeeklySummaryDate = Date()
+			set(newValue, forKey: Key.weeklySummaryWeekday)
+		}
+	}
+
+	/// The hour (0 to 23) of the summary.
+	static var weeklySummaryHour: Int {
+		get { storedInt(forKey: Key.weeklySummaryHour, in: 0...23, default: 10) }
+		set {
+			guard (0...23).contains(newValue) else { return }
+			lastWeeklySummaryDate = Date()
+			set(newValue, forKey: Key.weeklySummaryHour)
+		}
+	}
+
+	/// The schedule built from the weekday and hour settings.
+	static var weeklySummarySchedule: WeeklySummarySchedule {
+		return WeeklySummarySchedule(weekday: weeklySummaryWeekday, hour: weeklySummaryHour)
+	}
+
+	/// When the last weekly summary was sent or skipped.
+	///
+	/// This is written without posting a settings change notification, like `lastCheckDate`.
+	static var lastWeeklySummaryDate: Date? {
+		get {
+			let value = UserDefaults.standard.double(forKey: Key.lastWeeklySummaryDate)
+			return value > 0 ? Date(timeIntervalSinceReferenceDate: value) : nil
+		}
+		set {
+			UserDefaults.standard.set(newValue?.timeIntervalSinceReferenceDate ?? 0, forKey: Key.lastWeeklySummaryDate)
+		}
+	}
+
+	/// An integer setting, or the default when it is missing or outside the range.
+	private static func storedInt(forKey key: String, in range: ClosedRange<Int>, default fallback: Int) -> Int {
+		guard let value = UserDefaults.standard.object(forKey: key) as? Int, range.contains(value) else { return fallback }
+		return value
 	}
 
 	private static func set(_ value: Any, forKey key: String) {
