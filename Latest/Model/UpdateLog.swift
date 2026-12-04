@@ -26,6 +26,8 @@ struct UpdateLogEntry: Codable, Equatable, Identifiable {
 	enum Outcome: String, Codable {
 		/// The earlier version was restored from the backup.
 		case restored
+		/// The update was not installed, because its signature did not match the installed app.
+		case blocked
 	}
 
 	let id: UUID
@@ -114,6 +116,14 @@ final class UpdateLog: @unchecked Sendable {
 		self.save(entries)
 		self.lock.unlock()
 		Self.announceChange()
+	}
+
+	/// Records an update that was not installed because of its signature.
+	func recordBlocked(appURL: URL, appName: String, bundleIdentifier: String, fromVersion: String, toVersion: String, method: UpdateLogEntry.Method) {
+		self.append(UpdateLogEntry(
+			id: UUID(), date: Date(), appName: appName, bundleIdentifier: bundleIdentifier, appPath: appURL.path,
+			fromVersion: fromVersion, toVersion: toVersion, method: method, outcome: .blocked
+		))
 	}
 
 	/// Removes all entries.

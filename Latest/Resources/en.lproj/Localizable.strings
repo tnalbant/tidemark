@@ -538,3 +538,21 @@
 
 /* Error when restoring an earlier version failed. The parameter is the underlying reason. */
 "AppBackupErrorFailed" = "The app could not be moved back: %@";
+
+/* Title shown when an update was blocked because of its signature. The parameter is the app name. */
+"UpdateBlockedTitle" = "%@ was not updated";
+
+/* Used in place of a developer name when an update is not signed by any developer. */
+"UpdateBlockedNoTeam" = "no developer";
+
+/* Shown when an update was blocked because its developer changed. Parameters: developer of the new version, developer of the installed version. */
+"UpdateBlockedTeamChanged" = "The new version is signed by a different developer (%1$@) than the installed one (%2$@). Tidemark did not install it. If you trust the change, update the app yourself.";
+
+/* Shown when an update was blocked because it is unsigned. The parameter is the developer of the installed version. */
+"UpdateBlockedUnsigned" = "The new version is not signed by a developer, but the installed one is (%@). Tidemark did not install it.";
+
+/* Shown when an update was blocked because its signature is broken. */
+"UpdateBlockedInvalid" = "The signature of the new version is broken. Tidemark did not install it.";
+
+/* Shown in the update history for an update that Tidemark did not install because of its signature. */
+"UpdateLogBlocked" = "Not installed";

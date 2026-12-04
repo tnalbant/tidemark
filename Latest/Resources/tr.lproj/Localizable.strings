@@ -511,3 +511,21 @@
 
 /* Error when restoring an earlier version failed. The parameter is the underlying reason. */
 "AppBackupErrorFailed" = "Uygulama geri taşınamadı: %@";
+
+/* Title shown when an update was blocked because of its signature. The parameter is the app name. */
+"UpdateBlockedTitle" = "%@ güncellenmedi";
+
+/* Used in place of a developer name when an update is not signed by any developer. */
+"UpdateBlockedNoTeam" = "geliştirici yok";
+
+/* Shown when an update was blocked because its developer changed. Parameters: developer of the new version, developer of the installed version. */
+"UpdateBlockedTeamChanged" = "Yeni sürüm, kurulu olandan (%2$@) farklı bir geliştirici (%1$@) tarafından imzalanmış. Tidemark bunu kurmadı. Değişikliğe güveniyorsanız uygulamayı kendiniz güncelleyin.";
+
+/* Shown when an update was blocked because it is unsigned. The parameter is the developer of the installed version. */
+"UpdateBlockedUnsigned" = "Kurulu sürüm bir geliştirici tarafından imzalı (%@), yeni sürüm ise imzasız. Tidemark bunu kurmadı.";
+
+/* Shown when an update was blocked because its signature is broken. */
+"UpdateBlockedInvalid" = "Yeni sürümün imzası bozuk. Tidemark bunu kurmadı.";
+
+/* Shown in the update history for an update that Tidemark did not install because of its signature. */
+"UpdateLogBlocked" = "Kurulmadı";

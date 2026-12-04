@@ -76,7 +76,7 @@ class UpdateOperation: StatefulOperation, @unchecked Sendable {
 	var logMethod: UpdateLogEntry.Method? { nil }
 	
 	/// The log successful updates are recorded in.
-	private let updateLog: UpdateLog
+	let updateLog: UpdateLog
 	
 	/// The store holding the backup made before the update.
 	private let backupStore: AppBackupStore
@@ -95,7 +95,7 @@ class UpdateOperation: StatefulOperation, @unchecked Sendable {
 	private let infoReader: UpdateLog.InstalledInfoReader
 	
 	/// The installed app as it was when the operation was created. `nil` if it could not be read.
-	private let installedInfoAtStart: UpdateLog.InstalledInfo?
+	let installedInfoAtStart: UpdateLog.InstalledInfo?
 	
 	/// Initializes the operation with the given app and progress handler.
 	init(bundleIdentifier: String, appIdentifier: App.Bundle.Identifier) {

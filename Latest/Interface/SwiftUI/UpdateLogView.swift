@@ -250,6 +250,18 @@ struct UpdateLogView: View {
 		}
 	}
 
+	@ViewBuilder
+	private func methodText(_ entry: UpdateLogEntry) -> some View {
+		switch entry.outcome {
+		case .restored:
+			Text("\(entry.method.title) · \(NSLocalizedString("UpdateLogRestored", value: "Restored", comment: "Shown in the update history for an update that was undone."))")
+		case .blocked:
+			Text(entry.method.title) + Text(" · ") + Text(NSLocalizedString("UpdateLogBlocked", value: "Not installed", comment: "Shown in the update history for an update that Tidemark did not install because of its signature.")).foregroundColor(Color(nsColor: Theme.Color.warningText))
+		case nil:
+			Text(entry.method.title)
+		}
+	}
+
 	private func row(_ entry: UpdateLogEntry) -> some View {
 		HStack(alignment: .firstTextBaseline) {
 			HStack(alignment: .firstTextBaseline) {
@@ -262,9 +274,7 @@ struct UpdateLogView: View {
 				}
 				Spacer(minLength: 8)
 				VStack(alignment: .trailing, spacing: 2) {
-					Text(entry.outcome == .restored
-						? "\(entry.method.title) · \(NSLocalizedString("UpdateLogRestored", value: "Restored", comment: "Shown in the update history for an update that was undone."))"
-						: entry.method.title)
+					self.methodText(entry)
 					Text(entry.date.formatted(date: .abbreviated, time: .shortened))
 				}
 				.font(.subheadline)

@@ -8,6 +8,7 @@
 
 import AppKit
 import Sparkle
+import os
 
 /// The operation updating Sparkle apps.
 class SparkleUpdateOperation: UpdateOperation, @unchecked Sendable {
@@ -27,7 +28,17 @@ class SparkleUpdateOperation: UpdateOperation, @unchecked Sendable {
 	override init(bundleIdentifier: String, appIdentifier: App.Bundle.Identifier) {
 		self.progressScheduler = DispatchSource.makeUserDataAddSource(queue: .global())
 		super.init(bundleIdentifier: bundleIdentifier, appIdentifier: appIdentifier)
+		self.startProgressScheduler()
+	}
 
+	/// Initializes the operation with a custom log, installed app reader and backup store, which tests use.
+	override init(bundleIdentifier: String, appIdentifier: App.Bundle.Identifier, updateLog: UpdateLog, infoReader: @escaping UpdateLog.InstalledInfoReader, backupStore: AppBackupStore) {
+		self.progressScheduler = DispatchSource.makeUserDataAddSource(queue: .global())
+		super.init(bundleIdentifier: bundleIdentifier, appIdentifier: appIdentifier, updateLog: updateLog, infoReader: infoReader, backupStore: backupStore)
+		self.startProgressScheduler()
+	}
+
+	private func startProgressScheduler() {
 		// Delay notifying observers to only let that notification occur in a certain interval
 		self.progressScheduler.setEventHandler() { [weak self] in
 			guard let self = self else { return }
@@ -73,6 +84,11 @@ class SparkleUpdateOperation: UpdateOperation, @unchecked Sendable {
 	override func cancel() {
 		super.cancel()
 		
+		self.signatureDownloadLock.lock()
+		let download = self.signatureDownload
+		self.signatureDownloadLock.unlock()
+		download?.cancel()
+		
 		self.cancellationCallback?()
 		self.finish()
 	}
@@ -83,6 +99,27 @@ class SparkleUpdateOperation: UpdateOperation, @unchecked Sendable {
 		
 		super.finish()
 	}
+	
+	
+	// MARK: - Signature check
+	
+	/// Everything the signature check needs to know about the update.
+	struct SignatureCheckRequest {
+		let archiveURL: URL?
+		/// Whether there is no archive Tidemark could inspect (information only update or package installer).
+		let isInformationOnly: Bool
+		/// The version the update would install, as shown to the user.
+		let toVersion: String
+	}
+	
+	/// Replaces the real check, which downloads the update. Tests use it.
+	var signatureCheck: ((SignatureCheckRequest) -> UpdateSignatureVerdict)?
+	
+	/// The result of the last signature check.
+	private(set) var signatureVerdict: UpdateSignatureVerdict?
+	
+	private var signatureDownload: UpdateArchiveDownloader.Handle?
+	private let signatureDownloadLock = NSLock()
 	
 	
 	// MARK: - Downloading
@@ -126,19 +163,80 @@ extension SparkleUpdateOperation: SPUUserDriver {
 			return
 		}
 		
-		self.prepareInstallation(for: appcastItem) { shouldInstall in
+		let request = SignatureCheckRequest(
+			archiveURL: appcastItem.fileURL,
+			isInformationOnly: appcastItem.isInformationOnlyUpdate || appcastItem.installationType != "application",
+			toVersion: appcastItem.displayVersionString.isEmpty ? appcastItem.versionString : appcastItem.displayVersionString
+		)
+		self.prepareInstallation(for: request) { shouldInstall in
 			reply(shouldInstall ? .install : .dismiss)
 		}
 	}
 	
-	/// Gets everything ready that must happen before the update is installed, away from the main thread.
+	/// Checks the update and gets everything ready that must happen before it is installed, away from the main thread.
 	/// Sparkle may install right after extraction without asking again, so this is the last point to act.
-	private func prepareInstallation(for appcastItem: SUAppcastItem, completion: @escaping (Bool) -> Void) {
+	///
+	/// `reply` runs on the main thread. A blocked update is dismissed first, then the operation finishes with the error.
+	func prepareInstallation(for request: SignatureCheckRequest, reply: @escaping (Bool) -> Void) {
 		DispatchQueue.global(qos: .userInitiated).async {
-			self.prepareBackup()
-			DispatchQueue.main.async {
-				completion(!self.isCancelled)
+			let verdict = (self.signatureCheck ?? self.defaultSignatureCheck)(request)
+			self.signatureVerdict = verdict
+			
+			let blocks = verdict.blocksInstall && !self.isCancelled
+			if blocks {
+				Logger.update.error("Blocked the update of \(self.bundleIdentifier, privacy: .public): \(verdict.logDescription, privacy: .public)")
+			} else {
+				Logger.update.notice("Update of \(self.bundleIdentifier, privacy: .public): \(verdict.logDescription, privacy: .public)")
+				self.prepareBackup()
 			}
+			
+			DispatchQueue.main.async {
+				reply(!blocks && !self.isCancelled)
+				if blocks { self.finishBlocked(verdict: verdict, request: request) }
+			}
+		}
+	}
+	
+	/// Logs the blocked update, tells the user and finishes the operation with an error.
+	private func finishBlocked(verdict: UpdateSignatureVerdict, request: SignatureCheckRequest) {
+		let name = self.installedInfoAtStart?.name ?? self.appIdentifier.deletingPathExtension().lastPathComponent
+		let from = self.installedInfoAtStart.map { UpdateLog.versionString($0.version) } ?? "?"
+		self.updateLog.recordBlocked(appURL: self.appIdentifier, appName: name, bundleIdentifier: self.bundleIdentifier, fromVersion: from, toVersion: request.toVersion, method: .sparkle)
+		if let message = verdict.blockedMessage {
+			NotificationCenter.default.post(name: .updateBlockedBySignature, object: UpdateBlockedNotice(appName: name, message: message))
+		}
+		self.finish(with: verdict.blockedError(appName: name) ?? LatestError.updateInfoUnavailable)
+	}
+	
+	/// Downloads and inspects the update, then compares its signature with the installed app. Synchronous.
+	private func defaultSignatureCheck(_ request: SignatureCheckRequest) -> UpdateSignatureVerdict {
+		guard let url = request.archiveURL, !request.isInformationOnly else { return .unverifiable(reason: "no downloadable archive") }
+		
+		let finished = DispatchSemaphore(value: 0)
+		var outcome: Result<URL, InspectionError> = .failure(.downloadFailed("not started"))
+		let download = UpdateArchiveDownloader.download(from: url, progress: { [weak self] loaded, total in
+			self?.progressState = .downloading(loadedSize: loaded, totalSize: total)
+		}, completion: { result in
+			outcome = result
+			finished.signal()
+		})
+		self.signatureDownloadLock.lock()
+		self.signatureDownload = download
+		self.signatureDownloadLock.unlock()
+		if self.isCancelled { download.cancel() }
+		finished.wait()
+		
+		guard case .success(let archive) = outcome else {
+			if case .failure(let error) = outcome { return .unverifiable(reason: error.logDescription) }
+			return .unverifiable(reason: "download failed")
+		}
+		defer { try? FileManager.default.removeItem(at: archive.deletingLastPathComponent()) }
+		
+		switch UpdateArchiveInspector.inspect(archive: archive, bundleIdentifier: self.bundleIdentifier) {
+		case .success(let candidate):
+			return UpdateSignatureCheck.evaluate(installed: CodeSignatureInfo.read(at: self.appIdentifier), candidate: candidate)
+		case .failure(let error):
+			return .unverifiable(reason: error.logDescription)
 		}
 	}
 		
