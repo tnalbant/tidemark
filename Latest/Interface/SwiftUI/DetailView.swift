@@ -162,6 +162,7 @@ struct DetailView: View {
 					self.architectureValue(app.architecture)
 				}
 			}
+			self.signatureRows
 			if settings.includeUnsupportedApps || settings.includeAppsWithLimitedSupport {
 				Divider().padding(.leading, 16)
 				self.informationRow(NSLocalizedString("DetailSupportLabel", value: "Support", comment: "Label of the support status row.")) {
@@ -182,6 +183,99 @@ struct DetailView: View {
 			}
 		}
 		.card()
+	}
+
+	/// The developer, signature and notarization rows. Nothing is shown before the signature has been read.
+	@ViewBuilder private var signatureRows: some View {
+		if self.model.isLoadingSignature {
+			Divider().padding(.leading, 16)
+			self.informationRow(NSLocalizedString("DetailSignatureLabel", value: "Signature", comment: "Label of the row showing whether the app's code signature is valid.")) {
+				HStack(spacing: 6) {
+					ProgressView().controlSize(.small)
+					Text(NSLocalizedString("SignatureChecking", value: "Checking…", comment: "Shown while the code signature of an app is being checked."))
+				}
+				.accessibilityElement(children: .combine)
+			}
+		} else if let signature = self.model.signature {
+			if signature.status != .unsigned {
+				Divider().padding(.leading, 16)
+				self.informationRow(NSLocalizedString("DetailDeveloperLabel", value: "Developer", comment: "Label of the row showing who signed the app.")) {
+					self.developerValue(signature)
+				}
+			}
+			Divider().padding(.leading, 16)
+			self.informationRow(NSLocalizedString("DetailSignatureLabel", value: "Signature", comment: "Label of the row showing whether the app's code signature is valid.")) {
+				self.signatureValue(signature.status)
+			}
+			if let text = self.notarizationText(signature) {
+				Divider().padding(.leading, 16)
+				self.informationRow(NSLocalizedString("DetailNotarizationLabel", value: "Apple notarization", comment: "Label of the row showing whether Apple notarized the app.")) {
+					self.warningAware(text.0, isWarning: text.1)
+				}
+			}
+		}
+	}
+
+	private func developerValue(_ signature: CodeSignatureInfo) -> some View {
+		HStack(spacing: 4) {
+			if let name = signature.developerName {
+				Text(name).textSelection(.enabled)
+				if let team = signature.teamIdentifier {
+					Text("(\(team))").font(.system(size: 11)).monospacedDigit().foregroundStyle(.tertiary).textSelection(.enabled)
+				}
+			} else if let team = signature.teamIdentifier {
+				Text(team).monospacedDigit().textSelection(.enabled)
+			} else {
+				Text("—").accessibilityLabel(NSLocalizedString("DeveloperUnknown", value: "Unknown", comment: "Spoken value of the developer row when the app does not say who signed it."))
+			}
+		}
+	}
+
+	@ViewBuilder private func signatureValue(_ status: CodeSignatureInfo.Status) -> some View {
+		switch status {
+		case .valid:
+			Text(NSLocalizedString("SignatureValid", value: "Valid", comment: "Signature value for an app whose code signature is intact."))
+		case .invalid:
+			self.warningAware(NSLocalizedString("SignatureInvalid", value: "Invalid", comment: "Signature value for an app whose code signature fails validation."), isWarning: true)
+		case .adHoc:
+			Text(NSLocalizedString("SignatureAdHoc", value: "Ad hoc (no developer certificate)", comment: "Signature value for an app signed without a developer certificate."))
+		case .unsigned:
+			self.warningAware(NSLocalizedString("SignatureUnsigned", value: "Not signed", comment: "Signature value for an app without a code signature."), isWarning: true)
+		}
+	}
+
+	/// The notarization text and whether it is a warning. `nil` hides the row.
+	private func notarizationText(_ signature: CodeSignatureInfo) -> (String, Bool)? {
+		guard signature.status != .unsigned, signature.status != .adHoc else { return nil }
+		switch signature.kind {
+		case .apple:
+			return (NSLocalizedString("NotarizationApple", value: "Apple software", comment: "Notarization value for software that is part of macOS."), false)
+		case .appStore:
+			return (NSLocalizedString("NotarizationAppStore", value: "Reviewed by the Mac App Store", comment: "Notarization value for apps distributed through the Mac App Store."), false)
+		default:
+			break
+		}
+		switch signature.notarization {
+		case .notarized:
+			return (NSLocalizedString("NotarizationNotarized", value: "Notarized by Apple", comment: "Notarization value for apps Apple has notarized."), false)
+		case .notNotarized:
+			return (NSLocalizedString("NotarizationNotNotarized", value: "Not notarized", comment: "Notarization value for apps Apple has not notarized."), true)
+		case .unknown:
+			return (NSLocalizedString("NotarizationUnknown", value: "Could not be verified offline", comment: "Notarization value when the check needs an internet connection."), false)
+		case .notApplicable:
+			return nil
+		}
+	}
+
+	@ViewBuilder private func warningAware(_ text: String, isWarning: Bool) -> some View {
+		if isWarning {
+			HStack(spacing: 5) {
+				Image(systemName: "exclamationmark.triangle.fill").foregroundStyle(Color(nsColor: Theme.Color.warningText)).accessibilityHidden(true)
+				Text(text)
+			}
+		} else {
+			Text(text)
+		}
 	}
 
 	@ViewBuilder private func architectureValue(_ architecture: ArchitectureSupport) -> some View {

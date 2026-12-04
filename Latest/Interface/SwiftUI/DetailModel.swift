@@ -31,6 +31,11 @@ final class DetailModel {
 	/// The newest update Tidemark installed for the shown app.
 	private(set) var lastUpdate: UpdateLogEntry?
 
+	/// The code signature of the shown app. `nil` until it has been read.
+	private(set) var signature: CodeSignatureInfo?
+	/// Whether the signature of the shown app is being read.
+	private(set) var isLoadingSignature = false
+
 	/// Updates the selected apps. Set by the window controller.
 	@ObservationIgnored var onUpdateSelected: (() -> Void)?
 
@@ -42,9 +47,14 @@ final class DetailModel {
 	@ObservationIgnored private var request = 0
 	@ObservationIgnored private let updateLog: UpdateLog
 	@ObservationIgnored private var logObserver: NSObjectProtocol?
+	@ObservationIgnored private let signatureStore: CodeSignatureStore
+	@ObservationIgnored private var signatureRequest: CodeSignatureStore.Request?
+	/// Identifies the latest signature request. Results of earlier ones are dropped.
+	@ObservationIgnored private var signatureToken = 0
 
-	init(loader: @escaping NotesLoader, loadingDelay: Duration = .milliseconds(200), isGenericChangelog: @escaping (App) -> Bool = { _ in false }, updateLog: UpdateLog = .shared) {
+	init(loader: @escaping NotesLoader, loadingDelay: Duration = .milliseconds(200), isGenericChangelog: @escaping (App) -> Bool = { _ in false }, updateLog: UpdateLog = .shared, signatureStore: CodeSignatureStore = .shared) {
 		self.updateLog = updateLog
+		self.signatureStore = signatureStore
 		self.loader = loader
 		self.loadingDelay = loadingDelay
 		self.isGenericChangelog = isGenericChangelog
@@ -77,6 +87,7 @@ final class DetailModel {
 		let previous = self.app
 		self.app = app
 		self.refreshLastUpdate()
+		self.loadSignature(for: app, previous: previous)
 		guard let app else {
 			self.cancel()
 			self.notes = .none
@@ -85,6 +96,25 @@ final class DetailModel {
 		// Newer information about the same release keeps the notes on screen while they are read again.
 		let isSameRelease = previous?.releaseNotesCacheKey == app.releaseNotesCacheKey
 		self.load(app, keepingNotes: isSameRelease)
+	}
+
+	private func loadSignature(for app: App?, previous: App?) {
+		// A new version of the same app is a new cache key and is read again.
+		if let app, let previous, previous.iconCacheKey == app.iconCacheKey, self.signature != nil || self.isLoadingSignature { return }
+		self.signatureRequest?.cancel()
+		self.signatureRequest = nil
+		self.signatureToken += 1
+		self.signature = nil
+		self.isLoadingSignature = false
+		guard let app else { return }
+		let token = self.signatureToken
+		self.isLoadingSignature = true
+		self.signatureRequest = self.signatureStore.signature(for: app.fileURL, cacheKey: app.iconCacheKey) { [weak self] info in
+			guard let self, self.signatureToken == token else { return }
+			self.signature = info
+			self.isLoadingSignature = false
+			self.signatureRequest = nil
+		}
 	}
 
 	func retry() {

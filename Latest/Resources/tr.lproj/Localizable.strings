@@ -349,3 +349,45 @@
 
 /* Short title of the Update Selected button in a narrow sidebar. The placeholder is the number of apps that can be updated. */
 "UpdateSelectedShortCount" = "Seçilenler (%d)";
+
+/* Label of the row showing who signed the app. */
+"DetailDeveloperLabel" = "Geliştirici";
+
+/* Spoken value of the developer row when the app does not say who signed it. */
+"DeveloperUnknown" = "Bilinmiyor";
+
+/* Label of the row showing whether the app's code signature is valid. */
+"DetailSignatureLabel" = "İmza";
+
+/* Shown while the code signature of an app is being checked. */
+"SignatureChecking" = "Denetleniyor…";
+
+/* Signature value for an app whose code signature is intact. */
+"SignatureValid" = "Geçerli";
+
+/* Signature value for an app whose code signature fails validation. */
+"SignatureInvalid" = "Geçersiz";
+
+/* Signature value for an app signed without a developer certificate. */
+"SignatureAdHoc" = "Ad hoc (geliştirici sertifikası yok)";
+
+/* Signature value for an app without a code signature. */
+"SignatureUnsigned" = "İmzasız";
+
+/* Label of the row showing whether Apple notarized the app. */
+"DetailNotarizationLabel" = "Apple onayı";
+
+/* Notarization value for software that is part of macOS. */
+"NotarizationApple" = "Apple yazılımı";
+
+/* Notarization value for apps distributed through the Mac App Store. */
+"NotarizationAppStore" = "Mac App Store'da incelendi";
+
+/* Notarization value for apps Apple has notarized. */
+"NotarizationNotarized" = "Apple onaylı (notarized)";
+
+/* Notarization value for apps Apple has not notarized. */
+"NotarizationNotNotarized" = "Apple onaylı değil";
+
+/* Notarization value when the check needs an internet connection. */
+"NotarizationUnknown" = "Çevrimdışı doğrulanamadı";

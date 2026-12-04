@@ -376,3 +376,45 @@
 
 /* Short title of the Update Selected button in a narrow sidebar. The placeholder is the number of apps that can be updated. */
 "UpdateSelectedShortCount" = "Selected (%d)";
+
+/* Label of the row showing who signed the app. */
+"DetailDeveloperLabel" = "Developer";
+
+/* Spoken value of the developer row when the app does not say who signed it. */
+"DeveloperUnknown" = "Unknown";
+
+/* Label of the row showing whether the app's code signature is valid. */
+"DetailSignatureLabel" = "Signature";
+
+/* Shown while the code signature of an app is being checked. */
+"SignatureChecking" = "Checking…";
+
+/* Signature value for an app whose code signature is intact. */
+"SignatureValid" = "Valid";
+
+/* Signature value for an app whose code signature fails validation. */
+"SignatureInvalid" = "Invalid";
+
+/* Signature value for an app signed without a developer certificate. */
+"SignatureAdHoc" = "Ad hoc (no developer certificate)";
+
+/* Signature value for an app without a code signature. */
+"SignatureUnsigned" = "Not signed";
+
+/* Label of the row showing whether Apple notarized the app. */
+"DetailNotarizationLabel" = "Apple notarization";
+
+/* Notarization value for software that is part of macOS. */
+"NotarizationApple" = "Apple software";
+
+/* Notarization value for apps distributed through the Mac App Store. */
+"NotarizationAppStore" = "Reviewed by the Mac App Store";
+
+/* Notarization value for apps Apple has notarized. */
+"NotarizationNotarized" = "Notarized by Apple";
+
+/* Notarization value for apps Apple has not notarized. */
+"NotarizationNotNotarized" = "Not notarized";
+
+/* Notarization value when the check needs an internet connection. */
+"NotarizationUnknown" = "Could not be verified offline";
