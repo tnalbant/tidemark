@@ -23,9 +23,8 @@ class HomebrewUpdateOperation: UpdateOperation, @unchecked Sendable {
 
 	override var logMethod: UpdateLogEntry.Method? { .homebrew }
 
-	/// The running brew process, kept for cancellation.
-	private var process: Process?
-	private let processLock = NSLock()
+	/// Stops the running brew process on cancellation.
+	private let cancellation = ProcessRunner.CancellationHandle()
 
 	init(bundleIdentifier: String, appIdentifier: App.Bundle.Identifier, caskToken: String,
 		 timeout: TimeInterval = HomebrewUpdateOperation.defaultTimeout,
@@ -115,6 +114,17 @@ class HomebrewUpdateOperation: UpdateOperation, @unchecked Sendable {
 	}
 
 
+	/// Runs brew for an operation: no auto update or cleanup, never interactive, standard input empty, output and errors merged.
+	/// After the timeout brew is terminated, then killed. Cancelling the handle terminates it.
+	static func runBrew(_ brew: URL, arguments: [String], timeout: TimeInterval, cancellation: ProcessRunner.CancellationHandle) -> ProcessRunner.Result {
+		var environment = ProcessInfo.processInfo.environment
+		environment["HOMEBREW_NO_AUTO_UPDATE"] = "1"
+		environment["HOMEBREW_NO_INSTALL_CLEANUP"] = "1"
+		environment["NONINTERACTIVE"] = "1"
+		return ProcessRunner.run(brew, arguments: arguments, timeout: timeout, environment: environment, mergeOutput: true, cancellation: cancellation)
+	}
+
+
 	// MARK: - Operation Overrides
 
 	override func execute() {
@@ -126,84 +136,30 @@ class HomebrewUpdateOperation: UpdateOperation, @unchecked Sendable {
 		}
 
 		progressState = .installing
-		let process = Process()
-		process.executableURL = brew
-		process.arguments = arguments
-
-		var environment = ProcessInfo.processInfo.environment
-		environment["HOMEBREW_NO_AUTO_UPDATE"] = "1"
-		environment["HOMEBREW_NO_INSTALL_CLEANUP"] = "1"
-		environment["NONINTERACTIVE"] = "1"
-		process.environment = environment
-
-		// Output and errors share one pipe, which is drained while brew runs, so a chatty brew can never block on a full pipe.
-		let pipe = Pipe()
-		process.standardOutput = pipe
-		process.standardError = pipe
-		// brew must never wait for input (for example a sudo password prompt).
-		process.standardInput = FileHandle.nullDevice
-
-		let buffer = OutputBuffer()
-		let reachedEOF = DispatchSemaphore(value: 0)
-		pipe.fileHandleForReading.readabilityHandler = { handle in
-			let data = handle.availableData
-			if data.isEmpty {
-				handle.readabilityHandler = nil
-				reachedEOF.signal()
-			} else {
-				buffer.append(data)
-			}
-		}
-
-		let exited = DispatchSemaphore(value: 0)
-		process.terminationHandler = { _ in exited.signal() }
 
 		if !isCancelled { prepareBackup() }
 
-		processLock.lock()
 		if isCancelled {
-			processLock.unlock()
-			pipe.fileHandleForReading.readabilityHandler = nil
 			finish()
 			return
 		}
-		do {
-			try process.run()
-			self.process = process
-			processLock.unlock()
-		} catch {
-			processLock.unlock()
-			pipe.fileHandleForReading.readabilityHandler = nil
-			finish(with: error)
+		let result = Self.runBrew(brew, arguments: arguments, timeout: timeout, cancellation: cancellation)
+		if let launchError = result.launchError {
+			finish(with: launchError)
 			return
 		}
-
-		var timedOut = false
-		if exited.wait(timeout: .now() + timeout) == .timedOut {
-			timedOut = true
+		let timedOut = result.timedOut
+		if timedOut {
 			Logger.update.error("Homebrew did not finish updating \(self.caskToken, privacy: .public) in time, terminating it")
-			process.terminate()
-			if exited.wait(timeout: .now() + 5) == .timedOut {
-				kill(process.processIdentifier, SIGKILL)
-				_ = exited.wait(timeout: .now() + 5)
-			}
 		}
-
-		// Collect what is left in the pipe, without waiting for stray child processes that keep it open.
-		_ = reachedEOF.wait(timeout: .now() + 2)
-		pipe.fileHandleForReading.readabilityHandler = nil
-		let output = buffer.string
-
-		processLock.lock()
-		self.process = nil
-		processLock.unlock()
+		let output = result.outputString
 
 		if timedOut {
 			finish(with: LatestError.custom(title: NSLocalizedString("HomebrewUpdateFailedError", value: "Homebrew could not update this app", comment: "Error title when updating an app through Homebrew failed."), description: NSLocalizedString("HomebrewUpdateTimedOutError", value: "Homebrew took too long and was stopped.", comment: "Error description when brew did not finish in time.")))
 		} else if isCancelled {
 			// A cancelled update is not an update: finishing without an error, and `UpdateOperation` does not announce a cancelled operation as updated.
 			finish()
-		} else if process.terminationStatus == 0 {
+		} else if result.status == 0 {
 			if Self.indicatesNothingUpgraded(output) {
 				Logger.update.notice("Homebrew finished without upgrading \(self.caskToken, privacy: .public): \(String(output.suffix(300)), privacy: .public)")
 			}
@@ -215,27 +171,7 @@ class HomebrewUpdateOperation: UpdateOperation, @unchecked Sendable {
 
 	override func cancel() {
 		super.cancel()
-		processLock.lock()
-		if let process, process.isRunning { process.terminate() }
-		processLock.unlock()
+		cancellation.cancel()
 	}
 
-}
-
-/// A thread safe buffer for process output.
-private final class OutputBuffer: @unchecked Sendable {
-	private let lock = NSLock()
-	private var data = Data()
-
-	func append(_ chunk: Data) {
-		lock.lock()
-		data.append(chunk)
-		lock.unlock()
-	}
-
-	var string: String {
-		lock.lock()
-		defer { lock.unlock() }
-		return String(decoding: data, as: UTF8.self)
-	}
 }

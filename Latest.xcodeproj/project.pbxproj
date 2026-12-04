@@ -90,10 +90,12 @@
 		A10000000000000000000012 /* AutomationController.swift in Sources */ = {isa = PBXBuildFile; fileRef = A10000000000000000000022 /* AutomationController.swift */; };
 		A1000000000000000000001A /* ScanStatusFormatter.swift in Sources */ = {isa = PBXBuildFile; fileRef = A1000000000000000000002A /* ScanStatusFormatter.swift */; };
 		A10000000000000000000013 /* HomebrewUpdateOperation.swift in Sources */ = {isa = PBXBuildFile; fileRef = A10000000000000000000023 /* HomebrewUpdateOperation.swift */; };
+		C9A90000A1B2C3D4E5F60002 /* HomebrewAdoption.swift in Sources */ = {isa = PBXBuildFile; fileRef = C9A90000A1B2C3D4E5F60001 /* HomebrewAdoption.swift */; };
 		A10000000000000000000014 /* MenuBarController.swift in Sources */ = {isa = PBXBuildFile; fileRef = A10000000000000000000024 /* MenuBarController.swift */; };
 		A10000000000000000000015 /* SettingsWindowManager.swift in Sources */ = {isa = PBXBuildFile; fileRef = A10000000000000000000025 /* SettingsWindowManager.swift */; };
 		A10000000000000000000017 /* UpdateRepositoryTest.swift in Sources */ = {isa = PBXBuildFile; fileRef = A10000000000000000000027 /* UpdateRepositoryTest.swift */; };
 		A10000000000000000000018 /* HomebrewUpdateOperationTest.swift in Sources */ = {isa = PBXBuildFile; fileRef = A10000000000000000000028 /* HomebrewUpdateOperationTest.swift */; };
+		C9A90000A1B2C3D4E5F60004 /* HomebrewAdoptionTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = C9A90000A1B2C3D4E5F60003 /* HomebrewAdoptionTests.swift */; };
 		A10000000000000000000019 /* AutomationSettingsTest.swift in Sources */ = {isa = PBXBuildFile; fileRef = A10000000000000000000029 /* AutomationSettingsTest.swift */; };
 		A10000000000000000000051 /* Theme.swift in Sources */ = {isa = PBXBuildFile; fileRef = A10000000000000000000041 /* Theme.swift */; };
 		A10000000000000000000053 /* EmptyStateView.swift in Sources */ = {isa = PBXBuildFile; fileRef = A10000000000000000000043 /* EmptyStateView.swift */; };
@@ -323,10 +325,12 @@
 		A10000000000000000000022 /* AutomationController.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AutomationController.swift; sourceTree = "<group>"; };
 		A1000000000000000000002A /* ScanStatusFormatter.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ScanStatusFormatter.swift; sourceTree = "<group>"; };
 		A10000000000000000000023 /* HomebrewUpdateOperation.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = HomebrewUpdateOperation.swift; sourceTree = "<group>"; };
+		C9A90000A1B2C3D4E5F60001 /* HomebrewAdoption.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = HomebrewAdoption.swift; sourceTree = "<group>"; };
 		A10000000000000000000024 /* MenuBarController.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MenuBarController.swift; sourceTree = "<group>"; };
 		A10000000000000000000025 /* SettingsWindowManager.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SettingsWindowManager.swift; sourceTree = "<group>"; };
 		A10000000000000000000027 /* UpdateRepositoryTest.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = UpdateRepositoryTest.swift; sourceTree = "<group>"; };
 		A10000000000000000000028 /* HomebrewUpdateOperationTest.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = HomebrewUpdateOperationTest.swift; sourceTree = "<group>"; };
+		C9A90000A1B2C3D4E5F60003 /* HomebrewAdoptionTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = HomebrewAdoptionTests.swift; sourceTree = "<group>"; };
 		A10000000000000000000029 /* AutomationSettingsTest.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AutomationSettingsTest.swift; sourceTree = "<group>"; };
 		A10000000000000000000054 /* VendorUpdateCheckerOperation.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = VendorUpdateCheckerOperation.swift; sourceTree = "<group>"; };
 		A10000000000000000000F01 /* AppStoreUpdateCheckerOperation.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AppStoreUpdateCheckerOperation.swift; sourceTree = "<group>"; };
@@ -487,6 +491,7 @@
 			children = (
 				5039DE8422CA396F0088B39B /* UpdateQueue.swift */,
 				A10000000000000000000023 /* HomebrewUpdateOperation.swift */,
+				C9A90000A1B2C3D4E5F60001 /* HomebrewAdoption.swift */,
 				503A5C072F12EB4000471DAA /* Sparkle */,
 				5039DE8622CA39C60088B39B /* UpdateOperation.swift */,
 			);
@@ -720,6 +725,7 @@
 				50FEB87C2B1BE630006FB75D /* OSVersionTest.swift */,
 				A10000000000000000000027 /* UpdateRepositoryTest.swift */,
 				A10000000000000000000028 /* HomebrewUpdateOperationTest.swift */,
+				C9A90000A1B2C3D4E5F60003 /* HomebrewAdoptionTests.swift */,
 				A10000000000000000000056 /* VendorUpdateCheckerOperationTest.swift */,
 				A20000000000000000000004 /* AuditRegressionTests.swift */,
 				A20000000000000000000008 /* TrustLayerTests.swift */,
@@ -1054,6 +1060,7 @@
 				A10000000000000000000012 /* AutomationController.swift in Sources */,
 				A1000000000000000000001A /* ScanStatusFormatter.swift in Sources */,
 				A10000000000000000000013 /* HomebrewUpdateOperation.swift in Sources */,
+				C9A90000A1B2C3D4E5F60002 /* HomebrewAdoption.swift in Sources */,
 				A10000000000000000000014 /* MenuBarController.swift in Sources */,
 				A10000000000000000000015 /* SettingsWindowManager.swift in Sources */,
 				A10000000000000000000051 /* Theme.swift in Sources */,
@@ -1086,6 +1093,7 @@
 				50C81D741FBADC9100324C2E /* VersionTest.swift in Sources */,
 				A10000000000000000000017 /* UpdateRepositoryTest.swift in Sources */,
 				A10000000000000000000018 /* HomebrewUpdateOperationTest.swift in Sources */,
+				C9A90000A1B2C3D4E5F60004 /* HomebrewAdoptionTests.swift in Sources */,
 				A10000000000000000000057 /* VendorUpdateCheckerOperationTest.swift in Sources */,
 				A20000000000000000000002 /* AuditRegressionTests.swift in Sources */,
 				A20000000000000000000006 /* TrustLayerTests.swift in Sources */,

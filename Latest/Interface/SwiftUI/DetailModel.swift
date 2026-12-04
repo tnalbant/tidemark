@@ -36,6 +36,9 @@ final class DetailModel {
 	/// Whether the signature of the shown app is being read.
 	private(set) var isLoadingSignature = false
 
+	/// The "Hand Over to Homebrew" card. `nil` where it is not offered.
+	let adoption: HomebrewAdoptModel?
+
 	/// Updates the selected apps. Set by the window controller.
 	@ObservationIgnored var onUpdateSelected: (() -> Void)?
 
@@ -52,7 +55,8 @@ final class DetailModel {
 	/// Identifies the latest signature request. Results of earlier ones are dropped.
 	@ObservationIgnored private var signatureToken = 0
 
-	init(loader: @escaping NotesLoader, loadingDelay: Duration = .milliseconds(200), isGenericChangelog: @escaping (App) -> Bool = { _ in false }, updateLog: UpdateLog = .shared, signatureStore: CodeSignatureStore = .shared) {
+	init(loader: @escaping NotesLoader, loadingDelay: Duration = .milliseconds(200), isGenericChangelog: @escaping (App) -> Bool = { _ in false }, updateLog: UpdateLog = .shared, signatureStore: CodeSignatureStore = .shared, adoption: HomebrewAdoptModel? = nil) {
+		self.adoption = adoption
 		self.updateLog = updateLog
 		self.signatureStore = signatureStore
 		self.loader = loader
@@ -73,7 +77,7 @@ final class DetailModel {
 
 	convenience init() {
 		let provider = ReleaseNotesProvider()
-		self.init(loader: { provider.releaseNotes(for: $0, with: $1) }, isGenericChangelog: { provider.isGenericChangelog(for: $0) })
+		self.init(loader: { provider.releaseNotes(for: $0, with: $1) }, isGenericChangelog: { provider.isGenericChangelog(for: $0) }, adoption: HomebrewAdoptModel())
 	}
 
 	/// Shows a summary of several selected apps instead of one app.
@@ -86,6 +90,7 @@ final class DetailModel {
 		self.multipleSelection = nil
 		let previous = self.app
 		self.app = app
+		self.adoption?.show(app)
 		self.refreshLastUpdate()
 		self.loadSignature(for: app, previous: previous)
 		guard let app else {

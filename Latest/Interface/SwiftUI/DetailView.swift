@@ -32,6 +32,7 @@ struct DetailView: View {
 					VStack(alignment: .leading, spacing: 20) {
 						self.header(app)
 						self.information(app)
+						self.adoptionCard(app)
 						self.notes(for: app)
 						self.releaseNotes
 					}
@@ -53,6 +54,15 @@ struct DetailView: View {
 		.frame(maxWidth: .infinity, maxHeight: .infinity)
 		.background(Color(nsColor: Theme.Color.windowBackground))
 		.tint(Color(nsColor: Theme.Color.accent))
+	}
+
+	// MARK: - Homebrew
+
+	/// The card offering to hand the app over to Homebrew.
+	@ViewBuilder private func adoptionCard(_ app: App) -> some View {
+		if let adoption = self.model.adoption {
+			HomebrewAdoptCard(model: adoption, appName: app.name)
+		}
 	}
 
 	// MARK: - Multiple selection
@@ -452,5 +462,61 @@ struct SupportInfoView: View {
 		case .limited: NSLocalizedString("LimitedSupportDescription", comment: "Description for apps with limited support.")
 		case .full: NSLocalizedString("FullSupportDescription", comment: "Description for apps with full support.")
 		}
+	}
+}
+
+/// Offers to hand an app over to Homebrew, and shows how that goes.
+private struct HomebrewAdoptCard: View {
+	@Bindable var model: HomebrewAdoptModel
+	let appName: String
+
+	var body: some View {
+		Group {
+			if let token = self.model.token {
+				HStack(alignment: .center, spacing: 12) {
+					if self.model.isRunning {
+						ProgressView().controlSize(.small)
+						Text(NSLocalizedString("HomebrewAdoptRunning", value: "Handing over to Homebrew…", comment: "Shown while an app is being handed over to Homebrew."))
+							.font(.system(size: 12))
+							.foregroundStyle(.secondary)
+						Spacer(minLength: 0)
+					} else {
+						Text(String(format: NSLocalizedString("HomebrewAdoptCardText", value: "Homebrew has a cask for this app (“%@”). Hand it over to let Tidemark update it through Homebrew.", comment: "Text of the card offering to hand an app over to Homebrew. The placeholder is the cask token."), token))
+							.font(.system(size: 12))
+							.foregroundStyle(.secondary)
+							.fixedSize(horizontal: false, vertical: true)
+						Spacer(minLength: 8)
+					}
+					Button(NSLocalizedString("HomebrewAdoptAction", value: "Hand Over to Homebrew…", comment: "Button that hands an app over to Homebrew.")) { self.model.requestHandOver() }
+						.buttonStyle(.glass)
+						.disabled(self.model.isRunning || self.model.isBusy)
+						.accessibilityLabel(String(format: NSLocalizedString("HomebrewAdoptConfirmTitle", value: "Hand over %@ to Homebrew?", comment: "Title of the alert asking whether to hand an app over to Homebrew. The placeholder is the app name."), self.appName))
+				}
+				.padding(.horizontal, 16)
+				.padding(.vertical, 11)
+				.frame(maxWidth: .infinity, alignment: .leading)
+				.card()
+			} else if let name = self.model.handedOverAppName {
+				Text(String(format: NSLocalizedString("HomebrewAdoptDone", value: "Homebrew now manages %@.", comment: "Shown after an app was handed over to Homebrew. The placeholder is the app name."), name))
+					.font(.system(size: 12))
+					.foregroundStyle(.secondary)
+					.padding(.horizontal, 4)
+			}
+		}
+		.alert(String(format: NSLocalizedString("HomebrewAdoptConfirmTitle", value: "Hand over %@ to Homebrew?", comment: "Title of the alert asking whether to hand an app over to Homebrew. The placeholder is the app name."), self.appName), isPresented: self.$model.showsConfirmation) {
+			Button(NSLocalizedString("HomebrewAdoptConfirmButton", value: "Hand Over", comment: "Confirm button of the alert asking whether to hand an app over to Homebrew.")) { self.model.confirm() }
+			Button(NSLocalizedString("CancelAction", comment: "Cancel button in an update dialogue"), role: .cancel) {}
+		} message: {
+			Text(String(format: NSLocalizedString("HomebrewAdoptConfirmMessage", value: "Homebrew will manage %1$@ from now on. It keeps the installed app and never replaces it. If the installed version differs from the cask, Homebrew may refuse and nothing changes.\n\nCommand: brew install --cask --adopt %2$@", comment: "Message of the alert asking whether to hand an app over to Homebrew. %1$@ is the app name, %2$@ the cask token."), self.appName, self.model.token ?? ""))
+		}
+		.alert(self.failureTitle, isPresented: Binding(get: { self.model.failure != nil }, set: { if !$0 { self.model.failure = nil } })) {
+			Button(NSLocalizedString("OKAction", value: "OK", comment: "Button that dismisses an alert."), role: .cancel) {}
+		} message: {
+			Text((self.model.failure as? LocalizedError)?.failureReason ?? "")
+		}
+	}
+
+	private var failureTitle: String {
+		self.model.failure?.localizedDescription ?? NSLocalizedString("HomebrewAdoptFailedError", value: "Homebrew could not take over this app", comment: "Error title when handing an app over to Homebrew failed.")
 	}
 }

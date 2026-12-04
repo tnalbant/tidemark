@@ -529,3 +529,15 @@
 
 /* Shown in the update history for an update that Tidemark did not install because of its signature. */
 "UpdateLogBlocked" = "Kurulmadı";
+
+/* Handing an app over to Homebrew */
+"HomebrewAdoptCardText" = "Bu uygulamanın Homebrew'de bir cask'ı var (“%@”). Tidemark'ın Homebrew üzerinden güncelleyebilmesi için Homebrew'e devredin.";
+"HomebrewAdoptAction" = "Homebrew'e Devret…";
+"HomebrewAdoptConfirmTitle" = "%@ Homebrew'e devredilsin mi?";
+"HomebrewAdoptConfirmMessage" = "Bundan sonra %1$@ uygulamasını Homebrew yönetecek. Homebrew kurulu uygulamayı korur, yerine başkasını koymaz. Kurulu sürüm cask'takinden farklıysa Homebrew reddedebilir; o zaman hiçbir şey değişmez.\n\nKomut: brew install --cask --adopt %2$@";
+"HomebrewAdoptConfirmButton" = "Devret";
+"HomebrewAdoptRunning" = "Homebrew'e devrediliyor…";
+"HomebrewAdoptFailedError" = "Homebrew bu uygulamayı devralamadı";
+"HomebrewAdoptDone" = "%@ artık Homebrew tarafından yönetiliyor.";
+"HomebrewNotFoundError" = "Homebrew kurulu değil.";
+"OKAction" = "Tamam";

@@ -556,3 +556,15 @@
 
 /* Shown in the update history for an update that Tidemark did not install because of its signature. */
 "UpdateLogBlocked" = "Not installed";
+
+/* Handing an app over to Homebrew */
+"HomebrewAdoptCardText" = "Homebrew has a cask for this app (“%@”). Hand it over to let Tidemark update it through Homebrew.";
+"HomebrewAdoptAction" = "Hand Over to Homebrew…";
+"HomebrewAdoptConfirmTitle" = "Hand over %@ to Homebrew?";
+"HomebrewAdoptConfirmMessage" = "Homebrew will manage %1$@ from now on. It keeps the installed app and never replaces it. If the installed version differs from the cask, Homebrew may refuse and nothing changes.\n\nCommand: brew install --cask --adopt %2$@";
+"HomebrewAdoptConfirmButton" = "Hand Over";
+"HomebrewAdoptRunning" = "Handing over to Homebrew…";
+"HomebrewAdoptFailedError" = "Homebrew could not take over this app";
+"HomebrewAdoptDone" = "Homebrew now manages %@.";
+"HomebrewNotFoundError" = "Homebrew is not installed.";
+"OKAction" = "OK";
