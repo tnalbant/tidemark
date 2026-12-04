@@ -23,11 +23,27 @@ struct ReleaseNotesTextView: NSViewRepresentable {
 		return view
 	}
 
+	/// Remembers what the view shows, so a refresh with the same text keeps the reader's selection.
+	final class Coordinator {
+		var text: NSAttributedString?
+		var width: CGFloat = 0
+	}
+
 	/// Shows the text in the view at the given width and returns the size it needs.
 	@discardableResult
-	static func fit(_ view: NSTextView, to text: NSAttributedString, width: CGFloat) -> CGSize {
+	static func fit(_ view: NSTextView, to text: NSAttributedString, width: CGFloat, shown: Coordinator? = nil) -> CGSize {
 		guard let storage = view.textStorage, let container = view.textContainer, let layout = view.layoutManager else { return .zero }
-		storage.setAttributedString(Self.scalingImages(in: text, to: width))
+		let isSameText = shown?.text.map { $0 === text || $0.isEqual(to: text) } ?? false
+		if !isSameText || shown?.width != width {
+			let selection = view.selectedRanges
+			storage.setAttributedString(Self.scalingImages(in: text, to: width))
+			// Scaling images keeps the text length, so the selection still points at the same words.
+			if isSameText {
+				view.selectedRanges = selection.filter { NSMaxRange($0.rangeValue) <= storage.length }
+			}
+			shown?.text = text
+			shown?.width = width
+		}
 		view.setFrameSize(NSSize(width: width, height: view.frame.height))
 		container.containerSize = NSSize(width: width, height: .greatestFiniteMagnitude)
 		layout.ensureLayout(for: container)
@@ -56,6 +72,10 @@ struct ReleaseNotesTextView: NSViewRepresentable {
 		return result
 	}
 
+	func makeCoordinator() -> Coordinator {
+		Coordinator()
+	}
+
 	func makeNSView(context: Context) -> NSTextView {
 		Self.makeTextView()
 	}
@@ -63,12 +83,12 @@ struct ReleaseNotesTextView: NSViewRepresentable {
 	func updateNSView(_ view: NSTextView, context: Context) {
 		let width = view.frame.width
 		if width > 0 {
-			Self.fit(view, to: self.text, width: width)
+			Self.fit(view, to: self.text, width: width, shown: context.coordinator)
 		}
 	}
 
 	func sizeThatFits(_ proposal: ProposedViewSize, nsView: NSTextView, context: Context) -> CGSize? {
 		guard let width = proposal.width, width > 0, width.isFinite else { return nil }
-		return Self.fit(nsView, to: self.text, width: width)
+		return Self.fit(nsView, to: self.text, width: width, shown: context.coordinator)
 	}
 }

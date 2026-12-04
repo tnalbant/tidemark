@@ -74,7 +74,7 @@ class MainWindowController: NSWindowController, NSMenuItemValidation, NSMenuDele
 	}
 
 	/// Ensures the split layout has enough room for the sidebar and detail cards.
-	private func enforceMinimumWindowSize() {
+	fileprivate func enforceMinimumWindowSize() {
 		guard let window = self.window else { return }
 
 		let minimumSize = NSSize(width: 860, height: 560)
@@ -226,33 +226,17 @@ class MainWindowController: NSWindowController, NSMenuItemValidation, NSMenuDele
 		AppListSettings.shared.showIgnoredUpdates.toggle()
 	}
 
+	override func showWindow(_ sender: Any?) {
+		super.showWindow(sender)
+		self.enforceMinimumWindowSize()
+	}
+
 	func showApp(with identifier: App.Bundle.Identifier) {
 		self.showWindow(nil)
 		self.window?.makeKeyAndOrderFront(nil)
 		self.listModel.select(identifier)
 	}
     
-    // MARK: - Private Methods
-    	
-    private func showReleaseNotes(_ show: Bool, animated: Bool) {
-        guard let splitViewController = self.contentViewController as? NSSplitViewController else {
-            return
-        }
-        
-        let detailItem = splitViewController.splitViewItems[1]
-        
-        if animated {
-            detailItem.animator().isCollapsed = !show
-        } else {
-            detailItem.isCollapsed = !show
-        }
-        
-        if !show {
-            // Deselect current app
-            self.listModel.selection = nil
-        }
-    }
-	
 }
 
 extension MainWindowController: NSWindowDelegate {
@@ -261,6 +245,11 @@ extension MainWindowController: NSWindowDelegate {
 	func window(_ window: NSWindow, willPositionSheet sheet: NSWindow, using rect: NSRect) -> NSRect {
 		// Always position sheets at the top of the window, ignoring toolbar insets
 		return NSRect(x: rect.minX, y: window.frame.height, width: rect.width, height: rect.height)
+	}
+
+	/// A frame restored from an earlier session is applied after the window loaded, so the minimum size is checked again.
+	func window(_ window: NSWindow, didDecodeRestorableState state: NSCoder) {
+		self.enforceMinimumWindowSize()
 	}
     
 }

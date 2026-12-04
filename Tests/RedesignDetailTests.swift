@@ -62,6 +62,16 @@ final class RedesignDetailModelTest: XCTestCase {
 		guard case .none = model.notes else { return XCTFail("expected no notes") }
 	}
 
+	func testRefreshDuringLoadingKeepsSpinner() async throws {
+		let model = makeModel()
+		model.show(app("Alpha"))
+		try await wait()
+		model.show(app("Alpha"))
+		guard case .loading = model.notes else { return XCTFail("card went blank: \(model.notes)") }
+		completions["Alpha"]?(.success(NSAttributedString(string: "alpha notes")))
+		XCTAssertEqual(text(model.notes), "alpha notes")
+	}
+
 	func testRetryURLOnlyForHTTPNotes() {
 		let model = makeModel()
 		func retryURL(_ notes: App.Update.ReleaseNotes, name: String) -> URL? {
@@ -104,5 +114,19 @@ final class RedesignNotesFormatTest: XCTestCase {
 		XCTAssertLessThanOrEqual(size.width, 400)
 		XCTAssertGreaterThan(size.height, 200, "the image is scaled, not dropped")
 		XCTAssertLessThan(size.height, 500)
+	}
+
+	@MainActor
+	func testRefreshWithSameNotesKeepsSelection() {
+		let view = ReleaseNotesTextView.makeTextView()
+		let shown = ReleaseNotesTextView.Coordinator()
+		ReleaseNotesTextView.fit(view, to: NSAttributedString(string: "first line\nsecond line"), width: 300, shown: shown)
+		view.setSelectedRange(NSRange(location: 0, length: 5))
+		ReleaseNotesTextView.fit(view, to: NSAttributedString(string: "first line\nsecond line"), width: 300, shown: shown)
+		XCTAssertEqual(view.selectedRange(), NSRange(location: 0, length: 5))
+		ReleaseNotesTextView.fit(view, to: NSAttributedString(string: "first line\nsecond line"), width: 250, shown: shown)
+		XCTAssertEqual(view.selectedRange(), NSRange(location: 0, length: 5), "a new width keeps the selection")
+		ReleaseNotesTextView.fit(view, to: NSAttributedString(string: "other"), width: 250, shown: shown)
+		XCTAssertEqual(view.string, "other")
 	}
 }

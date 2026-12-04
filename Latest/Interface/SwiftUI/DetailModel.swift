@@ -66,7 +66,9 @@ final class DetailModel {
 	private func load(_ app: App, keepingNotes: Bool) {
 		self.cancel()
 		let request = self.request
-		if !keepingNotes {
+		if case .loading = self.notes {
+			// A spinner is already on screen: keep it instead of blanking the card.
+		} else if !keepingNotes {
 			self.notes = .none
 			// Delay the spinner to avoid flickering.
 			self.loadingTask = Task { [weak self, delay = self.loadingDelay] in

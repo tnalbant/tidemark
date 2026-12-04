@@ -74,7 +74,12 @@ struct AutomationSettingsView: View {
 		.onReceive(self.timer) { _ in self.refreshScanStatus() }
 		.onReceive(self.publisher(.updateCheckDidStart)) { _ in self.refreshScanStatus() }
 		.onReceive(self.publisher(.updateCheckDidFinish)) { _ in self.refreshScanStatus() }
-		.onReceive(self.publisher(.automationSettingsDidChange)) { _ in self.refreshScanStatus() }
+		.onReceive(self.publisher(.automationSettingsDidChange)) { _ in
+			// The menu bar and other windows change these settings too.
+			self.reloadSettings()
+			self.refreshScanStatus()
+		}
+		.onReceive(self.publisher(NSApplication.didBecomeActiveNotification)) { _ in self.reloadSettings() }
 		.onReceive(self.publisher(.notificationAuthorizationStatusDidChange)) { _ in self.refreshNotificationStatus() }
 	}
 
@@ -148,13 +153,18 @@ struct AutomationSettingsView: View {
 	// MARK: - State
 
 	private func reloadState() {
+		self.reloadSettings()
+		self.refreshNotificationStatus()
+		self.refreshScanStatus()
+	}
+
+	/// Reads the stored settings again; the login item can also change in System Settings.
+	private func reloadSettings() {
 		self.checksAutomatically = AutomationSettings.automaticallyChecksForUpdates
 		self.interval = AutomationSettings.checkIntervalHours
 		self.notifies = AutomationSettings.notifyAboutUpdates
 		self.showsInMenuBar = AutomationSettings.showInMenuBar
 		self.opensAtLogin = SMAppService.mainApp.status == .enabled
-		self.refreshNotificationStatus()
-		self.refreshScanStatus()
 	}
 
 	private func refreshScanStatus() {

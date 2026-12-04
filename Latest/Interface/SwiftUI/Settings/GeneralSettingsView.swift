@@ -29,10 +29,9 @@ struct GeneralSettingsView: View {
 			}
 		}
 		.formStyle(.grouped)
-		.onAppear {
-			self.includesLimited = AppListSettings.shared.includeAppsWithLimitedSupport
-			self.includesUnsupported = AppListSettings.shared.includeUnsupportedApps
-		}
+		.onAppear { self.reload() }
+		// The same settings can change from the sidebar while this window is open.
+		.onReceive(NotificationCenter.default.publisher(for: UserDefaults.didChangeNotification).receive(on: RunLoop.main)) { _ in self.reload() }
 		.onChange(of: self.includesLimited) { _, value in
 			if value != AppListSettings.shared.includeAppsWithLimitedSupport {
 				AppListSettings.shared.includeAppsWithLimitedSupport = value
@@ -43,5 +42,11 @@ struct GeneralSettingsView: View {
 				AppListSettings.shared.includeUnsupportedApps = value
 			}
 		}
+	}
+
+	private func reload() {
+		let settings = AppListSettings.shared
+		if self.includesLimited != settings.includeAppsWithLimitedSupport { self.includesLimited = settings.includeAppsWithLimitedSupport }
+		if self.includesUnsupported != settings.includeUnsupportedApps { self.includesUnsupported = settings.includeUnsupportedApps }
 	}
 }

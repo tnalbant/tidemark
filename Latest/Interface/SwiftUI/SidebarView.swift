@@ -168,7 +168,7 @@ struct SidebarView: View {
 
 	private func updateAllTitle(for section: ListSection) -> String {
 		if self.model.updatableCount >= section.rows.count {
-			return NSLocalizedString("UpdateAllToolbarItemTitle", value: "Update All", comment: "Title of the toolbar button that updates all apps.")
+			return String(format: NSLocalizedString("MenuBarUpdateAllCount", value: "Update All (%d)", comment: "Menu bar action to update all apps. The placeholder is the number of apps."), self.model.updatableCount)
 		}
 		return String(format: NSLocalizedString("UpdateSomeAppsCount", value: "Update %d Apps", comment: "Toolbar button title shown when only some apps can be updated inside Latest. The placeholder is the number of apps."), self.model.updatableCount)
 	}
