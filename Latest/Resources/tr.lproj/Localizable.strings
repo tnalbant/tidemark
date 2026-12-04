@@ -342,7 +342,8 @@
 "MultipleAppsSelected" = "%d uygulama seçili";
 
 /* Note under the selection summary. The placeholder is the number of selected apps without an update Tidemark can install. */
-"SelectedNotUpdatableNote" = "Bunlardan %d tanesinin Tidemark'ın kurabileceği bir güncellemesi yok.";
+"SelectedNotUpdatableNote" = "Bunlardan %d tanesinin güncellemesini Tidemark kuramıyor.";
+"SelectedNoneUpdatableNote" = "Bunların hiçbirinin güncellemesini Tidemark kuramıyor.";
 
 /* Short title of the Update All button in a narrow sidebar. The placeholder is the number of apps. */
 "UpdateAllShortCount" = "Tümü (%d)";

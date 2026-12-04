@@ -92,7 +92,12 @@ struct DetailView: View {
 				.buttonStyle(.plain)
 				.help(NSLocalizedString("UpdateSelectedToolTip", value: "Update only the selected apps", comment: "Tool tip of the button that updates only the selected apps."))
 			}
-			if multiple.count > multiple.updatableCount {
+			if multiple.updatableCount == 0 {
+				Text(NSLocalizedString("SelectedNoneUpdatableNote", value: "Tidemark can't install an update for any of these.", comment: "Note under the selection summary when none of the selected apps has an update Tidemark can install."))
+					.font(.callout)
+					.foregroundStyle(.secondary)
+					.multilineTextAlignment(.center)
+			} else if multiple.count > multiple.updatableCount {
 				Text(String(format: NSLocalizedString("SelectedNotUpdatableNote", value: "%d of them have no update Tidemark can install.", comment: "Note under the selection summary. The placeholder is the number of selected apps without an update Tidemark can install."), multiple.count - multiple.updatableCount))
 					.font(.callout)
 					.foregroundStyle(.secondary)

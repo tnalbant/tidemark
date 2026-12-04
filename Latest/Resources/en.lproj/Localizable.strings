@@ -370,6 +370,7 @@
 
 /* Note under the selection summary. The placeholder is the number of selected apps without an update Tidemark can install. */
 "SelectedNotUpdatableNote" = "%d of them have no update Tidemark can install.";
+"SelectedNoneUpdatableNote" = "Tidemark can't install an update for any of these.";
 
 /* Short title of the Update All button in a narrow sidebar. The placeholder is the number of apps. */
 "UpdateAllShortCount" = "All (%d)";
