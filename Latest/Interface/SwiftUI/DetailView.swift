@@ -32,6 +32,10 @@ struct DetailView: View {
 					VStack(alignment: .leading, spacing: 20) {
 						self.header(app)
 						self.information(app)
+						if AutoInstaller.isEligibleSource(app) {
+							AutoInstallToggle(bundleIdentifier: app.bundleIdentifier)
+								.id(app.bundleIdentifier)
+						}
 						self.adoptionCard(app)
 						self.notes(for: app)
 						self.releaseNotes
@@ -518,5 +522,43 @@ private struct HomebrewAdoptCard: View {
 
 	private var failureTitle: String {
 		self.model.failure?.localizedDescription ?? NSLocalizedString("HomebrewAdoptFailedError", value: "Homebrew could not take over this app", comment: "Error title when handing an app over to Homebrew failed.")
+	}
+}
+
+/// The switch that lets Tidemark install the updates of one app by itself.
+private struct AutoInstallToggle: View {
+	let bundleIdentifier: String
+	@State private var isOn = false
+	@State private var checksAutomatically = true
+
+	var body: some View {
+		VStack(alignment: .leading, spacing: 6) {
+			Toggle(NSLocalizedString("AutoInstallToggle", value: "Install updates automatically", comment: "Toggle in the detail view that lets Tidemark install updates of this app by itself."), isOn: Binding(
+				get: { self.isOn },
+				set: { value in
+					self.isOn = value
+					AutoInstallSettings.setEnabled(value, for: self.bundleIdentifier)
+				}
+			))
+			Text(NSLocalizedString("AutoInstallNote", value: "Only when the developer's signature matches the installed app and a backup was made. Not during quiet hours or while the app is open.", comment: "Explanation below the automatic install toggle."))
+				.font(.caption)
+				.foregroundStyle(.secondary)
+			if !self.checksAutomatically {
+				Text(NSLocalizedString("AutoInstallNeedsChecks", value: "Turn on automatic update checks in Settings for this to work.", comment: "Added below the automatic install toggle when automatic update checks are off."))
+					.font(.caption)
+					.foregroundStyle(Color(nsColor: Theme.Color.warningText))
+			}
+		}
+		.padding(16)
+		.frame(maxWidth: .infinity, alignment: .leading)
+		.card()
+		.onAppear { self.reload() }
+		.onReceive(NotificationCenter.default.publisher(for: .autoInstallSettingsDidChange)) { _ in self.reload() }
+		.onReceive(NotificationCenter.default.publisher(for: .automationSettingsDidChange)) { _ in self.reload() }
+	}
+
+	private func reload() {
+		self.isOn = AutoInstallSettings.isEnabled(for: self.bundleIdentifier)
+		self.checksAutomatically = AutomationSettings.automaticallyChecksForUpdates
 	}
 }

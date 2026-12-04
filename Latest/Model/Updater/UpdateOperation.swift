@@ -47,6 +47,21 @@ class UpdateOperation: StatefulOperation, @unchecked Sendable {
 		case cancelling
 	}
 	
+	/// How an update was started.
+	struct Options: Equatable {
+		/// Whether Tidemark started the update by itself, without the user asking for it.
+		var isAutomatic = false
+
+		/// The version the update installs, as shown to the user. Only used to describe automatic updates in the log.
+		var toVersion: String? = nil
+	}
+
+	/// How this update was started.
+	let options: Options
+
+	/// Whether Tidemark started the update by itself, without the user asking for it.
+	var isAutomatic: Bool { self.options.isAutomatic }
+
 	/// The app that is updated by this operation.
 	let bundleIdentifier: String
 	
@@ -98,7 +113,8 @@ class UpdateOperation: StatefulOperation, @unchecked Sendable {
 	let installedInfoAtStart: UpdateLog.InstalledInfo?
 	
 	/// Initializes the operation with the given app and progress handler.
-	init(bundleIdentifier: String, appIdentifier: App.Bundle.Identifier) {
+	init(bundleIdentifier: String, appIdentifier: App.Bundle.Identifier, options: Options = .init()) {
+		self.options = options
 		self.bundleIdentifier = bundleIdentifier
 		self.appIdentifier = appIdentifier
 		self.updateLog = .shared
@@ -108,7 +124,8 @@ class UpdateOperation: StatefulOperation, @unchecked Sendable {
 	}
 	
 	/// Initializes the operation with a custom log and installed app reader, which tests use.
-	init(bundleIdentifier: String, appIdentifier: App.Bundle.Identifier, updateLog: UpdateLog, infoReader: @escaping UpdateLog.InstalledInfoReader, backupStore: AppBackupStore = .shared) {
+	init(bundleIdentifier: String, appIdentifier: App.Bundle.Identifier, updateLog: UpdateLog, infoReader: @escaping UpdateLog.InstalledInfoReader, backupStore: AppBackupStore = .shared, options: Options = .init()) {
+		self.options = options
 		self.bundleIdentifier = bundleIdentifier
 		self.appIdentifier = appIdentifier
 		self.updateLog = updateLog
@@ -125,22 +142,57 @@ class UpdateOperation: StatefulOperation, @unchecked Sendable {
 	}
 	
 	/// Copies the installed app so the update can be undone. Synchronous: call it from a background thread.
-	/// A failed backup does not stop the update.
-	func prepareBackup() {
-		guard self.makesBackup, !self.isCancelled, !self.isFinished else { return }
+	/// A failed backup does not stop a manual update. Automatic updates are not installed without one.
+	/// - returns: Whether a backup exists now.
+	@discardableResult
+	func prepareBackup() -> Bool {
+		guard self.makesBackup, !self.isCancelled, !self.isFinished else { return false }
 		self.backupLock.lock()
 		let hasBackup = self.pendingBackup != nil
 		self.backupLock.unlock()
-		guard !hasBackup else { return }
+		guard !hasBackup else { return true }
 
 		// Copy without holding the lock: `finish()` may run on the main thread meanwhile and must not wait for the copy.
-		guard let backup = self.backupStore.prepareBackup(of: self.appIdentifier, bundleIdentifier: self.bundleIdentifier) else { return }
+		guard let backup = self.backupStore.prepareBackup(of: self.appIdentifier, bundleIdentifier: self.bundleIdentifier) else { return false }
 
 		self.backupLock.lock()
 		let isObsolete = self.isCancelled || self.isFinished || self.pendingBackup != nil
 		if !isObsolete { self.pendingBackup = backup }
 		self.backupLock.unlock()
 		if isObsolete { self.backupStore.discard(backup) }
+		return !isObsolete
+	}
+
+	/// Whether an outcome of this automatic update was written to the log already.
+	private var hasLoggedAutomaticOutcome = false
+
+	/// Writes the outcome of an automatic update that was not installed to the update log, once.
+	func logAutomaticOutcome(_ outcome: UpdateLogEntry.Outcome, toVersion: String? = nil) {
+		guard self.isAutomatic, let method = self.logMethod else { return }
+		self.backupLock.lock()
+		let alreadyLogged = self.hasLoggedAutomaticOutcome
+		self.hasLoggedAutomaticOutcome = true
+		self.backupLock.unlock()
+		guard !alreadyLogged else { return }
+
+		let name = self.installedInfoAtStart?.name ?? self.appIdentifier.deletingPathExtension().lastPathComponent
+		let from = self.installedInfoAtStart.map { UpdateLog.versionString($0.version) } ?? "?"
+		self.updateLog.recordNotInstalled(outcome, appURL: self.appIdentifier, appName: name, bundleIdentifier: self.bundleIdentifier, fromVersion: from, toVersion: toVersion ?? self.options.toVersion ?? "?", method: method, isAutomatic: true)
+	}
+
+	/// The name of the app for messages.
+	var displayName: String {
+		self.installedInfoAtStart?.name ?? self.appIdentifier.deletingPathExtension().lastPathComponent
+	}
+
+	/// The error an automatic update ends with when the developer could not be verified.
+	static func skippedUnverifiedError(appName: String) -> LatestError {
+		.custom(title: String(format: NSLocalizedString("UpdateBlockedTitle", value: "%@ was not updated", comment: "Title shown when an update was blocked because of its signature. The parameter is the app name."), appName), description: NSLocalizedString("AutoInstallSkippedUnverifiedError", value: "Tidemark installs updates automatically only when it can confirm the developer's signature.", comment: "Error description when an automatic update was skipped because the developer could not be verified."))
+	}
+
+	/// The error an automatic update ends with when no backup could be made.
+	static func skippedNoBackupError(appName: String) -> LatestError {
+		.custom(title: String(format: NSLocalizedString("UpdateBlockedTitle", value: "%@ was not updated", comment: "Title shown when an update was blocked because of its signature. The parameter is the app name."), appName), description: NSLocalizedString("AutoInstallNoBackupError", value: "Tidemark could not back up the app, so the update was not installed automatically.", comment: "Error description when an automatic update was skipped because no backup could be made."))
 	}
 	
 	/// Hands out the pending backup, so it is committed or discarded exactly once.
@@ -165,6 +217,7 @@ class UpdateOperation: StatefulOperation, @unchecked Sendable {
 		if let error = self.error {
 			// Updaters may finish an operation more than once, only log the failure the first time.
 			if !self.isFinished {
+				if !self.isCancelled { self.logAutomaticOutcome(.failed) }
 				let message = Self.failureDescription(for: error, appIdentifier: self.appIdentifier)
 				Logger.update.error("\(message, privacy: .public)")
 			}
@@ -181,7 +234,7 @@ class UpdateOperation: StatefulOperation, @unchecked Sendable {
 					handedOverBackup = true
 					let pending = self.takePendingBackup()
 					let store = self.backupStore
-					self.updateLog.recordIfInstalled(appURL: self.appIdentifier, bundleIdentifier: self.bundleIdentifier, method: method, before: before, backupID: pending?.id, reader: self.infoReader, retryDelays: self.recordRetryDelays) { recorded in
+					self.updateLog.recordIfInstalled(appURL: self.appIdentifier, bundleIdentifier: self.bundleIdentifier, method: method, before: before, backupID: pending?.id, isAutomatic: self.isAutomatic, reader: self.infoReader, retryDelays: self.recordRetryDelays) { recorded in
 						guard let pending else { return }
 						if recorded { store.commit(pending) } else { store.discard(pending) }
 					}

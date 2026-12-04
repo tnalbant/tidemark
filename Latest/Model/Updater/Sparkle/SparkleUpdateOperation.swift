@@ -25,16 +25,16 @@ class SparkleUpdateOperation: UpdateOperation, @unchecked Sendable {
 	private let progressScheduler: DispatchSourceUserDataAdd
 	
 	/// Initializes the operation with the given Sparkle app and handler
-	override init(bundleIdentifier: String, appIdentifier: App.Bundle.Identifier) {
+	override init(bundleIdentifier: String, appIdentifier: App.Bundle.Identifier, options: Options = .init()) {
 		self.progressScheduler = DispatchSource.makeUserDataAddSource(queue: .global())
-		super.init(bundleIdentifier: bundleIdentifier, appIdentifier: appIdentifier)
+		super.init(bundleIdentifier: bundleIdentifier, appIdentifier: appIdentifier, options: options)
 		self.startProgressScheduler()
 	}
 
 	/// Initializes the operation with a custom log, installed app reader and backup store, which tests use.
-	override init(bundleIdentifier: String, appIdentifier: App.Bundle.Identifier, updateLog: UpdateLog, infoReader: @escaping UpdateLog.InstalledInfoReader, backupStore: AppBackupStore) {
+	override init(bundleIdentifier: String, appIdentifier: App.Bundle.Identifier, updateLog: UpdateLog, infoReader: @escaping UpdateLog.InstalledInfoReader, backupStore: AppBackupStore, options: Options = .init()) {
 		self.progressScheduler = DispatchSource.makeUserDataAddSource(queue: .global())
-		super.init(bundleIdentifier: bundleIdentifier, appIdentifier: appIdentifier, updateLog: updateLog, infoReader: infoReader, backupStore: backupStore)
+		super.init(bundleIdentifier: bundleIdentifier, appIdentifier: appIdentifier, updateLog: updateLog, infoReader: infoReader, backupStore: backupStore, options: options)
 		self.startProgressScheduler()
 	}
 
@@ -173,39 +173,69 @@ extension SparkleUpdateOperation: SPUUserDriver {
 		}
 	}
 	
+	/// Why an update that passed the check is not installed.
+	private enum Refusal {
+		case blocked(UpdateSignatureVerdict)
+		case unverified
+		case noBackup
+	}
+
 	/// Checks the update and gets everything ready that must happen before it is installed, away from the main thread.
 	/// Sparkle may install right after extraction without asking again, so this is the last point to act.
 	///
-	/// `reply` runs on the main thread. A blocked update is dismissed first, then the operation finishes with the error.
+	/// `reply` runs on the main thread. A refused update is dismissed first, then the operation finishes with the error.
+	/// An automatic update is only installed when the signature check passed and a backup was made.
 	func prepareInstallation(for request: SignatureCheckRequest, reply: @escaping (Bool) -> Void) {
 		DispatchQueue.global(qos: .userInitiated).async {
 			let verdict = (self.signatureCheck ?? self.defaultSignatureCheck)(request)
 			self.signatureVerdict = verdict
 			
-			let blocks = verdict.blocksInstall && !self.isCancelled
-			if blocks {
+			var refusal: Refusal?
+			if verdict.blocksInstall && !self.isCancelled {
 				Logger.update.error("Blocked the update of \(self.bundleIdentifier, privacy: .public): \(verdict.logDescription, privacy: .public)")
+				refusal = .blocked(verdict)
 			} else {
 				Logger.update.notice("Update of \(self.bundleIdentifier, privacy: .public): \(verdict.logDescription, privacy: .public)")
-				self.prepareBackup()
+				if self.isAutomatic && !verdict.allowsAutomaticInstall && !self.isCancelled {
+					refusal = .unverified
+				} else {
+					let hasBackup = self.prepareBackup()
+					if self.isAutomatic && !hasBackup && !self.isCancelled { refusal = .noBackup }
+				}
 			}
 			
 			DispatchQueue.main.async {
-				reply(!blocks && !self.isCancelled)
-				if blocks { self.finishBlocked(verdict: verdict, request: request) }
+				reply(refusal == nil && !self.isCancelled)
+				if let refusal { self.finishWithoutInstalling(refusal, request: request) }
 			}
 		}
 	}
 	
-	/// Logs the blocked update, tells the user and finishes the operation with an error.
-	private func finishBlocked(verdict: UpdateSignatureVerdict, request: SignatureCheckRequest) {
-		let name = self.installedInfoAtStart?.name ?? self.appIdentifier.deletingPathExtension().lastPathComponent
-		let from = self.installedInfoAtStart.map { UpdateLog.versionString($0.version) } ?? "?"
-		self.updateLog.recordBlocked(appURL: self.appIdentifier, appName: name, bundleIdentifier: self.bundleIdentifier, fromVersion: from, toVersion: request.toVersion, method: .sparkle)
-		if let message = verdict.blockedMessage {
-			NotificationCenter.default.post(name: .updateBlockedBySignature, object: UpdateBlockedNotice(appName: name, message: message))
+	/// Logs the refused update, tells the user (not for automatic updates) and finishes the operation with an error.
+	private func finishWithoutInstalling(_ refusal: Refusal, request: SignatureCheckRequest) {
+		let name = self.displayName
+		let error: Error
+		switch refusal {
+		case .blocked(let verdict):
+			if self.isAutomatic {
+				self.logAutomaticOutcome(.blocked, toVersion: request.toVersion)
+			} else {
+				let from = self.installedInfoAtStart.map { UpdateLog.versionString($0.version) } ?? "?"
+				self.updateLog.recordBlocked(appURL: self.appIdentifier, appName: name, bundleIdentifier: self.bundleIdentifier, fromVersion: from, toVersion: request.toVersion, method: .sparkle)
+				// Nobody is at the keyboard for an automatic update, so only a manual one interrupts with an alert.
+				if let message = verdict.blockedMessage {
+					NotificationCenter.default.post(name: .updateBlockedBySignature, object: UpdateBlockedNotice(appName: name, message: message))
+				}
+			}
+			error = verdict.blockedError(appName: name) ?? LatestError.updateInfoUnavailable
+		case .unverified:
+			self.logAutomaticOutcome(.skippedUnverified, toVersion: request.toVersion)
+			error = Self.skippedUnverifiedError(appName: name)
+		case .noBackup:
+			self.logAutomaticOutcome(.skippedNoBackup, toVersion: request.toVersion)
+			error = Self.skippedNoBackupError(appName: name)
 		}
-		self.finish(with: verdict.blockedError(appName: name) ?? LatestError.updateInfoUnavailable)
+		self.finish(with: error)
 	}
 	
 	/// Downloads and inspects the update, then compares its signature with the installed app. Synchronous.
@@ -306,8 +336,22 @@ extension SparkleUpdateOperation: SPUUserDriver {
 		// Check whether app is open
 		self.isAppOpen = self.runningApplication != nil
 		
-		// `.dismiss` at this stage still installs the update once the app quits, `.skip` cancels the installation.
-		reply(self.isCancelled ? .skip : .install)
+		// `.dismiss` at this stage still installs the update once the app quits, `.skip` cancels the installation
+		// (Sparkle does not skip the version for good in this stage).
+		if self.isCancelled {
+			reply(.skip)
+		} else if self.isAutomatic && self.isAppOpen {
+			// Sparkle only asks here while the app is open. An automatic update must never quit an app the user is working in.
+			reply(.skip)
+			self.finish(with: Self.appOpenedError(appName: self.displayName))
+		} else {
+			reply(.install)
+		}
+	}
+	
+	/// The error an automatic update ends with when the app was opened before it could be installed.
+	static func appOpenedError(appName: String) -> LatestError {
+		.custom(title: String(format: NSLocalizedString("UpdateBlockedTitle", value: "%@ was not updated", comment: "Title shown when an update was blocked because of its signature. The parameter is the app name."), appName), description: NSLocalizedString("AutoInstallAppOpenedError", value: "The app was opened before the update could be installed automatically. Update it yourself, or wait for the next version.", comment: "Error description when an automatic update was stopped because the app was opened."))
 	}
 	
 	func showInstallingUpdate(withApplicationTerminated applicationTerminated: Bool, retryTerminatingApplication: @escaping () -> Void) {

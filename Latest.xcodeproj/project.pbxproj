@@ -37,6 +37,8 @@
 		C7A50000A1B2C3D4E5F60002 /* SnoozedUpdates.swift in Sources */ = {isa = PBXBuildFile; fileRef = C7A50000A1B2C3D4E5F60001 /* SnoozedUpdates.swift */; };
 		C7A60000A1B2C3D4E5F60002 /* AppBackupStore.swift in Sources */ = {isa = PBXBuildFile; fileRef = C7A60000A1B2C3D4E5F60001 /* AppBackupStore.swift */; };
 		C7A50000A1B2C3D4E5F60004 /* SnoozeTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = C7A50000A1B2C3D4E5F60003 /* SnoozeTests.swift */; };
+		C7B00000A1B2C3D4E5F60002 /* AutoInstall.swift in Sources */ = {isa = PBXBuildFile; fileRef = C7B00000A1B2C3D4E5F60001 /* AutoInstall.swift */; };
+		C7B00000A1B2C3D4E5F60004 /* AutoInstallTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = C7B00000A1B2C3D4E5F60003 /* AutoInstallTests.swift */; };
 		C7A60000A1B2C3D4E5F60004 /* AppBackupTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = C7A60000A1B2C3D4E5F60003 /* AppBackupTests.swift */; };
 		C7A20000A1B2C3D4E5F60016 /* SelectiveUpdateTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = C7A20000A1B2C3D4E5F60015 /* SelectiveUpdateTests.swift */; };
 		B1A8F9C9908F565B3FD712DA /* RedesignActionTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = B187559B7AAAD8A26AE2E53F /* RedesignActionTests.swift */; };
@@ -160,6 +162,8 @@
 		C7A50000A1B2C3D4E5F60001 /* SnoozedUpdates.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SnoozedUpdates.swift; sourceTree = "<group>"; };
 		C7A60000A1B2C3D4E5F60001 /* AppBackupStore.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AppBackupStore.swift; sourceTree = "<group>"; };
 		C7A50000A1B2C3D4E5F60003 /* SnoozeTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SnoozeTests.swift; sourceTree = "<group>"; };
+		C7B00000A1B2C3D4E5F60001 /* AutoInstall.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AutoInstall.swift; sourceTree = "<group>"; };
+		C7B00000A1B2C3D4E5F60003 /* AutoInstallTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AutoInstallTests.swift; sourceTree = "<group>"; };
 		C7A60000A1B2C3D4E5F60003 /* AppBackupTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AppBackupTests.swift; sourceTree = "<group>"; };
 		C7A20000A1B2C3D4E5F60015 /* SelectiveUpdateTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SelectiveUpdateTests.swift; sourceTree = "<group>"; };
 		B187559B7AAAD8A26AE2E53F /* RedesignActionTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = RedesignActionTests.swift; sourceTree = "<group>"; };
@@ -633,6 +637,7 @@
 				C7A10000A1B2C3D4E5F60718 /* MachOArchitecture.swift */,
 				C7A20000A1B2C3D4E5F60001 /* UpdateLog.swift */,
 				C7A50000A1B2C3D4E5F60001 /* SnoozedUpdates.swift */,
+				C7B00000A1B2C3D4E5F60001 /* AutoInstall.swift */,
 				C7A60000A1B2C3D4E5F60001 /* AppBackupStore.swift */,
 				C7A30000A1B2C3D4E5F60001 /* CodeSignature.swift */,
 				C7A80000A1B2C3D4E5F60021 /* UpdateArchiveInspector.swift */,
@@ -741,6 +746,7 @@
 				C7A30000A1B2C3D4E5F60003 /* CodeSignatureTests.swift */,
 				C7A40000A1B2C3D4E5F60003 /* QuietHoursTests.swift */,
 				C7A50000A1B2C3D4E5F60003 /* SnoozeTests.swift */,
+				C7B00000A1B2C3D4E5F60003 /* AutoInstallTests.swift */,
 				C7A60000A1B2C3D4E5F60003 /* AppBackupTests.swift */,
 				C7A80000A1B2C3D4E5F60031 /* UpdateSignatureCheckTests.swift */,
 				C7A20000A1B2C3D4E5F60015 /* SelectiveUpdateTests.swift */,
@@ -1039,6 +1045,7 @@
 				C7A10000A1B2C3D4E5F60719 /* MachOArchitecture.swift in Sources */,
 				C7A20000A1B2C3D4E5F60002 /* UpdateLog.swift in Sources */,
 				C7A50000A1B2C3D4E5F60002 /* SnoozedUpdates.swift in Sources */,
+				C7B00000A1B2C3D4E5F60002 /* AutoInstall.swift in Sources */,
 				C7A60000A1B2C3D4E5F60002 /* AppBackupStore.swift in Sources */,
 				C7A30000A1B2C3D4E5F60002 /* CodeSignature.swift in Sources */,
 				C7A80000A1B2C3D4E5F60022 /* UpdateArchiveInspector.swift in Sources */,
@@ -1109,6 +1116,7 @@
 				C7A30000A1B2C3D4E5F60004 /* CodeSignatureTests.swift in Sources */,
 				C7A40000A1B2C3D4E5F60004 /* QuietHoursTests.swift in Sources */,
 				C7A50000A1B2C3D4E5F60004 /* SnoozeTests.swift in Sources */,
+				C7B00000A1B2C3D4E5F60004 /* AutoInstallTests.swift in Sources */,
 				C7A60000A1B2C3D4E5F60004 /* AppBackupTests.swift in Sources */,
 				C7A80000A1B2C3D4E5F60032 /* UpdateSignatureCheckTests.swift in Sources */,
 				C7A20000A1B2C3D4E5F60016 /* SelectiveUpdateTests.swift in Sources */,

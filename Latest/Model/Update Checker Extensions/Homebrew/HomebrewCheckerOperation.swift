@@ -92,8 +92,8 @@ class HomebrewCheckerOperation: StatefulOperation, UpdateCheckerOperation, @unch
 			// Update through Homebrew if it is available. Otherwise just open the app.
 			let action: App.Update.Action
 			if HomebrewUpdateOperation.canUpdate(caskToken: token) {
-				action = .builtIn(block: { app in
-					UpdateQueue.shared.addOperation(HomebrewUpdateOperation(bundleIdentifier: app.bundleIdentifier, appIdentifier: app.identifier, caskToken: token))
+				action = .builtIn(block: { app, options in
+					UpdateQueue.shared.addOperation(HomebrewUpdateOperation(bundleIdentifier: app.bundleIdentifier, appIdentifier: app.identifier, caskToken: token, options: options))
 				})
 			} else {
 				action = .external(label: bundle.name, block: { app in

@@ -24,6 +24,8 @@ struct AutomationSettingsView: View {
 	@State private var lastCheckText = ""
 	@State private var nextCheckText = ""
 	@State private var isChecking = false
+	/// Bumped when automatic installs change, so the count in the footer is read again.
+	@State private var autoInstallRevision = 0
 
 	private let timer = Timer.publish(every: 30, on: .main, in: .common).autoconnect()
 
@@ -54,7 +56,10 @@ struct AutomationSettingsView: View {
 			} header: {
 				Text(NSLocalizedString("BackgroundChecksSection", value: "Background Checks", comment: "Settings section title."))
 			} footer: {
-				self.note(NSLocalizedString("BackgroundChecksNote", value: "Checks run while Tidemark is open. Closing the window keeps it running in the menu bar.", comment: "Explanation below the automatic update check setting."))
+				VStack(alignment: .leading, spacing: 4) {
+					self.note(NSLocalizedString("BackgroundChecksNote", value: "Checks run while Tidemark is open. Closing the window keeps it running in the menu bar.", comment: "Explanation below the automatic update check setting."))
+					self.note(self.autoInstallText)
+				}
 			}
 			Section {
 				Toggle(NSLocalizedString("QuietHours", value: "Quiet hours", comment: "Settings checkbox for the time range without notifications."), isOn: self.quietHoursBinding)
@@ -107,6 +112,7 @@ struct AutomationSettingsView: View {
 		.onReceive(self.timer) { _ in self.refreshScanStatus() }
 		.onReceive(self.publisher(.updateCheckDidStart)) { _ in self.refreshScanStatus() }
 		.onReceive(self.publisher(.updateCheckDidFinish)) { _ in self.refreshScanStatus() }
+		.onReceive(self.publisher(.autoInstallSettingsDidChange)) { _ in self.autoInstallRevision += 1 }
 		.onReceive(self.publisher(.automationSettingsDidChange)) { _ in
 			// The menu bar and other windows change these settings too.
 			self.reloadSettings()
@@ -118,6 +124,16 @@ struct AutomationSettingsView: View {
 
 	private func publisher(_ name: Notification.Name) -> some Publisher<Notification, Never> {
 		NotificationCenter.default.publisher(for: name).receive(on: RunLoop.main)
+	}
+
+	/// How many apps are updated automatically.
+	private var autoInstallText: String {
+		_ = self.autoInstallRevision
+		let count = AutoInstallSettings.enabledCount
+		if count == 0 {
+			return NSLocalizedString("AutoInstallSettingsOff", value: "Automatic installs are off for all apps. Turn them on per app in its details.", comment: "Settings note when no app is updated automatically.")
+		}
+		return String(format: NSLocalizedString("AutoInstallSettingsCount", value: "Automatic installs: %d apps", comment: "Settings note. The placeholder is the number of apps that are updated automatically."), count)
 	}
 
 	private func note(_ text: String) -> some View {

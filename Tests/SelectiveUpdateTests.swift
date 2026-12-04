@@ -28,7 +28,7 @@ private func app(_ name: String, builtIn: (() -> Void)? = nil, external: Bool = 
 	let b = bundle(name)
 	var update: App.Update?
 	if builtIn != nil || external {
-		let action: App.Update.Action = external ? .external(label: name, block: { _ in }) : .builtIn(block: { _ in builtIn?() })
+		let action: App.Update.Action = external ? .external(label: name, block: { _ in }) : .builtIn(block: { _, _ in builtIn?() })
 		update = App.Update(app: b, remoteVersion: Version(versionNumber: "2.0", buildNumber: nil), minimumOSVersion: nil, source: .vendor, date: nil, releaseNotes: nil, updateAction: action)
 	}
 	return App(bundle: b, update: update.map { .success($0) }, isIgnored: false)

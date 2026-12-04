@@ -26,13 +26,27 @@ class HomebrewUpdateOperation: UpdateOperation, @unchecked Sendable {
 	/// Stops the running brew process on cancellation.
 	private let cancellation = ProcessRunner.CancellationHandle()
 
+	/// Opens the downloaded archive and reads the signature of the app inside. Tests replace it.
+	typealias ArchiveInspector = (_ archive: URL, _ bundleIdentifier: String) -> Result<CodeSignatureInfo, InspectionError>
+
+	private let archiveInspector: ArchiveInspector
+	private let installedSignatureReader: (URL) -> CodeSignatureInfo
+
 	init(bundleIdentifier: String, appIdentifier: App.Bundle.Identifier, caskToken: String,
 		 timeout: TimeInterval = HomebrewUpdateOperation.defaultTimeout,
+		 options: Options = .init(),
+		 updateLog: UpdateLog = .shared,
+		 infoReader: @escaping UpdateLog.InstalledInfoReader = UpdateLog.readInstalledInfo(at:),
+		 backupStore: AppBackupStore = .shared,
+		 archiveInspector: @escaping ArchiveInspector = { UpdateArchiveInspector.inspect(archive: $0, bundleIdentifier: $1) },
+		 installedSignatureReader: @escaping (URL) -> CodeSignatureInfo = CodeSignatureInfo.read(at:),
 		 brewResolver: @escaping (String) -> URL? = { HomebrewUpdateOperation.brewURL(forInstalledCask: $0, requireInstalledVersion: true) }) {
 		self.caskToken = caskToken
 		self.timeout = timeout
 		self.brewResolver = brewResolver
-		super.init(bundleIdentifier: bundleIdentifier, appIdentifier: appIdentifier)
+		self.archiveInspector = archiveInspector
+		self.installedSignatureReader = installedSignatureReader
+		super.init(bundleIdentifier: bundleIdentifier, appIdentifier: appIdentifier, updateLog: updateLog, infoReader: infoReader, backupStore: backupStore, options: options)
 	}
 
 
@@ -116,13 +130,87 @@ class HomebrewUpdateOperation: UpdateOperation, @unchecked Sendable {
 
 	/// Runs brew for an operation: no auto update or cleanup, never interactive, standard input empty, output and errors merged.
 	/// After the timeout brew is terminated, then killed. Cancelling the handle terminates it.
-	static func runBrew(_ brew: URL, arguments: [String], timeout: TimeInterval, cancellation: ProcessRunner.CancellationHandle) -> ProcessRunner.Result {
+	/// `mergeOutput: false` keeps warnings out of the standard output, for commands whose output is read.
+	static func runBrew(_ brew: URL, arguments: [String], timeout: TimeInterval, cancellation: ProcessRunner.CancellationHandle, mergeOutput: Bool = true) -> ProcessRunner.Result {
 		var environment = ProcessInfo.processInfo.environment
 		environment["HOMEBREW_NO_AUTO_UPDATE"] = "1"
 		environment["HOMEBREW_NO_INSTALL_CLEANUP"] = "1"
 		environment["NONINTERACTIVE"] = "1"
-		return ProcessRunner.run(brew, arguments: arguments, timeout: timeout, environment: environment, mergeOutput: true, cancellation: cancellation)
+		return ProcessRunner.run(brew, arguments: arguments, timeout: timeout, environment: environment, mergeOutput: mergeOutput, cancellation: cancellation)
 	}
+
+
+	// MARK: - Automatic installation
+
+	/// What a step of the automatic preparation decided.
+	private enum Preparation {
+		case proceed
+		case stop(Error)
+	}
+
+	/// Everything an automatic update needs before `brew upgrade`: download, signature comparison and backup.
+	/// Nothing is installed unless the developer matches the installed app and a backup exists.
+	private func prepareAutomaticInstall(brew: URL) -> Preparation {
+		let token = self.caskToken
+		let name = self.displayName
+		func failed(_ result: ProcessRunner.Result, _ what: String) -> Error {
+			if let launchError = result.launchError { return launchError }
+			let description = result.timedOut
+				? NSLocalizedString("HomebrewUpdateTimedOutError", value: "Homebrew took too long and was stopped.", comment: "Error description when brew did not finish in time.")
+				: String((result.outputString.isEmpty ? result.errorString : result.outputString).suffix(600))
+			Logger.update.error("brew \(what, privacy: .public) failed for \(token, privacy: .public)")
+			return LatestError.custom(title: NSLocalizedString("HomebrewUpdateFailedError", value: "Homebrew could not update this app", comment: "Error title when updating an app through Homebrew failed."), description: description)
+		}
+		func skipUnverified(_ reason: String) -> Preparation {
+			Logger.update.notice("Automatic update of \(token, privacy: .public) skipped: \(reason, privacy: .public)")
+			self.logAutomaticOutcome(.skippedUnverified)
+			return .stop(Self.skippedUnverifiedError(appName: name))
+		}
+
+		// 1. Download the new version without installing it.
+		let fetch = Self.runBrew(brew, arguments: ["fetch", "--cask", token], timeout: self.timeout, cancellation: self.cancellation)
+		if self.isCancelled { return .stop(CancellationError()) }
+		guard fetch.succeeded else { return .stop(failed(fetch, "fetch")) }
+
+		// 2. Find the downloaded file.
+		let cache = Self.runBrew(brew, arguments: ["--cache", "--cask", token], timeout: self.timeout, cancellation: self.cancellation, mergeOutput: false)
+		if self.isCancelled { return .stop(CancellationError()) }
+		guard cache.succeeded else { return .stop(failed(cache, "cache lookup")) }
+		let path = cache.outputString.trimmingCharacters(in: .whitespacesAndNewlines)
+		var isDirectory: ObjCBool = false
+		let archive = URL(fileURLWithPath: path)
+		guard !path.isEmpty, FileManager.default.fileExists(atPath: path, isDirectory: &isDirectory), !isDirectory.boolValue else {
+			return skipUnverified("downloaded file not found")
+		}
+
+		// 3. Compare the developer of the download with the installed app.
+		let verdict: UpdateSignatureVerdict
+		switch self.archiveInspector(archive, self.bundleIdentifier) {
+		case .success(let candidate):
+			verdict = UpdateSignatureCheck.evaluate(installed: self.installedSignatureReader(self.appIdentifier), candidate: candidate)
+		case .failure(let error):
+			verdict = .unverifiable(reason: error.logDescription)
+		}
+		if self.isCancelled { return .stop(CancellationError()) }
+		self.signatureVerdict = verdict
+		if verdict.blocksInstall {
+			Logger.update.error("Blocked the update of \(self.bundleIdentifier, privacy: .public): \(verdict.logDescription, privacy: .public)")
+			self.logAutomaticOutcome(.blocked)
+			return .stop(verdict.blockedError(appName: name) ?? LatestError.updateInfoUnavailable)
+		}
+		guard verdict.allowsAutomaticInstall else { return skipUnverified(verdict.logDescription) }
+
+		// 4. Make the backup.
+		guard self.prepareBackup() else {
+			if self.isCancelled { return .stop(CancellationError()) }
+			self.logAutomaticOutcome(.skippedNoBackup)
+			return .stop(Self.skippedNoBackupError(appName: name))
+		}
+		return .proceed
+	}
+
+	/// The result of the last signature check of an automatic update.
+	private(set) var signatureVerdict: UpdateSignatureVerdict?
 
 
 	// MARK: - Operation Overrides
@@ -136,6 +224,20 @@ class HomebrewUpdateOperation: UpdateOperation, @unchecked Sendable {
 		}
 
 		progressState = .installing
+
+		if isAutomatic && !isCancelled {
+			switch prepareAutomaticInstall(brew: brew) {
+			case .proceed:
+				break
+			case .stop(let error):
+				if isCancelled {
+					finish()
+				} else {
+					finish(with: error)
+				}
+				return
+			}
+		}
 
 		if !isCancelled { prepareBackup() }
 

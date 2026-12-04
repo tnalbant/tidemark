@@ -261,8 +261,8 @@ extension App {
 	}
 	
 	/// Updates the app. This is a sub-classing hook. The default implementation opens the app.
-	final func performUpdate(isBulkUpdate: Bool = false) {
-		self.update?.perform(isBulkUpdate: isBulkUpdate)
+	final func performUpdate(isBulkUpdate: Bool = false, options: UpdateOperation.Options = .init()) {
+		self.update?.perform(isBulkUpdate: isBulkUpdate, options: options)
 	}
 	
 	/// Cancels the ongoing app update.

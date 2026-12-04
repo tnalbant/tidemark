@@ -568,3 +568,17 @@
 "HomebrewAdoptDone" = "Homebrew now manages %@.";
 "HomebrewNotFoundError" = "Homebrew is not installed.";
 "OKAction" = "OK";
+"AutoInstallToggle" = "Install updates automatically";
+"AutoInstallNote" = "Only when the developer's signature matches the installed app and a backup was made. Not during quiet hours or while the app is open.";
+"AutoInstallNeedsChecks" = "Turn on automatic update checks in Settings for this to work.";
+"AutoInstallSettingsOff" = "Automatic installs are off for all apps. Turn them on per app in its details.";
+"AutoInstallSettingsCount" = "Automatic installs: %d apps";
+"UpdateLogAutomatic" = "Automatic";
+"UpdateLogSkippedUnverified" = "Not installed: could not verify the developer";
+"UpdateLogSkippedNoBackup" = "Not installed: no backup could be made";
+"UpdateLogFailed" = "Failed";
+"AutoInstallSkippedUnverifiedError" = "Tidemark installs updates automatically only when it can confirm the developer's signature.";
+"AutoInstallNoBackupError" = "Tidemark could not back up the app, so the update was not installed automatically.";
+
+/* Error description when an automatic update was stopped because the app was opened. */
+"AutoInstallAppOpenedError" = "The app was opened before the update could be installed automatically. Update it yourself, or wait for the next version.";

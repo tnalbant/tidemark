@@ -250,16 +250,30 @@ struct UpdateLogView: View {
 		}
 	}
 
-	@ViewBuilder
-	private func methodText(_ entry: UpdateLogEntry) -> some View {
+	private func warning(_ text: String) -> Text {
+		Text(" · ") + Text(text).foregroundColor(Color(nsColor: Theme.Color.warningText))
+	}
+
+	private func methodText(_ entry: UpdateLogEntry) -> Text {
+		var text = Text(entry.method.title)
+		if entry.isAutomatic == true {
+			text = text + Text(" · ") + Text(NSLocalizedString("UpdateLogAutomatic", value: "Automatic", comment: "Tag in the update history for an update Tidemark installed by itself."))
+		}
 		switch entry.outcome {
 		case .restored:
-			Text("\(entry.method.title) · \(NSLocalizedString("UpdateLogRestored", value: "Restored", comment: "Shown in the update history for an update that was undone."))")
+			text = text + Text(" · ") + Text(NSLocalizedString("UpdateLogRestored", value: "Restored", comment: "Shown in the update history for an update that was undone."))
 		case .blocked:
-			Text(entry.method.title) + Text(" · ") + Text(NSLocalizedString("UpdateLogBlocked", value: "Not installed", comment: "Shown in the update history for an update that Tidemark did not install because of its signature.")).foregroundColor(Color(nsColor: Theme.Color.warningText))
+			text = text + self.warning(NSLocalizedString("UpdateLogBlocked", value: "Not installed", comment: "Shown in the update history for an update that Tidemark did not install because of its signature."))
+		case .skippedUnverified:
+			text = text + self.warning(NSLocalizedString("UpdateLogSkippedUnverified", value: "Not installed: could not verify the developer", comment: "Shown in the update history for an automatic update that was skipped because the developer could not be verified."))
+		case .skippedNoBackup:
+			text = text + self.warning(NSLocalizedString("UpdateLogSkippedNoBackup", value: "Not installed: no backup could be made", comment: "Shown in the update history for an automatic update that was skipped because no backup could be made."))
+		case .failed:
+			text = text + self.warning(NSLocalizedString("UpdateLogFailed", value: "Failed", comment: "Shown in the update history for an automatic update that failed."))
 		case nil:
-			Text(entry.method.title)
+			break
 		}
+		return text
 	}
 
 	private func row(_ entry: UpdateLogEntry) -> some View {

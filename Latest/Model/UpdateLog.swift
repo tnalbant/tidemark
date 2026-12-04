@@ -28,6 +28,12 @@ struct UpdateLogEntry: Codable, Equatable, Identifiable {
 		case restored
 		/// The update was not installed, because its signature did not match the installed app.
 		case blocked
+		/// An automatic update was not installed because the developer could not be verified.
+		case skippedUnverified
+		/// An automatic update was not installed because no backup could be made.
+		case skippedNoBackup
+		/// An automatic update failed.
+		case failed
 	}
 
 	let id: UUID
@@ -42,6 +48,8 @@ struct UpdateLogEntry: Codable, Equatable, Identifiable {
 	/// The backup of the version before this update, if one was made.
 	var backupID: UUID? = nil
 	var outcome: Outcome? = nil
+	/// Whether Tidemark started the update by itself. `nil` for entries written before automatic installs existed.
+	var isAutomatic: Bool? = nil
 
 	/// The versions as "1.2 → 1.3".
 	var compactVersions: String {
@@ -119,10 +127,15 @@ final class UpdateLog: @unchecked Sendable {
 	}
 
 	/// Records an update that was not installed because of its signature.
-	func recordBlocked(appURL: URL, appName: String, bundleIdentifier: String, fromVersion: String, toVersion: String, method: UpdateLogEntry.Method) {
+	func recordBlocked(appURL: URL, appName: String, bundleIdentifier: String, fromVersion: String, toVersion: String, method: UpdateLogEntry.Method, isAutomatic: Bool = false) {
+		self.recordNotInstalled(.blocked, appURL: appURL, appName: appName, bundleIdentifier: bundleIdentifier, fromVersion: fromVersion, toVersion: toVersion, method: method, isAutomatic: isAutomatic)
+	}
+
+	/// Records an update that was not installed, with the reason as the outcome.
+	func recordNotInstalled(_ outcome: UpdateLogEntry.Outcome, appURL: URL, appName: String, bundleIdentifier: String, fromVersion: String, toVersion: String, method: UpdateLogEntry.Method, isAutomatic: Bool) {
 		self.append(UpdateLogEntry(
 			id: UUID(), date: Date(), appName: appName, bundleIdentifier: bundleIdentifier, appPath: appURL.path,
-			fromVersion: fromVersion, toVersion: toVersion, method: method, outcome: .blocked
+			fromVersion: fromVersion, toVersion: toVersion, method: method, outcome: outcome, isAutomatic: isAutomatic ? true : nil
 		))
 	}
 
@@ -181,7 +194,7 @@ final class UpdateLog: @unchecked Sendable {
 	/// never changes, nothing is recorded.
 	/// - parameter completion: Called once the check is settled, with whether an entry was added.
 	func recordIfInstalled(
-		appURL: URL, bundleIdentifier: String, method: UpdateLogEntry.Method, before: InstalledInfo, backupID: UUID? = nil,
+		appURL: URL, bundleIdentifier: String, method: UpdateLogEntry.Method, before: InstalledInfo, backupID: UUID? = nil, isAutomatic: Bool = false,
 		reader: @escaping InstalledInfoReader = UpdateLog.readInstalledInfo(at:),
 		retryDelays: [TimeInterval] = [5, 30],
 		queue: DispatchQueue = .global(qos: .utility),
@@ -192,7 +205,7 @@ final class UpdateLog: @unchecked Sendable {
 				let versions = Self.versionStrings(from: before.version, to: now.version)
 				self.append(UpdateLogEntry(
 					id: UUID(), date: Date(), appName: now.name, bundleIdentifier: bundleIdentifier, appPath: appURL.path,
-					fromVersion: versions.from, toVersion: versions.to, method: method, backupID: backupID
+					fromVersion: versions.from, toVersion: versions.to, method: method, backupID: backupID, isAutomatic: isAutomatic ? true : nil
 				))
 				completion?(true)
 				return

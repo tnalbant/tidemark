@@ -78,11 +78,11 @@ extension App {
 				
 		/// Updates the app.
 		@discardableResult
-		final func perform(isBulkUpdate: Bool = false) -> Bool {
+		final func perform(isBulkUpdate: Bool = false, options: UpdateOperation.Options = .init()) -> Bool {
 			guard !self.isUpdating else { return false }
 			guard self.updateAvailable else { return false }
 
-			self.updateAction.perform(with: self.app, isBulkUpdate: isBulkUpdate)
+			self.updateAction.perform(with: self.app, isBulkUpdate: isBulkUpdate, options: options)
 			return true
 		}
 		
@@ -139,21 +139,24 @@ extension App.Update: CustomDebugStringConvertible {
 extension App.Update {
 	
 	typealias UpdateAction = (_ app: App.Bundle) -> Void
+
+	/// The block of a built in update. The options tell the operation how the update was started.
+	typealias BuiltInAction = (_ app: App.Bundle, _ options: UpdateOperation.Options) -> Void
 	
 	/// Defines possible update actions.
 	enum Action {
 		
 		/// The update will be performed within this app.
-		case builtIn(block: UpdateAction)
+		case builtIn(block: BuiltInAction)
 		
 		/// No updater is available to update this app. An external program will be launched to perform the update.
 		case external(label: String, block: UpdateAction)
 		
 		/// Performs the update for the given bundle.
-		func perform(with bundle: App.Bundle, isBulkUpdate: Bool) {
+		func perform(with bundle: App.Bundle, isBulkUpdate: Bool, options: UpdateOperation.Options = .init()) {
 			switch self {
 			case .builtIn(let block):
-				block(bundle)
+				block(bundle, options)
 			case .external(_, let block):
 				if !isBulkUpdate { block(bundle) }
 			}

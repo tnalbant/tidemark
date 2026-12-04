@@ -22,7 +22,7 @@ private func bundle(_ name: String) -> App.Bundle {
 }
 
 private func update(for bundle: App.Bundle) -> App.Update {
-	App.Update(app: bundle, remoteVersion: Version(versionNumber: "2.0", buildNumber: nil), minimumOSVersion: nil, source: .vendor, date: nil, releaseNotes: nil, updateAction: .builtIn(block: { _ in }))
+	App.Update(app: bundle, remoteVersion: Version(versionNumber: "2.0", buildNumber: nil), minimumOSVersion: nil, source: .vendor, date: nil, releaseNotes: nil, updateAction: .builtIn(block: { _, _ in }))
 }
 
 /// An app that has a built-in update when `hasUpdate` is set.

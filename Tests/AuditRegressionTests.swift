@@ -106,7 +106,7 @@ final class UpdateActionRegressionTest: XCTestCase {
 			source: .vendor,
 			date: nil,
 			releaseNotes: nil,
-			updateAction: .builtIn { _ in calls += 1 }
+			updateAction: .builtIn { _, _ in calls += 1 }
 		)
 
 		XCTAssertFalse(update.perform())
@@ -129,7 +129,7 @@ final class UpdateActionRegressionTest: XCTestCase {
 			source: .vendor,
 			date: nil,
 			releaseNotes: nil,
-			updateAction: .builtIn { _ in
+			updateAction: .builtIn { _, _ in
 				calls += 1
 				UpdateQueue.shared.addOperation(operation)
 			}
@@ -277,7 +277,7 @@ final class AppListFilterRegressionTest: XCTestCase {
 			source: .vendor,
 			date: nil,
 			releaseNotes: nil,
-			updateAction: .builtIn { _ in }
+			updateAction: .builtIn { _, _ in }
 		)
 		let updatableApp = App(bundle: updateBundle, update: .success(update), isIgnored: false)
 		let installedApp = App(bundle: bundle(name: "Filter Installed", version: "3.0"), update: nil, isIgnored: false)

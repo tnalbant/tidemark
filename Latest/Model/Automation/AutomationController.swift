@@ -362,6 +362,7 @@ final class AutomationController {
 
 		AutomationSettings.registerDefaults()
 		UpdateNotifier.shared.start()
+		MainActor.assumeIsolated { AutoInstaller.shared.start() }
 		menuBarController = MenuBarController(mainWindowController: mainWindowController)
 
 		settingsObserver = NotificationCenter.default.addObserver(forName: .automationSettingsDidChange, object: nil, queue: .main) { [weak self] _ in

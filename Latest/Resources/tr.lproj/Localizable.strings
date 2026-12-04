@@ -541,3 +541,17 @@
 "HomebrewAdoptDone" = "%@ artık Homebrew tarafından yönetiliyor.";
 "HomebrewNotFoundError" = "Homebrew kurulu değil.";
 "OKAction" = "Tamam";
+"AutoInstallToggle" = "Güncellemeleri otomatik kur";
+"AutoInstallNote" = "Yalnız geliştirici imzası kurulu uygulamayla eşleşiyorsa ve yedek alındıysa. Sessiz saatlerde ve uygulama açıkken yapılmaz.";
+"AutoInstallNeedsChecks" = "Bunun çalışması için Ayarlar'da otomatik güncelleme denetimini açın.";
+"AutoInstallSettingsOff" = "Otomatik kurulum tüm uygulamalarda kapalı. Uygulamanın ayrıntılarından tek tek açılır.";
+"AutoInstallSettingsCount" = "Otomatik kurulum: %d uygulama";
+"UpdateLogAutomatic" = "Otomatik";
+"UpdateLogSkippedUnverified" = "Kurulmadı: geliştirici doğrulanamadı";
+"UpdateLogSkippedNoBackup" = "Kurulmadı: yedek alınamadı";
+"UpdateLogFailed" = "Başarısız";
+"AutoInstallSkippedUnverifiedError" = "Tidemark güncellemeleri yalnız geliştirici imzasını doğrulayabildiğinde otomatik kurar.";
+"AutoInstallNoBackupError" = "Tidemark uygulamayı yedekleyemediği için güncelleme otomatik kurulmadı.";
+
+/* Error description when an automatic update was stopped because the app was opened. */
+"AutoInstallAppOpenedError" = "Uygulama, güncelleme otomatik kurulmadan önce açıldı. Kendiniz güncelleyin ya da sonraki sürümü bekleyin.";
