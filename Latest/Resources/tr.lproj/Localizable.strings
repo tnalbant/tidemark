@@ -460,3 +460,54 @@
 
 /* Label of the row showing when a snoozed update comes back. */
 "DetailSnoozedUntilLabel" = "Bekleme bitişi";
+
+/* Button in the update history that restores the version before an update. */
+"UndoUpdateAction" = "Geri Al";
+
+/* Accessibility label of the undo button. The parameter is the app name. */
+"UndoUpdateAccessibility" = "%@ güncellemesini geri al";
+
+/* Title of the confirmation before an earlier version is restored. Parameters: app name, version. */
+"RestoreBackupConfirmTitle" = "%1$@ %2$@ geri yüklensin mi?";
+
+/* Message of the restore confirmation. The parameter is the installed version. */
+"RestoreBackupConfirmMessage" = "Yüklü %@ sürümü Çöp Sepeti'ne taşınacak.";
+
+/* Added to the restore confirmation for apps updated through Homebrew. */
+"RestoreBackupHomebrewNote" = "Homebrew yeni sürümü kayıtlı tutmaya devam eder ve güncellemeyi yeniden önerir.";
+
+/* Button that restores an earlier version. */
+"RestoreBackupAction" = "Geri Yükle";
+
+/* Title of the alert asking to quit an app before restoring it. */
+"QuitBeforeRestoreTitle" = "%@ kapatılsın mı?";
+
+/* Message of the alert asking to quit an app before restoring it. */
+"QuitBeforeRestoreMessage" = "%@ açık. Önceki sürümün geri yüklenebilmesi için kapatılması gerekiyor.";
+
+/* Button that quits the app and restores the earlier version. */
+"QuitAndRestoreAction" = "Kapat ve Geri Yükle";
+
+/* Error shown when an app did not quit in time. */
+"QuitFailedMessage" = "%@ kapatılamadı. Kendiniz kapatıp yeniden deneyin.";
+
+/* Title of the alert shown when restoring failed. */
+"RestoreFailedTitle" = "Önceki sürüm geri yüklenemedi";
+
+/* Shown in the update history for an update that was undone. */
+"UpdateLogRestored" = "Geri alındı";
+
+/* Error when the backup of an app was removed. */
+"AppBackupErrorMissing" = "Yedek artık yok.";
+
+/* Error when the stored location of an app cannot be used. */
+"AppBackupErrorInvalidLocation" = "Uygulamanın konumu geçersiz.";
+
+/* Error when an app must be quit before its earlier version is restored. */
+"AppBackupErrorRunning" = "Uygulama hâlâ açık.";
+
+/* Error when another app replaced the app that should be restored. */
+"AppBackupErrorDifferentApp" = "Bu konumda artık başka bir uygulama var; hiçbir şey değiştirilmedi.";
+
+/* Error when restoring an earlier version failed. The parameter is the underlying reason. */
+"AppBackupErrorFailed" = "Uygulama geri taşınamadı: %@";

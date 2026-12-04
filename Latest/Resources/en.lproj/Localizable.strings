@@ -487,3 +487,54 @@
 
 /* Label of the row showing when a snoozed update comes back. */
 "DetailSnoozedUntilLabel" = "Snoozed until";
+
+/* Button in the update history that restores the version before an update. */
+"UndoUpdateAction" = "Undo";
+
+/* Accessibility label of the undo button. The parameter is the app name. */
+"UndoUpdateAccessibility" = "Undo update of %@";
+
+/* Title of the confirmation before an earlier version is restored. Parameters: app name, version. */
+"RestoreBackupConfirmTitle" = "Restore %1$@ %2$@?";
+
+/* Message of the restore confirmation. The parameter is the installed version. */
+"RestoreBackupConfirmMessage" = "The installed version %@ will be moved to the Trash.";
+
+/* Added to the restore confirmation for apps updated through Homebrew. */
+"RestoreBackupHomebrewNote" = "Homebrew still lists the newer version and will offer the update again.";
+
+/* Button that restores an earlier version. */
+"RestoreBackupAction" = "Restore";
+
+/* Title of the alert asking to quit an app before restoring it. */
+"QuitBeforeRestoreTitle" = "Quit %@?";
+
+/* Message of the alert asking to quit an app before restoring it. */
+"QuitBeforeRestoreMessage" = "%@ is open. It must be quit before the earlier version can be restored.";
+
+/* Button that quits the app and restores the earlier version. */
+"QuitAndRestoreAction" = "Quit and Restore";
+
+/* Error shown when an app did not quit in time. */
+"QuitFailedMessage" = "%@ could not be quit. Quit it yourself and try again.";
+
+/* Title of the alert shown when restoring failed. */
+"RestoreFailedTitle" = "The earlier version could not be restored";
+
+/* Shown in the update history for an update that was undone. */
+"UpdateLogRestored" = "Restored";
+
+/* Error when the backup of an app was removed. */
+"AppBackupErrorMissing" = "The backup no longer exists.";
+
+/* Error when the stored location of an app cannot be used. */
+"AppBackupErrorInvalidLocation" = "The app's location is not valid.";
+
+/* Error when an app must be quit before its earlier version is restored. */
+"AppBackupErrorRunning" = "The app is still open.";
+
+/* Error when another app replaced the app that should be restored. */
+"AppBackupErrorDifferentApp" = "Another app is now at this location, so nothing was changed.";
+
+/* Error when restoring an earlier version failed. The parameter is the underlying reason. */
+"AppBackupErrorFailed" = "The app could not be moved back: %@";

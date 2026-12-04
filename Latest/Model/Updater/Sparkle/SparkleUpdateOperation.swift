@@ -121,7 +121,25 @@ extension SparkleUpdateOperation: SPUUserDriver {
 	}
 	
 	func showUpdateFound(with appcastItem: SUAppcastItem, state: SPUUserUpdateState, reply: @escaping (SPUUserUpdateChoice) -> Void) {
-		reply(self.isCancelled ? .dismiss : .install)
+		guard !self.isCancelled else {
+			reply(.dismiss)
+			return
+		}
+		
+		self.prepareInstallation(for: appcastItem) { shouldInstall in
+			reply(shouldInstall ? .install : .dismiss)
+		}
+	}
+	
+	/// Gets everything ready that must happen before the update is installed, away from the main thread.
+	/// Sparkle may install right after extraction without asking again, so this is the last point to act.
+	private func prepareInstallation(for appcastItem: SUAppcastItem, completion: @escaping (Bool) -> Void) {
+		DispatchQueue.global(qos: .userInitiated).async {
+			self.prepareBackup()
+			DispatchQueue.main.async {
+				completion(!self.isCancelled)
+			}
+		}
 	}
 		
 	func showUpdateNotFoundWithError(_ error: Error, acknowledgement: @escaping () -> Void) {
@@ -190,7 +208,8 @@ extension SparkleUpdateOperation: SPUUserDriver {
 		// Check whether app is open
 		self.isAppOpen = self.runningApplication != nil
 		
-		reply(self.isCancelled ? .dismiss : .install)
+		// `.dismiss` at this stage still installs the update once the app quits, `.skip` cancels the installation.
+		reply(self.isCancelled ? .skip : .install)
 	}
 	
 	func showInstallingUpdate(withApplicationTerminated applicationTerminated: Bool, retryTerminatingApplication: @escaping () -> Void) {

@@ -17,6 +17,9 @@ class AppDelegate: NSObject, NSApplicationDelegate {
 			.windowController as? MainWindowController
 
 		AutomationController.shared.start(with: mainWindowController)
+
+		// Remove leftovers and expired backups of earlier runs.
+		DispatchQueue.global(qos: .utility).async { AppBackupStore.shared.prune(removeAllStaging: true) }
     }
 
     func applicationWillTerminate(_ aNotification: Notification) {

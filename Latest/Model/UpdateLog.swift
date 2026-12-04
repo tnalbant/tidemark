@@ -22,6 +22,12 @@ struct UpdateLogEntry: Codable, Equatable, Identifiable {
 		}
 	}
 
+	/// What happened to the update afterwards. `nil` means it was installed and still is.
+	enum Outcome: String, Codable {
+		/// The earlier version was restored from the backup.
+		case restored
+	}
+
 	let id: UUID
 	let date: Date
 	let appName: String
@@ -31,6 +37,9 @@ struct UpdateLogEntry: Codable, Equatable, Identifiable {
 	let fromVersion: String
 	let toVersion: String
 	let method: Method
+	/// The backup of the version before this update, if one was made.
+	var backupID: UUID? = nil
+	var outcome: Outcome? = nil
 
 	/// The versions as "1.2 → 1.3".
 	var compactVersions: String {
@@ -162,7 +171,7 @@ final class UpdateLog: @unchecked Sendable {
 	/// never changes, nothing is recorded.
 	/// - parameter completion: Called once the check is settled, with whether an entry was added.
 	func recordIfInstalled(
-		appURL: URL, bundleIdentifier: String, method: UpdateLogEntry.Method, before: InstalledInfo,
+		appURL: URL, bundleIdentifier: String, method: UpdateLogEntry.Method, before: InstalledInfo, backupID: UUID? = nil,
 		reader: @escaping InstalledInfoReader = UpdateLog.readInstalledInfo(at:),
 		retryDelays: [TimeInterval] = [5, 30],
 		queue: DispatchQueue = .global(qos: .utility),
@@ -173,7 +182,7 @@ final class UpdateLog: @unchecked Sendable {
 				let versions = Self.versionStrings(from: before.version, to: now.version)
 				self.append(UpdateLogEntry(
 					id: UUID(), date: Date(), appName: now.name, bundleIdentifier: bundleIdentifier, appPath: appURL.path,
-					fromVersion: versions.from, toVersion: versions.to, method: method
+					fromVersion: versions.from, toVersion: versions.to, method: method, backupID: backupID
 				))
 				completion?(true)
 				return

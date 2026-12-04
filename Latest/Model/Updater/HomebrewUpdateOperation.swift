@@ -158,6 +158,8 @@ class HomebrewUpdateOperation: UpdateOperation, @unchecked Sendable {
 		let exited = DispatchSemaphore(value: 0)
 		process.terminationHandler = { _ in exited.signal() }
 
+		if !isCancelled { prepareBackup() }
+
 		processLock.lock()
 		if isCancelled {
 			processLock.unlock()
