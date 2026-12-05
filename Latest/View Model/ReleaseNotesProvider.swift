@@ -91,6 +91,7 @@ class ReleaseNotesProvider {
 				} else {
 					// Only here the generic header is added, which is what the badge in the UI stands for.
 					self.setGenericChangelog(genericApp != nil, for: app)
+					let content = ReleaseNotesPage.mainContent(of: content)
 					let rendered = genericApp.map { Self.genericChangelogHeader(appName: $0.name, version: version) + content } ?? content
 					completion(self.releaseNotes(from: rendered, baseURL: url))
 				}
@@ -314,6 +315,52 @@ enum AtomFeed {
 }
 
 // MARK: - Sanitizing
+
+/// Picks the article out of a whole web page used as release notes.
+///
+/// A vendor's changelog page carries the site around the notes: menus, a list of every release,
+/// cookie notices and the footer. Only the main content is worth showing.
+enum ReleaseNotesPage {
+
+	/// Elements around the article that are removed together with their content.
+	private static let chromePattern = try! NSRegularExpression(pattern: "<(nav|header|footer|aside|form|dialog)\\b[^>]*>.*?</\\1\\s*>", options: [.caseInsensitive, .dotMatchesLineSeparators])
+
+	/// The main content of the given page, or the input unchanged if it is not a whole page.
+	static func mainContent(of html: String) -> String {
+		// Notes written as a fragment (feeds, release bodies) are used as they are.
+		guard html.range(of: "<body", options: .caseInsensitive) != nil else { return html }
+
+		let content = innermostElement(named: "main", in: html)
+			?? innermostElement(named: "article", in: html)
+			?? innermostElement(named: "body", in: html)
+			?? html
+		let range = NSRange(content.startIndex..., in: content)
+		return chromePattern.stringByReplacingMatches(in: content, range: range, withTemplate: "")
+	}
+
+	/// The content of the first element with the given name that has no element of the same name inside.
+	///
+	/// Sites nest a reading area inside a page-wide `main`; the inner one holds only the notes.
+	private static func innermostElement(named name: String, in html: String) -> String? {
+		guard let close = tagStart("</\(name)", in: html[...], backwards: false) else { return nil }
+		let before = html[..<close.lowerBound]
+		guard let open = tagStart("<\(name)", in: before, backwards: true),
+			  let tagEnd = before[open.upperBound...].firstIndex(of: ">") else { return nil }
+		return String(before[before.index(after: tagEnd)...])
+	}
+
+	/// The first (or last) occurrence of the tag start whose name ends there, so `<main` does not match `<mainframe`.
+	private static func tagStart(_ prefix: String, in html: Substring, backwards: Bool) -> Range<String.Index>? {
+		var bounds = html.startIndex..<html.endIndex
+		while let found = html.range(of: prefix, options: backwards ? [.caseInsensitive, .backwards] : .caseInsensitive, range: bounds) {
+			if let next = html[found.upperBound...].first, next == ">" || next.isWhitespace || next == "/" {
+				return found
+			}
+			bounds = backwards ? html.startIndex..<found.lowerBound : found.upperBound..<html.endIndex
+		}
+		return nil
+	}
+}
 
 /// Makes release notes from untrusted sources safe to show.
 ///

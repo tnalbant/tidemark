@@ -429,3 +429,37 @@ final class ReleaseNotesSanitizerTest: XCTestCase {
 	}
 
 }
+
+final class ReleaseNotesPageTest: XCTestCase {
+
+	func testWholePageKeepsOnlyTheInnermostMainContent() {
+		let html = """
+		<html><body><header class="site">Site menu</header>
+		<main id="page"><nav>1.149 1.148 1.147</nav>
+		<main class="docs"><h1>Version 1.149</h1><nav id="toc">On this page</nav><p>Faster scans.</p></main>
+		<aside>On page</aside></main>
+		<footer><div class="cookies">We use optional cookies</div></footer></body></html>
+		"""
+		let content = ReleaseNotesPage.mainContent(of: html)
+		XCTAssertTrue(content.contains("Version 1.149"))
+		XCTAssertTrue(content.contains("Faster scans."))
+		for chrome in ["Site menu", "1.148", "On this page", "On page", "cookies"] {
+			XCTAssertFalse(content.contains(chrome), chrome)
+		}
+	}
+
+	func testPageWithoutMainFallsBackToArticleThenBody() {
+		XCTAssertEqual(ReleaseNotesPage.mainContent(of: "<body><nav>Menu</nav><article><p>Notes</p></article></body>"), "<p>Notes</p>")
+		XCTAssertEqual(ReleaseNotesPage.mainContent(of: "<body><nav>Menu</nav><p>Notes</p></body>"), "<p>Notes</p>")
+	}
+
+	func testSimilarTagNamesAreNotMistakenForMain() {
+		XCTAssertEqual(ReleaseNotesPage.mainContent(of: "<body><mainframe>x</mainframe><main><p>Notes</p></main></body>"), "<p>Notes</p>")
+	}
+
+	func testFragmentsAreLeftAlone() {
+		let fragment = "<h2>New</h2><header>Kept</header><p>Notes</p>"
+		XCTAssertEqual(ReleaseNotesPage.mainContent(of: fragment), fragment)
+	}
+
+}
