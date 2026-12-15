@@ -1,10 +1,12 @@
 # Tidemark
 
+**English** · [Türkçe](README.tr.md)
+
 Tidemark is a free and open-source macOS app that checks whether the apps on your Mac are up to date. It shows what changed, updates what it can right away, and only says "up to date" after a check has actually proven it.
 
 Tidemark is based on [Latest][1] by Max Langer. See [Credits](#credits) below.
 
-![Tidemark showing the list of installed apps and the details of one app](docs/screenshot.png)
+![Tidemark showing the list of installed apps and the details of one app](docs/screenshot-en.png)
 
 ## What it checks
 
