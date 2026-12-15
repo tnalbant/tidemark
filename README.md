@@ -4,24 +4,30 @@ Tidemark is a free and open-source macOS app that checks whether the apps on you
 
 Tidemark is based on [Latest][1] by Max Langer. See [Credits](#credits) below.
 
+![Tidemark showing the list of installed apps and the details of one app](docs/screenshot.png)
+
 ## What it checks
 
 - **Sparkle apps** – reads the app's own Sparkle feed (stable channels only) and can install the update in place.
 - **Apps with their own updater** – VS Code–based apps (`product.json`) and Electron apps built with electron-builder (`app-update.yml`, generic and GitHub providers). Tidemark shows the new version and opens the app to update itself.
 - **Homebrew casks** – checks casks that Homebrew actually manages and can run the update through Homebrew.
-- **Mac App Store apps** – compared with Apple's public lookup service; "Update" opens the app's App Store page.
+- **Mac App Store apps** – compared with Apple's public lookup service; "Update" opens the app's App Store page, and one button opens the App Store's updates page for all of them. Tidemark also shows whether the App Store's own automatic updates are on.
+- **GitHub releases** – any other app can be linked to a GitHub repository. When a release has one clear Mac download (a disk image, zip or tar archive), Tidemark installs it in place; otherwise it opens the release page.
 
 ## What is different from Latest
 
 - Vendor update feeds for VS Code, Cursor and Electron apps.
 - Menu bar item, scheduled background checks and notifications.
 - Updates through Homebrew, not just checks.
+- Installs GitHub releases in place, after checking that the download is the same app, a newer version and signed by the same developer.
+- A backup before every update, an update history, and "Undo" to restore the previous version.
+- Optional automatic installs: off, only the apps you choose, or every eligible app except the ones you leave out.
 - "Up to date" is shown only after a scan that proves it. Failed or partial scans are reported as such, and a scan or Homebrew update can never hang forever.
 - Version-scheme guard: a Homebrew cask that numbers versions differently from the app (for example by release year) does not produce a false update.
 - Skip This Version, first-seen dates when no release date exists, and GitHub release notes matched to the shown version.
 - A SwiftUI interface with grouped cards, a glass sidebar, light and dark mode, better contrast and VoiceOver labels.
 - Installing App Store updates from inside the app and the privileged install helper were removed.
-- Over 200 unit tests.
+- Over 500 unit tests.
 
 ## Installation
 
