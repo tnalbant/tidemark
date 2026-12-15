@@ -763,3 +763,6 @@
 
 /* Settings note. The placeholder is the number of apps left out of automatic installs. */
 "AutoInstallModeAllExcluded" = "Every app updated through Sparkle, Homebrew or GitHub is updated automatically, except %d left out in their details.";
+
+/* Accessibility hint of the support status button in the details. It opens an explanation. */
+"DetailSupportHint" = "Shows what Tidemark can do for this app";

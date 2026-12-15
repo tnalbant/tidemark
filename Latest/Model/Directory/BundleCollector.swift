@@ -90,7 +90,18 @@ fileprivate extension Bundle {
 	///
 	/// (NS)Bundle caches its properties. After an app was updated, it would keep returning the old version.
 	func flushCaches() {
-		guard let bundleRef = CFBundleCreate(.none, self.bundleURL as CFURL) else { return }
-		_CFBundleFlushBundleCaches(bundleRef)
+		guard let flush = flushBundleCaches, let bundleRef = CFBundleCreate(.none, self.bundleURL as CFURL) else { return }
+		flush(bundleRef)
 	}
 }
+
+private typealias FlushBundleCaches = @convention(c) (CFBundle) -> Void
+
+/// The private `_CFBundleFlushBundleCaches`, looked up when it is first needed.
+///
+/// A macOS without it yields `nil`: versions may then be read from the cache, but nothing crashes.
+private let flushBundleCaches: FlushBundleCaches? = {
+	// RTLD_DEFAULT: search every image the process has loaded.
+	guard let symbol = dlsym(UnsafeMutableRawPointer(bitPattern: -2), "_CFBundleFlushBundleCaches") else { return nil }
+	return unsafeBitCast(symbol, to: FlushBundleCaches.self)
+}()

@@ -72,7 +72,9 @@ class SparkleUpdateOperation: UpdateOperation, @unchecked Sendable {
 			do {
 				try updater.start()
 			} catch let error {
+				// An updater that did not start cannot check, and the operation is finished already.
 				self.finish(with: error)
+				return
 			}
 			
 			updater.checkForUpdates()

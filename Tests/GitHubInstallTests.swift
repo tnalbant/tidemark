@@ -18,7 +18,8 @@ final class GitHubAssetPickerTests: XCTestCase {
 	}
 
 	private func pick(_ names: [String], machine: GitHubAssetPicker.Machine = .arm64) -> String? {
-		GitHubAssetPicker.pick(names.map { asset($0) }, machine: machine)?.name
+		// Each name is a different file, so each gets its own size.
+		GitHubAssetPicker.pick(names.enumerated().map { asset($1, size: 1_000_000 + Int64($0)) }, machine: machine)?.name
 	}
 
 	func testAFormatThatIsNotAnArchiveOrImageIsDropped() {
@@ -79,8 +80,9 @@ final class GitHubAssetPickerTests: XCTestCase {
 		XCTAssertEqual(pick(["Tool112-107.delta", "Tool2.0.5.dmg", "Tool2.0.5.pkg", "Tool2.0.5.zip"]), "Tool2.0.5.zip")
 		// One archive and nothing else.
 		XCTAssertEqual(pick(["Tool.app.zip"]), "Tool.app.zip")
-		// The same archive under two names cannot be told apart.
-		XCTAssertNil(pick(["appcast.xml", "Tool-macos.zip", "Tool-v1.2-macos.zip"]))
+		// The same archive under two names, recognized by its size.
+		let duplicated = [asset("appcast.xml", size: 8_000), asset("Tool-macos.zip", size: 2_700_000), asset("Tool-v1.2-macos.zip", size: 2_700_000)]
+		XCTAssertEqual(GitHubAssetPicker.pick(duplicated, machine: .arm64)?.name, "Tool-macos.zip")
 		// A cross-platform release.
 		XCTAssertEqual(pick(["Tool-1.0-arm64.dmg", "Tool-1.0-x64.dmg", "Tool-Setup-1.0.exe", "Tool-1.0.AppImage", "tool_1.0_amd64.deb"], machine: .arm64), "Tool-1.0-arm64.dmg")
 	}
@@ -108,6 +110,15 @@ final class GitHubAssetPickerTests: XCTestCase {
 		XCTAssertEqual(pick(["Tool.dmg", "Tool-mac.zip"]), "Tool-mac.zip")
 		XCTAssertEqual(pick(["Tool-mac.tar.gz", "Tool.dmg"]), "Tool.dmg")
 		XCTAssertEqual(pick(["Tool-mac.tar.gz", "Tool-mac.zip", "Tool.dmg"]), "Tool-mac.zip")
+	}
+
+	func testTheSameFileUnderTwoNamesIsOneFile() {
+		let same = [asset("Tool-v1.2-macos.zip", size: 500), asset("Tool-macos.zip", size: 500)]
+		XCTAssertEqual(GitHubAssetPicker.pick(same, machine: .arm64)?.name, "Tool-macos.zip")
+		let different = [asset("Tool-v1.2-macos.zip", size: 500), asset("Tool-macos.zip", size: 501)]
+		XCTAssertNil(GitHubAssetPicker.pick(different, machine: .arm64))
+		let unknownSize = [asset("Tool-a.dmg", size: 0), asset("Tool-b.dmg", size: 0)]
+		XCTAssertNil(GitHubAssetPicker.pick(unknownSize, machine: .arm64))
 	}
 
 	func testAmbiguityPicksNothing() {
@@ -146,8 +157,8 @@ final class GitHubReleaseAssetsTests: XCTestCase {
 		App.Bundle(version: Version(versionNumber: version, buildNumber: nil), name: "Tool", bundleIdentifier: "test.example.tool", fileURL: URL(fileURLWithPath: "/Users/demo/Applications/Tool.app"), source: .none, architecture: .unknown)
 	}
 
-	private func asset(_ name: String) -> GitHubAsset {
-		GitHubAsset(name: name, downloadURL: URL(string: "https://github.com/example/tool/releases/download/v2.0.0/\(name)")!, size: 10)
+	private func asset(_ name: String, size: Int64 = 10) -> GitHubAsset {
+		GitHubAsset(name: name, downloadURL: URL(string: "https://github.com/example/tool/releases/download/v2.0.0/\(name)")!, size: size)
 	}
 
 	private func release(assets: [GitHubAsset]) -> GitHubRelease {
@@ -201,7 +212,7 @@ final class GitHubReleaseAssetsTests: XCTestCase {
 	}
 
 	func testUpdateOpensThePageWithoutAFittingAsset() throws {
-		for assets in [[], [asset("Tool.pkg")], [asset("Tool-a.dmg"), asset("Tool-b.dmg")], [asset("Tool-mac-x64.zip")]] {
+		for assets in [[], [asset("Tool.pkg")], [asset("Tool-a.dmg", size: 10), asset("Tool-b.dmg", size: 11)], [asset("Tool-mac-x64.zip")]] {
 			let update = try GitHubReleaseCheckerOperation.makeUpdate(for: bundle(), release: release(assets: assets), repository: repo, machine: .arm64).get()
 			XCTAssertEqual(update.externalUpdaterName, "GitHub", "\(assets.map(\.name))")
 			XCTAssertFalse(update.usesBuiltInUpdater)

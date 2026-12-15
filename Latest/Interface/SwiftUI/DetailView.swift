@@ -225,12 +225,13 @@ struct DetailView: View {
 						HStack(spacing: 5) {
 							Image(nsImage: app.source.supportState.statusImage).accessibilityHidden(true)
 							Text(app.source.supportState.compactLabel)
-							Image(systemName: "info.circle")
+							Image(systemName: "info.circle").accessibilityHidden(true)
 						}
 						.foregroundStyle(.secondary)
 						.contentShape(.rect)
 					}
 					.buttonStyle(.plain)
+					.accessibilityHint(NSLocalizedString("DetailSupportHint", value: "Shows what Tidemark can do for this app", comment: "Accessibility hint of the support status button in the details. It opens an explanation."))
 					.popover(isPresented: self.$showsSupportInfo, arrowEdge: .bottom) {
 						SupportInfoView(state: app.source.supportState)
 					}
@@ -245,16 +246,28 @@ struct DetailView: View {
 		.card()
 	}
 
-	/// The developer, signature and notarization rows. Nothing is shown before the signature has been read.
+	/// The developer, signature and notarization rows.
+	///
+	/// While the signature is read, all three rows are already there, so the content below does not move
+	/// when the answer arrives. Most apps are signed and notarized and keep all three.
 	@ViewBuilder private var signatureRows: some View {
 		if self.model.isLoadingSignature {
+			let checking = NSLocalizedString("SignatureChecking", value: "Checking…", comment: "Shown while the code signature of an app is being checked.")
+			Divider().padding(.leading, 16)
+			self.informationRow(NSLocalizedString("DetailDeveloperLabel", value: "Developer", comment: "Label of the row showing who signed the app.")) {
+				Text("—").foregroundStyle(.tertiary).accessibilityLabel(checking)
+			}
 			Divider().padding(.leading, 16)
 			self.informationRow(NSLocalizedString("DetailSignatureLabel", value: "Signature", comment: "Label of the row showing whether the app's code signature is valid.")) {
 				HStack(spacing: 6) {
 					ProgressView().controlSize(.small)
-					Text(NSLocalizedString("SignatureChecking", value: "Checking…", comment: "Shown while the code signature of an app is being checked."))
+					Text(checking)
 				}
 				.accessibilityElement(children: .combine)
+			}
+			Divider().padding(.leading, 16)
+			self.informationRow(NSLocalizedString("DetailNotarizationLabel", value: "Apple notarization", comment: "Label of the row showing whether Apple notarized the app.")) {
+				Text("—").foregroundStyle(.tertiary).accessibilityLabel(checking)
 			}
 		} else if let signature = self.model.signature {
 			if signature.status != .unsigned {

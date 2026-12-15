@@ -1,16 +1,4 @@
-# Unreleased
-
-- Rebuilt interface in SwiftUI: new sidebar, detail view and settings, with grouped cards, a teal accent and light and dark mode.
-- Update buttons and progress now appear directly in the list.
-- The Touch Bar support was removed.
-- Requires macOS 26 or later.
-- Mac App Store apps are checked again; "Update" opens their App Store page.
-- Shows whether the App Store's own automatic updates are on and how to turn them on, and opens the App Store's updates page with one click when App Store apps have updates.
-- Automatic installs have one setting: off, chosen apps, or all eligible apps with the ones left out in their details.
-- Apps with a GitHub source are updated in place when their release has one clear Mac download (a disk image, zip or tar archive): same app, newer version and same developer signature, with a backup that can be restored from the history. Otherwise "Update" still opens the release page.
-- The Update button in the details no longer stays on "Open" when an update arrives while the app is shown.
-
-# Tidemark 0.13
+# Tidemark 0.7 (unreleased)
 
 The first release under the name Tidemark, a modified version of Latest 0.10.3.
 
@@ -24,6 +12,14 @@ The first release under the name Tidemark, a modified version of Latest 0.10.3.
 - Requires HTTPS for update feeds and release notes.
 - A quieter, native redesign with better contrast and VoiceOver labels, and a new icon.
 - Installing Mac App Store updates and the privileged install helper were removed.
+- Rebuilt interface in SwiftUI: new sidebar, detail view and settings, with grouped cards, a teal accent and light and dark mode.
+- Update buttons and progress now appear directly in the list.
+- The Touch Bar support was removed.
+- Requires macOS 26 or later.
+- Mac App Store apps are checked again; "Update" opens their App Store page.
+- Shows whether the App Store's own automatic updates are on and how to turn them on, and opens the App Store's updates page with one click when App Store apps have updates.
+- Automatic installs have one setting: off, chosen apps, or all eligible apps with the ones left out in their details.
+- Apps with a GitHub source are updated in place when their release has one clear Mac download (a disk image, zip or tar archive): same app, newer version and same developer signature, with a backup that can be restored from the history. Otherwise "Update" still opens the release page.
 
 # Latest history
 

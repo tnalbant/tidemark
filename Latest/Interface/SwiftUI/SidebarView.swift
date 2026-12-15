@@ -171,46 +171,70 @@ struct SidebarView: View {
 	}
 
 	private func header(of section: ListSection) -> some View {
-		// Both buttons keep their full titles when they fit; in a narrow sidebar they get short ones first,
-		// and only then does the section title give way.
+		// The buttons keep their full titles on the title's line when they fit, then on a line of their own
+		// below it. Only a very narrow sidebar gets short titles, and last the section title gives way.
 		ViewThatFits(in: .horizontal) {
 			self.headerRow(of: section, shortTitles: false, titleYields: false)
-			self.headerRow(of: section, shortTitles: true, titleYields: false)
+			self.headerStack(of: section, shortTitles: false)
+			self.headerStack(of: section, shortTitles: true)
 			self.headerRow(of: section, shortTitles: true, titleYields: true)
 		}
 		.font(.system(size: 11.5, weight: .semibold))
 	}
 
+	private func headerTitle(of section: ListSection) -> some View {
+		Text("\(section.title) · \(section.rows.count)")
+			.lineLimit(1)
+	}
+
 	private func headerRow(of section: ListSection, shortTitles: Bool, titleYields: Bool) -> some View {
 		HStack(spacing: 10) {
-			Text("\(section.title) · \(section.rows.count)")
-				.lineLimit(1)
+			self.headerTitle(of: section)
 				.layoutPriority(titleYields ? -1 : 0)
 			Spacer(minLength: 4)
-			if section.isUpdates && self.model.canUpdateSelected {
-				Button(self.updateSelectedTitle(self.model.selectedUpdatableCount, short: shortTitles)) { self.model.updateSelected() }
-					.buttonStyle(.plain)
-					.foregroundStyle(Color(nsColor: Theme.Color.accentText))
-					.lineLimit(1)
-					.fixedSize()
-					.help(NSLocalizedString("UpdateSelectedToolTip", value: "Update only the selected apps", comment: "Tool tip of the button that updates only the selected apps."))
+			self.headerButtons(of: section, shortTitles: shortTitles)
+		}
+	}
+
+	/// The title with the buttons on a line below it, for a sidebar too narrow for both on one line.
+	@ViewBuilder private func headerStack(of section: ListSection, shortTitles: Bool) -> some View {
+		if section.isUpdates && (self.model.canUpdateSelected || self.model.canUpdateAll || self.model.appStoreUpdateCount > 0) {
+			VStack(alignment: .leading, spacing: 4) {
+				self.headerTitle(of: section)
+				HStack(spacing: 10) {
+					Spacer(minLength: 0)
+					self.headerButtons(of: section, shortTitles: shortTitles)
+				}
 			}
-			if section.isUpdates && self.model.canUpdateAll {
-				Button(shortTitles ? self.shortUpdateAllTitle : self.updateAllTitle(for: section)) { self.model.updateAll() }
-					.buttonStyle(.plain)
-					.foregroundStyle(Color(nsColor: Theme.Color.accentText))
-					.lineLimit(1)
-					.fixedSize()
-					.help(NSLocalizedString("UpdateAllToolbarItemToolTip", value: "Update all Apps", comment: "Tool tip of a toolbar button that performs updates for all apps with update available"))
-			}
-			if section.isUpdates && self.model.appStoreUpdateCount > 0 {
-				Button(self.appStoreUpdatesTitle(short: shortTitles)) { self.model.openAppStoreUpdates() }
-					.buttonStyle(.plain)
-					.foregroundStyle(Color(nsColor: Theme.Color.accentText))
-					.lineLimit(1)
-					.fixedSize()
-					.help(NSLocalizedString("AppStoreUpdatesToolTip", value: "Open the updates page of the App Store, where these apps are updated", comment: "Tool tip of the button that opens the App Store's updates page."))
-			}
+		} else {
+			self.headerRow(of: section, shortTitles: shortTitles, titleYields: false)
+		}
+	}
+
+	@ViewBuilder private func headerButtons(of section: ListSection, shortTitles: Bool) -> some View {
+		if section.isUpdates && self.model.canUpdateSelected {
+			Button(self.updateSelectedTitle(self.model.selectedUpdatableCount, short: shortTitles)) { self.model.updateSelected() }
+				.buttonStyle(.plain)
+				.foregroundStyle(Color(nsColor: Theme.Color.accentText))
+				.lineLimit(1)
+				.fixedSize()
+				.help(NSLocalizedString("UpdateSelectedToolTip", value: "Update only the selected apps", comment: "Tool tip of the button that updates only the selected apps."))
+		}
+		if section.isUpdates && self.model.canUpdateAll {
+			Button(shortTitles ? self.shortUpdateAllTitle : self.updateAllTitle(for: section)) { self.model.updateAll() }
+				.buttonStyle(.plain)
+				.foregroundStyle(Color(nsColor: Theme.Color.accentText))
+				.lineLimit(1)
+				.fixedSize()
+				.help(NSLocalizedString("UpdateAllToolbarItemToolTip", value: "Update all Apps", comment: "Tool tip of a toolbar button that performs updates for all apps with update available"))
+		}
+		if section.isUpdates && self.model.appStoreUpdateCount > 0 {
+			Button(self.appStoreUpdatesTitle(short: shortTitles)) { self.model.openAppStoreUpdates() }
+				.buttonStyle(.plain)
+				.foregroundStyle(Color(nsColor: Theme.Color.accentText))
+				.lineLimit(1)
+				.fixedSize()
+				.help(NSLocalizedString("AppStoreUpdatesToolTip", value: "Open the updates page of the App Store, where these apps are updated", comment: "Tool tip of the button that opens the App Store's updates page."))
 		}
 	}
 

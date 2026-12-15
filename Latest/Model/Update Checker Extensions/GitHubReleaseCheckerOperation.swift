@@ -531,7 +531,11 @@ enum GitHubAssetPicker {
 
 		let ranked = candidates.sorted { ($0.score, $0.format) > ($1.score, $1.format) }
 		guard let best = ranked.first else { return nil }
-		if ranked.count > 1, ranked[1].score == best.score, ranked[1].format == best.format { return nil }
-		return best.asset
+		let tied = ranked.filter { $0.score == best.score && $0.format == best.format }.map(\.asset)
+		guard tied.count > 1 else { return best.asset }
+		// The same file under several names, like `Tool-macos.zip` and `Tool-v1.2-macos.zip`, is still one
+		// file: its size gives it away. Then the shortest name is taken. Different files stay ambiguous.
+		guard best.asset.size > 0, tied.allSatisfy({ $0.size == best.asset.size }) else { return nil }
+		return tied.min { ($0.name.count, $0.name) < ($1.name.count, $1.name) }
 	}
 }

@@ -1480,7 +1480,7 @@
 					"@executable_path/../Frameworks",
 					"@loader_path/Frameworks",
 				);
-				MARKETING_VERSION = 0.13;
+				MARKETING_VERSION = 0.7;
 				PRODUCT_BUNDLE_IDENTIFIER = "com.tnalbant.Tidemark";
 				PRODUCT_MODULE_NAME = Latest;
 				PRODUCT_NAME = Tidemark;
@@ -1509,7 +1509,7 @@
 					"@executable_path/../Frameworks",
 					"@loader_path/Frameworks",
 				);
-				MARKETING_VERSION = 0.13;
+				MARKETING_VERSION = 0.7;
 				PRODUCT_BUNDLE_IDENTIFIER = "com.tnalbant.Tidemark";
 				PRODUCT_MODULE_NAME = Latest;
 				PRODUCT_NAME = Tidemark;

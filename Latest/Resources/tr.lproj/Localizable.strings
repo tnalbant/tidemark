@@ -736,3 +736,6 @@
 
 /* Settings note. The placeholder is the number of apps left out of automatic installs. */
 "AutoInstallModeAllExcluded" = "Sparkle, Homebrew veya GitHub ile güncellenen her uygulama otomatik güncellenir; ayrıntısından hariç tutulan %d uygulama dışında.";
+
+/* Accessibility hint of the support status button in the details. It opens an explanation. */
+"DetailSupportHint" = "Tidemark'ın bu uygulama için neler yapabildiğini gösterir";
