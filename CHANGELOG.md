@@ -1,4 +1,4 @@
-# Tidemark 0.7 (unreleased)
+# Tidemark 0.7
 
 The first release under the name Tidemark, a modified version of Latest 0.10.3.
 

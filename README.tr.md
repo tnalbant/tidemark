@@ -33,7 +33,11 @@ Tidemark, Max Langer'ın [Latest][1] uygulamasına dayanır. Ayrıntılar aşağ
 
 ## Kurulum
 
-Tidemark için macOS 26 ya da daha yenisi gerekir. Henüz yayınlanmış bir sürüm yok; Tidemark'ı kaynak koddan derleyebilirsiniz.
+Tidemark için macOS 26 ya da daha yenisi gerekir; Apple Silicon ve Intel Mac'lerde çalışır.
+
+En son sürümü [Sürümler][5] sayfasından indirin, disk görüntüsünü açın ve Tidemark'ı Uygulamalar klasörüne sürükleyin. Tidemark Developer ID ile imzalıdır ve Apple tarafından onaylanmıştır (notarized).
+
+Tidemark'ı kaynak koddan da derleyebilirsiniz.
 
 ### Kaynak koddan derleme
 
@@ -78,3 +82,4 @@ Tidemark, Latest ile aynı lisans olan [GNU Genel Kamu Lisansı v3.0](LICENSE.md
 [2]:	https://hosted.weblate.org/engage/latest/
 [3]:	https://github.com/tnalbant/tidemark/issues
 [4]:	https://sparkle-project.org
+[5]:	https://github.com/tnalbant/tidemark/releases/latest

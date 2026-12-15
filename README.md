@@ -33,7 +33,11 @@ Tidemark is based on [Latest][1] by Max Langer. See [Credits](#credits) below.
 
 ## Installation
 
-Tidemark requires macOS 26 or later. There are no published releases yet. You can build Tidemark from source.
+Tidemark requires macOS 26 or later and runs on Apple silicon and Intel Macs.
+
+Download the latest version from [Releases][5], open the disk image and drag Tidemark to your Applications folder. Tidemark is signed with a Developer ID and notarized by Apple.
+
+You can also build Tidemark from source.
 
 ### Build from source
 
@@ -78,3 +82,4 @@ Tidemark is licensed under the [GNU General Public License v3.0](LICENSE.md), th
 [2]:	https://hosted.weblate.org/engage/latest/
 [3]:	https://github.com/tnalbant/tidemark/issues
 [4]:	https://sparkle-project.org
+[5]:	https://github.com/tnalbant/tidemark/releases/latest
