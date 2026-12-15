@@ -545,8 +545,6 @@
 "AutoInstallToggle" = "Güncellemeleri otomatik kur";
 "AutoInstallNote" = "Yalnız geliştirici imzası kurulu uygulamayla eşleşiyorsa ve yedek alındıysa. Sessiz saatlerde ve uygulama açıkken yapılmaz.";
 "AutoInstallNeedsChecks" = "Bunun çalışması için Ayarlar'da otomatik güncelleme denetimini açın.";
-"AutoInstallSettingsOff" = "Otomatik kurulum tüm uygulamalarda kapalı. Uygulamanın ayrıntılarından tek tek açılır.";
-"AutoInstallSettingsCount" = "Otomatik kurulum: %d uygulama";
 "UpdateLogAutomatic" = "Otomatik";
 "UpdateLogSkippedUnverified" = "Kurulmadı: geliştirici doğrulanamadı";
 "UpdateLogSkippedNoBackup" = "Kurulmadı: yedek alınamadı";
@@ -672,3 +670,48 @@
 
 /* Explanation below the Mac App Store settings section. */
 "AppStoreSectionNote" = "Tidemark App Store uygulamalarının güncellemelerini denetler; kurulumu App Store yapar.";
+
+/* Note below the disabled automatic install toggle when automatic installs are off for all apps. */
+"AutoInstallModeOffNote" = "Otomatik kurulum kapalı. Hangi uygulamaların otomatik güncelleneceğini Ayarlar > Otomasyon'dan seçin.";
+
+/* Note below the automatic install toggle when every eligible app is updated automatically. */
+"AutoInstallModeAllNote" = "Tüm uygun uygulamalar otomatik güncelleniyor. Bu uygulamayı hariç tutmak için kapatın.";
+
+/* Label of the settings popup choosing which apps Tidemark updates by itself. */
+"AutoInstallModePicker" = "Güncellemeleri otomatik kur";
+
+/* Automatic install scope: no app. */
+"AutoInstallModeOff" = "Kapalı";
+
+/* Automatic install scope: only the apps switched on in their details. */
+"AutoInstallModeChosen" = "Seçtiğim Uygulamalar";
+
+/* Automatic install scope: every app updated through Sparkle or Homebrew. */
+"AutoInstallModeAll" = "Tüm Uygun Uygulamalar";
+
+/* Settings section title. */
+"AutoInstallSection" = "Otomatik Kurulum";
+
+/* Title of the alert confirming that every eligible app is updated automatically. */
+"AutoInstallAllConfirmTitle" = "Tüm uygun uygulamalar otomatik güncellensin mi?";
+
+/* Button confirming that every eligible app is updated automatically. */
+"AutoInstallAllConfirmAction" = "Aç";
+
+/* Message of the alert confirming that every eligible app is updated automatically. */
+"AutoInstallAllConfirmMessage" = "Sparkle veya Homebrew ile güncellenen uygulamalar, bekleyen güncellemeler dahil, sormadan güncellenir. Her güncellemede geliştirici imzası eşleşmeli ve yedek alınmalı; uygulama açıkken ve sessiz saatlerde beklenir. Bir uygulamayı ayrıntısından hariç tutabilirsiniz.";
+
+/* Settings note when automatic installs are off. */
+"AutoInstallModeOffText" = "Tidemark hiçbir güncellemeyi kendiliğinden kurmaz.";
+
+/* Settings note when automatic installs are limited to chosen apps and none is chosen. */
+"AutoInstallModeChosenNone" = "Henüz uygulama seçilmedi. Uygulamanın ayrıntısında “Güncellemeleri otomatik kur”u açın.";
+
+/* Settings note. The placeholder is the number of apps chosen for automatic installs. */
+"AutoInstallModeChosenCount" = "Seçilen %d uygulama otomatik güncelleniyor. Uygulamaları ayrıntılarından seçin.";
+
+/* Settings note when every eligible app is updated automatically. */
+"AutoInstallModeAllText" = "Sparkle veya Homebrew ile güncellenen her uygulama otomatik güncellenir. Bir uygulamayı ayrıntısından hariç tutabilirsiniz.";
+
+/* Settings note. The placeholder is the number of apps left out of automatic installs. */
+"AutoInstallModeAllExcluded" = "Sparkle veya Homebrew ile güncellenen her uygulama otomatik güncellenir; ayrıntısından hariç tutulan %d uygulama dışında.";

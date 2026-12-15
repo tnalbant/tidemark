@@ -8,6 +8,8 @@ import os
 
 private let AutoInstallBundleIdentifiersKey = "AutoInstallBundleIdentifiersKey"
 private let AutoInstallAttemptsKey = "AutoInstallAttemptsKey"
+private let AutoInstallModeKey = "AutoInstallModeKey"
+private let AutoInstallExcludedBundleIdentifiersKey = "AutoInstallExcludedBundleIdentifiersKey"
 
 extension Notification.Name {
 
@@ -18,9 +20,21 @@ extension Notification.Name {
 
 /// Stores which apps are updated automatically, and which version was already tried.
 ///
-/// Automatic installs are off for every app until the user switches them on. An update is tried
-/// automatically at most once per remote version, so a block or failure is not repeated after every check.
+/// One setting decides the scope: off, only the apps the user chose, or every eligible app except the ones
+/// the user left out. It is off until the user changes it; someone who chose apps before the setting existed
+/// keeps them. An update is tried automatically at most once per remote version, so a block or failure is not
+/// repeated after every check.
 enum AutoInstallSettings {
+
+	/// Which apps are updated automatically.
+	enum Mode: String, CaseIterable {
+		/// No app.
+		case off
+		/// Only the apps switched on in their details.
+		case chosen
+		/// Every eligible app, except the ones switched off in their details.
+		case all
+	}
 
 	/// Serializes read-modify-write cycles.
 	private static let lock = NSLock()
@@ -33,41 +47,89 @@ enum AutoInstallSettings {
 		"\(version?.versionNumber ?? "")|\(version?.buildNumber ?? "")"
 	}
 
-	/// The bundle identifiers that are updated automatically.
-	static var enabledBundleIdentifiers: [String] {
+	/// The scope of automatic installs. Until it is set, apps chosen earlier keep being updated.
+	static var mode: Mode {
+		get {
+			lock.lock()
+			defer { lock.unlock() }
+			if let raw = defaults.string(forKey: AutoInstallModeKey), let mode = Mode(rawValue: raw) {
+				return mode
+			}
+			return (defaults.stringArray(forKey: AutoInstallBundleIdentifiersKey) ?? []).isEmpty ? .off : .chosen
+		}
+		set {
+			lock.lock()
+			defaults.set(newValue.rawValue, forKey: AutoInstallModeKey)
+			lock.unlock()
+			announceChange()
+		}
+	}
+
+	/// The apps chosen in their details. They are remembered while another mode is set.
+	static var chosenBundleIdentifiers: [String] {
 		lock.lock()
 		defer { lock.unlock() }
 		return defaults.stringArray(forKey: AutoInstallBundleIdentifiersKey) ?? []
 	}
 
-	/// The number of apps that are updated automatically.
-	static var enabledCount: Int { enabledBundleIdentifiers.count }
-
-	static func isEnabled(for bundleIdentifier: String) -> Bool {
-		enabledBundleIdentifiers.contains(bundleIdentifier)
+	/// The apps left out while every eligible app is updated.
+	static var excludedBundleIdentifiers: [String] {
+		lock.lock()
+		defer { lock.unlock() }
+		return defaults.stringArray(forKey: AutoInstallExcludedBundleIdentifiersKey) ?? []
 	}
 
-	/// Switches automatic installs on or off for the app. Switching off forgets the version that was tried.
-	static func setEnabled(_ enabled: Bool, for bundleIdentifier: String) {
-		lock.lock()
-		var identifiers = defaults.stringArray(forKey: AutoInstallBundleIdentifiersKey) ?? []
-		let isEnabled = identifiers.contains(bundleIdentifier)
-		guard isEnabled != enabled else {
-			lock.unlock()
-			return
+	/// The number of chosen apps.
+	static var chosenCount: Int { chosenBundleIdentifiers.count }
+
+	/// The number of apps left out.
+	static var excludedCount: Int { excludedBundleIdentifiers.count }
+
+	static func isEnabled(for bundleIdentifier: String) -> Bool {
+		switch mode {
+		case .off: false
+		case .chosen: chosenBundleIdentifiers.contains(bundleIdentifier)
+		case .all: !excludedBundleIdentifiers.contains(bundleIdentifier)
 		}
-		if enabled {
-			identifiers.append(bundleIdentifier)
+	}
+
+	/// Switches automatic installs on or off for the app: while every app is updated this leaves it out or
+	/// takes it back, otherwise it chooses the app or drops it. Switching off forgets the version that was tried.
+	static func setEnabled(_ enabled: Bool, for bundleIdentifier: String) {
+		let mode = self.mode
+		lock.lock()
+		let changed: Bool
+		if mode == .all {
+			changed = update(AutoInstallExcludedBundleIdentifiersKey, contains: !enabled, bundleIdentifier)
 		} else {
-			identifiers.removeAll { $0 == bundleIdentifier }
+			changed = update(AutoInstallBundleIdentifiersKey, contains: enabled, bundleIdentifier)
+		}
+		// Choosing an app before the scope was ever set means choosing apps one by one; storing that keeps
+		// the scope from turning off by itself when the last chosen app is dropped.
+		if changed && defaults.string(forKey: AutoInstallModeKey) == nil {
+			defaults.set(Mode.chosen.rawValue, forKey: AutoInstallModeKey)
+		}
+		if changed && !enabled {
 			var attempts = defaults.dictionary(forKey: AutoInstallAttemptsKey) as? [String: String] ?? [:]
 			if attempts.removeValue(forKey: bundleIdentifier) != nil {
 				defaults.set(attempts, forKey: AutoInstallAttemptsKey)
 			}
 		}
-		defaults.set(identifiers, forKey: AutoInstallBundleIdentifiersKey)
 		lock.unlock()
-		announceChange()
+		if changed { announceChange() }
+	}
+
+	/// Adds the identifier to the stored list or removes it. Returns whether the list changed. Call it inside the lock.
+	private static func update(_ key: String, contains: Bool, _ bundleIdentifier: String) -> Bool {
+		var identifiers = defaults.stringArray(forKey: key) ?? []
+		guard identifiers.contains(bundleIdentifier) != contains else { return false }
+		if contains {
+			identifiers.append(bundleIdentifier)
+		} else {
+			identifiers.removeAll { $0 == bundleIdentifier }
+		}
+		defaults.set(identifiers, forKey: key)
+		return true
 	}
 
 	/// Whether an automatic install was already tried for this version of the app.
@@ -123,6 +185,9 @@ final class AutoInstaller {
 		}
 	}
 
+	/// Whether the process is a test host.
+	nonisolated static var isRunningTests: Bool { NSClassFromString("XCTestCase") != nil }
+
 	/// Whether the app is open.
 	nonisolated static func isApplicationRunning(_ app: App) -> Bool {
 		let target = app.fileURL.standardizedFileURL
@@ -170,6 +235,9 @@ final class AutoInstaller {
 
 	/// Starts watching for finished checks, settings changes and wakes from sleep.
 	func start() {
+		// The test host runs the whole app. Its shared installer must never act on this Mac's real apps
+		// when a test changes the settings, so it stays idle there; tests drive their own instances.
+		guard !(self === Self.shared && Self.isRunningTests) else { return }
 		guard !self.hasStarted else { return }
 		self.hasStarted = true
 

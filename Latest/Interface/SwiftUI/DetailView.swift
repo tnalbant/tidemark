@@ -549,6 +549,7 @@ private struct AutoInstallToggle: View {
 	let bundleIdentifier: String
 	@State private var isOn = false
 	@State private var checksAutomatically = true
+	@State private var mode = AutoInstallSettings.Mode.off
 
 	var body: some View {
 		VStack(alignment: .leading, spacing: 6) {
@@ -559,10 +560,20 @@ private struct AutoInstallToggle: View {
 					AutoInstallSettings.setEnabled(value, for: self.bundleIdentifier)
 				}
 			))
+			.disabled(self.mode == .off)
+			if self.mode == .off {
+				Text(NSLocalizedString("AutoInstallModeOffNote", value: "Automatic installs are off. Choose which apps are updated automatically in Settings > Automation.", comment: "Note below the disabled automatic install toggle when automatic installs are off for all apps."))
+					.font(.caption)
+					.foregroundStyle(Color(nsColor: Theme.Color.warningText))
+			} else if self.mode == .all {
+				Text(NSLocalizedString("AutoInstallModeAllNote", value: "All eligible apps are updated automatically. Turn this off to leave this app out.", comment: "Note below the automatic install toggle when every eligible app is updated automatically."))
+					.font(.caption)
+					.foregroundStyle(.secondary)
+			}
 			Text(NSLocalizedString("AutoInstallNote", value: "Only when the developer's signature matches the installed app and a backup was made. Not during quiet hours or while the app is open.", comment: "Explanation below the automatic install toggle."))
 				.font(.caption)
 				.foregroundStyle(.secondary)
-			if !self.checksAutomatically {
+			if !self.checksAutomatically && self.mode != .off {
 				Text(NSLocalizedString("AutoInstallNeedsChecks", value: "Turn on automatic update checks in Settings for this to work.", comment: "Added below the automatic install toggle when automatic update checks are off."))
 					.font(.caption)
 					.foregroundStyle(Color(nsColor: Theme.Color.warningText))
@@ -577,6 +588,7 @@ private struct AutoInstallToggle: View {
 	}
 
 	private func reload() {
+		self.mode = AutoInstallSettings.mode
 		self.isOn = AutoInstallSettings.isEnabled(for: self.bundleIdentifier)
 		self.checksAutomatically = AutomationSettings.automaticallyChecksForUpdates
 	}

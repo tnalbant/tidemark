@@ -26,6 +26,8 @@ struct AutomationSettingsView: View {
 	@State private var isChecking = false
 	/// Bumped when automatic installs change, so the count in the footer is read again.
 	@State private var autoInstallRevision = 0
+	@State private var autoInstallMode = AutoInstallSettings.Mode.off
+	@State private var confirmsAllMode = false
 	@State private var appStoreState = AppStoreAutoUpdate.State.unknown
 	@State private var appStoreIsManaged = false
 
@@ -60,7 +62,27 @@ struct AutomationSettingsView: View {
 			} footer: {
 				VStack(alignment: .leading, spacing: 4) {
 					self.note(NSLocalizedString("BackgroundChecksNote", value: "Checks run while Tidemark is open. Closing the window keeps it running in the menu bar.", comment: "Explanation below the automatic update check setting."))
+				}
+			}
+			Section {
+				Picker(NSLocalizedString("AutoInstallModePicker", value: "Install updates automatically", comment: "Label of the settings popup choosing which apps Tidemark updates by itself."), selection: self.autoInstallModeBinding) {
+					Text(NSLocalizedString("AutoInstallModeOff", value: "Off", comment: "Automatic install scope: no app.")).tag(AutoInstallSettings.Mode.off)
+					Text(NSLocalizedString("AutoInstallModeChosen", value: "Chosen Apps", comment: "Automatic install scope: only the apps switched on in their details.")).tag(AutoInstallSettings.Mode.chosen)
+					Text(NSLocalizedString("AutoInstallModeAll", value: "All Eligible Apps", comment: "Automatic install scope: every app updated through Sparkle or Homebrew.")).tag(AutoInstallSettings.Mode.all)
+				}
+				if !self.checksAutomatically && self.autoInstallMode != .off {
+					Text(NSLocalizedString("AutoInstallNeedsChecks", value: "Turn on automatic update checks in Settings for this to work.", comment: "Added below the automatic install toggle when automatic update checks are off."))
+						.font(.caption)
+						.foregroundStyle(Color(nsColor: Theme.Color.warningText))
+				}
+			} header: {
+				Text(NSLocalizedString("AutoInstallSection", value: "Automatic Installs", comment: "Settings section title."))
+			} footer: {
+				VStack(alignment: .leading, spacing: 4) {
 					self.note(self.autoInstallText)
+					if self.autoInstallMode != .off {
+						self.note(NSLocalizedString("AutoInstallNote", value: "Only when the developer's signature matches the installed app and a backup was made. Not during quiet hours or while the app is open.", comment: "Explanation below the automatic install toggle."))
+					}
 				}
 			}
 			Section {
@@ -133,7 +155,19 @@ struct AutomationSettingsView: View {
 		.onReceive(self.timer) { _ in self.refreshScanStatus() }
 		.onReceive(self.publisher(.updateCheckDidStart)) { _ in self.refreshScanStatus() }
 		.onReceive(self.publisher(.updateCheckDidFinish)) { _ in self.refreshScanStatus() }
-		.onReceive(self.publisher(.autoInstallSettingsDidChange)) { _ in self.autoInstallRevision += 1 }
+		.onReceive(self.publisher(.autoInstallSettingsDidChange)) { _ in
+			self.autoInstallRevision += 1
+			self.autoInstallMode = AutoInstallSettings.mode
+		}
+		.alert(NSLocalizedString("AutoInstallAllConfirmTitle", value: "Update all eligible apps automatically?", comment: "Title of the alert confirming that every eligible app is updated automatically."), isPresented: self.$confirmsAllMode) {
+			Button(NSLocalizedString("AutoInstallAllConfirmAction", value: "Turn On", comment: "Button confirming that every eligible app is updated automatically.")) {
+				self.autoInstallMode = .all
+				AutoInstallSettings.mode = .all
+			}
+			Button(NSLocalizedString("CancelAction", comment: ""), role: .cancel) {}
+		} message: {
+			Text(NSLocalizedString("AutoInstallAllConfirmMessage", value: "Apps updated through Sparkle or Homebrew will be updated without asking, including updates already waiting. Each update needs a matching developer signature and a backup, and waits while the app is open or during quiet hours. You can leave an app out in its details.", comment: "Message of the alert confirming that every eligible app is updated automatically."))
+		}
 		.onReceive(self.publisher(.automationSettingsDidChange)) { _ in
 			// The menu bar and other windows change these settings too.
 			self.reloadSettings()
@@ -147,14 +181,37 @@ struct AutomationSettingsView: View {
 		NotificationCenter.default.publisher(for: name).receive(on: RunLoop.main)
 	}
 
-	/// How many apps are updated automatically.
+	/// Which apps are updated automatically.
 	private var autoInstallText: String {
 		_ = self.autoInstallRevision
-		let count = AutoInstallSettings.enabledCount
-		if count == 0 {
-			return NSLocalizedString("AutoInstallSettingsOff", value: "Automatic installs are off for all apps. Turn them on per app in its details.", comment: "Settings note when no app is updated automatically.")
+		switch self.autoInstallMode {
+		case .off:
+			return NSLocalizedString("AutoInstallModeOffText", value: "Tidemark installs no update by itself.", comment: "Settings note when automatic installs are off.")
+		case .chosen:
+			let count = AutoInstallSettings.chosenCount
+			if count == 0 {
+				return NSLocalizedString("AutoInstallModeChosenNone", value: "No app is chosen yet. Turn on “Install updates automatically” in an app's details.", comment: "Settings note when automatic installs are limited to chosen apps and none is chosen.")
+			}
+			return String(format: NSLocalizedString("AutoInstallModeChosenCount", value: "%d chosen apps are updated automatically. Choose them in their details.", comment: "Settings note. The placeholder is the number of apps chosen for automatic installs."), count)
+		case .all:
+			let count = AutoInstallSettings.excludedCount
+			if count == 0 {
+				return NSLocalizedString("AutoInstallModeAllText", value: "Every app updated through Sparkle or Homebrew is updated automatically. Leave an app out in its details.", comment: "Settings note when every eligible app is updated automatically.")
+			}
+			return String(format: NSLocalizedString("AutoInstallModeAllExcluded", value: "Every app updated through Sparkle or Homebrew is updated automatically, except %d left out in their details.", comment: "Settings note. The placeholder is the number of apps left out of automatic installs."), count)
 		}
-		return String(format: NSLocalizedString("AutoInstallSettingsCount", value: "Automatic installs: %d apps", comment: "Settings note. The placeholder is the number of apps that are updated automatically."), count)
+	}
+
+	private var autoInstallModeBinding: Binding<AutoInstallSettings.Mode> {
+		Binding(get: { self.autoInstallMode }, set: { value in
+			// Updating every app starts installing what is already waiting, so it is confirmed first.
+			if value == .all && self.autoInstallMode != .all {
+				self.confirmsAllMode = true
+				return
+			}
+			self.autoInstallMode = value
+			AutoInstallSettings.mode = value
+		})
 	}
 
 	private func note(_ text: String) -> some View {
@@ -305,6 +362,7 @@ struct AutomationSettingsView: View {
 		self.summaryHour = AutomationSettings.weeklySummaryHour
 		self.showsInMenuBar = AutomationSettings.showInMenuBar
 		self.opensAtLogin = SMAppService.mainApp.status == .enabled
+		self.autoInstallMode = AutoInstallSettings.mode
 		// Turned on in the App Store, which is read again when Tidemark becomes active.
 		self.appStoreState = AppStoreAutoUpdate.state
 		self.appStoreIsManaged = AppStoreAutoUpdate.isManaged

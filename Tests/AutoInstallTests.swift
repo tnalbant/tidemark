@@ -62,16 +62,16 @@ final class AutoInstallTests: XCTestCase {
 
 	func testIsOffByDefaultAndSwitchesPerApp() {
 		XCTAssertFalse(AutoInstallSettings.isEnabled(for: "com.example.a"))
-		XCTAssertEqual(AutoInstallSettings.enabledCount, 0)
+		XCTAssertEqual(AutoInstallSettings.chosenCount, 0)
 
 		AutoInstallSettings.setEnabled(true, for: "com.example.a")
 		XCTAssertTrue(AutoInstallSettings.isEnabled(for: "com.example.a"))
 		XCTAssertFalse(AutoInstallSettings.isEnabled(for: "com.example.b"))
-		XCTAssertEqual(AutoInstallSettings.enabledCount, 1)
+		XCTAssertEqual(AutoInstallSettings.chosenCount, 1)
 
 		AutoInstallSettings.setEnabled(false, for: "com.example.a")
 		XCTAssertFalse(AutoInstallSettings.isEnabled(for: "com.example.a"))
-		XCTAssertEqual(AutoInstallSettings.enabledCount, 0)
+		XCTAssertEqual(AutoInstallSettings.chosenCount, 0)
 	}
 
 	func testAttemptsAreStoredPerVersionAndClearedWhenSwitchedOff() {
@@ -99,6 +99,81 @@ final class AutoInstallTests: XCTestCase {
 		XCTAssertFalse(AutoInstallSettings.isEnabled(for: "com.example.a"))
 		AutoInstallSettings.defaults = self.defaults
 		XCTAssertTrue(AutoInstallSettings.isEnabled(for: "com.example.a"))
+	}
+
+	// MARK: - Scope
+
+	func testScopeIsOffByDefaultAndChosenWhenAppsWereChosenBefore() {
+		XCTAssertEqual(AutoInstallSettings.mode, .off)
+		// Someone who chose apps before the scope existed keeps them.
+		self.defaults.set(["com.example.a"], forKey: "AutoInstallBundleIdentifiersKey")
+		XCTAssertEqual(AutoInstallSettings.mode, .chosen)
+		XCTAssertTrue(AutoInstallSettings.isEnabled(for: "com.example.a"))
+	}
+
+	func testDroppingTheLastChosenAppKeepsTheScope() {
+		AutoInstallSettings.setEnabled(true, for: "com.example.a")
+		AutoInstallSettings.setEnabled(false, for: "com.example.a")
+		XCTAssertEqual(AutoInstallSettings.mode, .chosen, "The scope does not turn off by itself")
+	}
+
+	func testOffDisablesEveryAppButRemembersTheChoice() {
+		AutoInstallSettings.setEnabled(true, for: "com.example.a")
+		AutoInstallSettings.mode = .off
+		XCTAssertFalse(AutoInstallSettings.isEnabled(for: "com.example.a"))
+		XCTAssertEqual(AutoInstallSettings.chosenCount, 1)
+		AutoInstallSettings.mode = .chosen
+		XCTAssertTrue(AutoInstallSettings.isEnabled(for: "com.example.a"))
+	}
+
+	func testAllEnablesEveryAppExceptTheOnesLeftOut() {
+		AutoInstallSettings.setEnabled(true, for: "com.example.chosen")
+		AutoInstallSettings.mode = .all
+		XCTAssertTrue(AutoInstallSettings.isEnabled(for: "com.example.a"))
+		XCTAssertTrue(AutoInstallSettings.isEnabled(for: "com.example.b"))
+
+		AutoInstallSettings.setEnabled(false, for: "com.example.a")
+		XCTAssertFalse(AutoInstallSettings.isEnabled(for: "com.example.a"))
+		XCTAssertTrue(AutoInstallSettings.isEnabled(for: "com.example.b"))
+		XCTAssertEqual(AutoInstallSettings.excludedCount, 1)
+		XCTAssertEqual(AutoInstallSettings.chosenCount, 1, "Leaving an app out does not touch the chosen apps")
+
+		AutoInstallSettings.setEnabled(true, for: "com.example.a")
+		XCTAssertTrue(AutoInstallSettings.isEnabled(for: "com.example.a"))
+		XCTAssertEqual(AutoInstallSettings.excludedCount, 0)
+
+		// Leaving out applies only while every app is updated.
+		AutoInstallSettings.setEnabled(false, for: "com.example.a")
+		AutoInstallSettings.mode = .chosen
+		XCTAssertFalse(AutoInstallSettings.isEnabled(for: "com.example.a"))
+		XCTAssertTrue(AutoInstallSettings.isEnabled(for: "com.example.chosen"))
+	}
+
+	func testLeavingAnAppOutForgetsItsAttempt() {
+		AutoInstallSettings.mode = .all
+		let key = AutoInstallSettings.versionKey(for: Version(versionNumber: "2.0", buildNumber: nil))
+		AutoInstallSettings.recordAttempt("com.example.a", versionKey: key)
+		AutoInstallSettings.setEnabled(false, for: "com.example.a")
+		XCTAssertFalse(AutoInstallSettings.hasAttempted("com.example.a", versionKey: key))
+	}
+
+	func testScopeChangesAreAnnounced() {
+		let expectation = self.expectation(forNotification: .autoInstallSettingsDidChange, object: nil)
+		AutoInstallSettings.mode = .all
+		self.wait(for: [expectation], timeout: 1)
+	}
+
+	@MainActor
+	func testAllScopeStartsEligibleUpdatesWithoutChoosingThem() {
+		AutoInstallSettings.mode = .all
+		let sparkle = self.app("sparkle")
+		let excluded = self.app("excluded")
+		let store = self.app("store", source: .appStore, action: .external(label: "App Store", block: { _ in }))
+		AutoInstallSettings.setEnabled(false, for: excluded.bundleIdentifier)
+		var started = [String]()
+		let installer = AutoInstaller(apps: { [sparkle, excluded, store] }, quietHours: { nil }, isRunning: { _ in false }, startUpdate: { app, _ in started.append(app.bundleIdentifier) })
+		installer.evaluate()
+		XCTAssertEqual(started, [sparkle.bundleIdentifier])
 	}
 
 	// MARK: - Decision
