@@ -7,6 +7,7 @@
 - Mac App Store apps are checked again; "Update" opens their App Store page.
 - Shows whether the App Store's own automatic updates are on and how to turn them on, and opens the App Store's updates page with one click when App Store apps have updates.
 - Automatic installs have one setting: off, chosen apps, or all eligible apps with the ones left out in their details.
+- Apps with a GitHub source are updated in place when their release has one clear Mac download (a disk image, zip or tar archive): same app, newer version and same developer signature, with a backup that can be restored from the history. Otherwise "Update" still opens the release page.
 
 # Tidemark 0.13
 

@@ -587,6 +587,27 @@
 /* Explains why a GitHub release is not compared. The placeholder is the release tag. */
 "GitHubVersionUnusableErrorFailureReason" = "Son sürümün etiketi “%@”; Tidemark bunu yüklü sürümle karşılaştıramadığı için güncelleme bildirmiyor.";
 
+/* Error description when downloading a GitHub release failed. */
+"GitHubUpdateDownloadError" = "GitHub'dan indirme başarısız oldu.";
+
+/* Error description when the downloaded GitHub release does not contain the app. */
+"GitHubUpdateAppMissingError" = "İndirilen dosyada bu uygulama yok.";
+
+/* Error description when the downloaded GitHub release could not be unpacked. */
+"GitHubUpdateUnpackError" = "İndirilen dosya açılamadı.";
+
+/* Error description when the downloaded GitHub release is not newer than the installed app. */
+"GitHubUpdateNotNewerError" = "İndirilen sürüm yüklü olandan yeni değil, bu yüzden hiçbir şey değiştirilmedi.";
+
+/* Error description when the folder of the app is not writable. */
+"GitHubUpdateNotWritableError" = "Tidemark bu uygulamanın klasörünü değiştiremiyor. Uygulamayı kendiniz güncelleyin ya da yazabildiğiniz bir klasöre taşıyın.";
+
+/* Error description when an app must be quit before it is updated. */
+"GitHubUpdateAppOpenError" = "Uygulama açık. Kapatın, sonra yeniden güncelleyin.";
+
+/* Error description when installing a GitHub release failed. The parameter is the underlying reason. */
+"GitHubUpdateInstallError" = "Yeni sürüm yerine konamadı: %@";
+
 /* Validation message in the Add GitHub Source sheet when the field is empty. */
 "ManualSourceErrorEmpty" = "owner/repo biçiminde bir depo gir.";
 
@@ -686,7 +707,7 @@
 /* Automatic install scope: only the apps switched on in their details. */
 "AutoInstallModeChosen" = "Seçtiğim Uygulamalar";
 
-/* Automatic install scope: every app updated through Sparkle or Homebrew. */
+/* Automatic install scope: every app updated through Sparkle, Homebrew or GitHub. */
 "AutoInstallModeAll" = "Tüm Uygun Uygulamalar";
 
 /* Settings section title. */
@@ -699,7 +720,7 @@
 "AutoInstallAllConfirmAction" = "Aç";
 
 /* Message of the alert confirming that every eligible app is updated automatically. */
-"AutoInstallAllConfirmMessage" = "Sparkle veya Homebrew ile güncellenen uygulamalar, bekleyen güncellemeler dahil, sormadan güncellenir. Her güncellemede geliştirici imzası eşleşmeli ve yedek alınmalı; uygulama açıkken ve sessiz saatlerde beklenir. Bir uygulamayı ayrıntısından hariç tutabilirsiniz.";
+"AutoInstallAllConfirmMessage" = "Sparkle, Homebrew veya GitHub ile güncellenen uygulamalar, bekleyen güncellemeler dahil, sormadan güncellenir. Her güncellemede geliştirici imzası eşleşmeli ve yedek alınmalı; uygulama açıkken ve sessiz saatlerde beklenir. Bir uygulamayı ayrıntısından hariç tutabilirsiniz.";
 
 /* Settings note when automatic installs are off. */
 "AutoInstallModeOffText" = "Tidemark hiçbir güncellemeyi kendiliğinden kurmaz.";
@@ -711,7 +732,7 @@
 "AutoInstallModeChosenCount" = "Seçilen %d uygulama otomatik güncelleniyor. Uygulamaları ayrıntılarından seçin.";
 
 /* Settings note when every eligible app is updated automatically. */
-"AutoInstallModeAllText" = "Sparkle veya Homebrew ile güncellenen her uygulama otomatik güncellenir. Bir uygulamayı ayrıntısından hariç tutabilirsiniz.";
+"AutoInstallModeAllText" = "Sparkle, Homebrew veya GitHub ile güncellenen her uygulama otomatik güncellenir. Bir uygulamayı ayrıntısından hariç tutabilirsiniz.";
 
 /* Settings note. The placeholder is the number of apps left out of automatic installs. */
-"AutoInstallModeAllExcluded" = "Sparkle veya Homebrew ile güncellenen her uygulama otomatik güncellenir; ayrıntısından hariç tutulan %d uygulama dışında.";
+"AutoInstallModeAllExcluded" = "Sparkle, Homebrew veya GitHub ile güncellenen her uygulama otomatik güncellenir; ayrıntısından hariç tutulan %d uygulama dışında.";

@@ -176,12 +176,13 @@ final class AutoInstaller {
 		isEnabled && isPendingUpdate && isEligibleSource && !isRunning && !isUpdating && !alreadyAttempted && !inQuietHours
 	}
 
-	/// Whether Tidemark installs the update itself: Sparkle, or a cask Homebrew manages. Never the App Store or "open the app" actions.
+	/// Whether Tidemark installs the update itself: Sparkle, a cask Homebrew manages, or a GitHub release asset that clearly fits. Never the App Store or "open the app" actions.
 	nonisolated static func isEligibleSource(_ app: App) -> Bool {
 		switch app.source {
 		case .sparkle: app.usesBuiltInUpdater
 		case .homebrew: app.usesBuiltInUpdater
-		case .none, .appStore, .vendor, .github: false
+		case .github: app.usesBuiltInUpdater
+		case .none, .appStore, .vendor: false
 		}
 	}
 

@@ -107,6 +107,8 @@
 		A10000000000000000000053 /* EmptyStateView.swift in Sources */ = {isa = PBXBuildFile; fileRef = A10000000000000000000043 /* EmptyStateView.swift */; };
 		A10000000000000000000055 /* VendorUpdateCheckerOperation.swift in Sources */ = {isa = PBXBuildFile; fileRef = A10000000000000000000054 /* VendorUpdateCheckerOperation.swift */; };
 		C7C00000A1B2C3D4E5F60012 /* GitHubReleaseCheckerOperation.swift in Sources */ = {isa = PBXBuildFile; fileRef = C7C00000A1B2C3D4E5F60011 /* GitHubReleaseCheckerOperation.swift */; };
+		C7C00000A1B2C3D4E5F60202 /* GitHubUpdateOperation.swift in Sources */ = {isa = PBXBuildFile; fileRef = C7C00000A1B2C3D4E5F60201 /* GitHubUpdateOperation.swift */; };
+		C7C00000A1B2C3D4E5F60204 /* GitHubInstallTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = C7C00000A1B2C3D4E5F60203 /* GitHubInstallTests.swift */; };
 		A10000000000000000000F02 /* AppStoreUpdateCheckerOperation.swift in Sources */ = {isa = PBXBuildFile; fileRef = A10000000000000000000F01 /* AppStoreUpdateCheckerOperation.swift */; };
 		A10000000000000000000057 /* VendorUpdateCheckerOperationTest.swift in Sources */ = {isa = PBXBuildFile; fileRef = A10000000000000000000056 /* VendorUpdateCheckerOperationTest.swift */; };
 		50C9F0F5234637BD00FD1802 /* UpdateCheckerOperation.swift in Sources */ = {isa = PBXBuildFile; fileRef = 50C9F0F4234637BD00FD1802 /* UpdateCheckerOperation.swift */; };
@@ -347,6 +349,8 @@
 		A10000000000000000000029 /* AutomationSettingsTest.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AutomationSettingsTest.swift; sourceTree = "<group>"; };
 		A10000000000000000000054 /* VendorUpdateCheckerOperation.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = VendorUpdateCheckerOperation.swift; sourceTree = "<group>"; };
 		C7C00000A1B2C3D4E5F60011 /* GitHubReleaseCheckerOperation.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = GitHubReleaseCheckerOperation.swift; sourceTree = "<group>"; };
+		C7C00000A1B2C3D4E5F60201 /* GitHubUpdateOperation.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = GitHubUpdateOperation.swift; sourceTree = "<group>"; };
+		C7C00000A1B2C3D4E5F60203 /* GitHubInstallTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = GitHubInstallTests.swift; sourceTree = "<group>"; };
 		A10000000000000000000F01 /* AppStoreUpdateCheckerOperation.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AppStoreUpdateCheckerOperation.swift; sourceTree = "<group>"; };
 		A10000000000000000000056 /* VendorUpdateCheckerOperationTest.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = VendorUpdateCheckerOperationTest.swift; sourceTree = "<group>"; };
 		A10000000000000000000041 /* Theme.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Theme.swift; sourceTree = "<group>"; };
@@ -505,6 +509,7 @@
 			children = (
 				5039DE8422CA396F0088B39B /* UpdateQueue.swift */,
 				A10000000000000000000023 /* HomebrewUpdateOperation.swift */,
+				C7C00000A1B2C3D4E5F60201 /* GitHubUpdateOperation.swift */,
 				C9A90000A1B2C3D4E5F60001 /* HomebrewAdoption.swift */,
 				503A5C072F12EB4000471DAA /* Sparkle */,
 				5039DE8622CA39C60088B39B /* UpdateOperation.swift */,
@@ -760,6 +765,7 @@
 				C7A40000A1B2C3D4E5F60003 /* QuietHoursTests.swift */,
 				C7A50000A1B2C3D4E5F60003 /* SnoozeTests.swift */,
 				C7C00000A1B2C3D4E5F60021 /* ManualSourceTests.swift */,
+				C7C00000A1B2C3D4E5F60203 /* GitHubInstallTests.swift */,
 				C7C00000A1B2C3D4E5F60121 /* AppStoreAutoUpdateTests.swift */,
 				C7B00000A1B2C3D4E5F60003 /* AutoInstallTests.swift */,
 				C7A60000A1B2C3D4E5F60003 /* AppBackupTests.swift */,
@@ -1107,6 +1113,7 @@
 				B14CFF9990F826F8DAF9A561 /* AppActionModel.swift in Sources */,
 				A10000000000000000000055 /* VendorUpdateCheckerOperation.swift in Sources */,
 				C7C00000A1B2C3D4E5F60012 /* GitHubReleaseCheckerOperation.swift in Sources */,
+				C7C00000A1B2C3D4E5F60202 /* GitHubUpdateOperation.swift in Sources */,
 				A10000000000000000000F02 /* AppStoreUpdateCheckerOperation.swift in Sources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
@@ -1135,6 +1142,7 @@
 				C7A40000A1B2C3D4E5F60004 /* QuietHoursTests.swift in Sources */,
 				C7A50000A1B2C3D4E5F60004 /* SnoozeTests.swift in Sources */,
 				C7C00000A1B2C3D4E5F60022 /* ManualSourceTests.swift in Sources */,
+				C7C00000A1B2C3D4E5F60204 /* GitHubInstallTests.swift in Sources */,
 				C7C00000A1B2C3D4E5F60122 /* AppStoreAutoUpdateTests.swift in Sources */,
 				C7B00000A1B2C3D4E5F60004 /* AutoInstallTests.swift in Sources */,
 				C7A60000A1B2C3D4E5F60004 /* AppBackupTests.swift in Sources */,

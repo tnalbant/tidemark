@@ -75,6 +75,61 @@ enum UpdateArchiveInspector {
 	}
 
 
+	/// Unpacks the archive and leaves the app with the given bundle identifier inside `folder`, which the caller removes.
+	///
+	/// Zip files and tar archives are unpacked into the folder, disk images are mounted read only, the app is copied
+	/// out and the image is always detached. The app is never opened or run.
+	static func extractApp(archive: URL, bundleIdentifier: String, into folder: URL, timeout: TimeInterval = 300) -> Result<URL, InspectionError> {
+		let format = self.format(of: archive)
+		if format == .unsupported { return .failure(.unsupportedFormat) }
+
+		let fileManager = FileManager.default
+		do {
+			try fileManager.createDirectory(at: folder, withIntermediateDirectories: true)
+		} catch {
+			return .failure(.extractionFailed("working folder"))
+		}
+
+		let deadline = Date().addingTimeInterval(timeout)
+		func remaining() -> TimeInterval { max(deadline.timeIntervalSinceNow, 0.1) }
+
+		switch format {
+		case .zip:
+			if let failure = self.extract("/usr/bin/ditto", ["-x", "-k", archive.path, folder.path], timeout: remaining()) { return .failure(failure) }
+		case .tar:
+			if let failure = self.extract("/usr/bin/tar", ["-xf", archive.path, "-C", folder.path], timeout: remaining()) { return .failure(failure) }
+		case .app:
+			let target = folder.appendingPathComponent(archive.lastPathComponent, isDirectory: true)
+			if let failure = self.extract("/usr/bin/ditto", [archive.path, target.path], timeout: remaining()) { return .failure(failure) }
+		case .dmg:
+			let scratch = folder.appendingPathComponent(".image-\(UUID().uuidString)", isDirectory: true)
+			defer { try? fileManager.removeItem(at: scratch) }
+			do {
+				try fileManager.createDirectory(at: scratch, withIntermediateDirectories: true)
+			} catch {
+				return .failure(.extractionFailed("working folder"))
+			}
+			return self.withMountedDiskImage(archive, in: scratch, remaining: remaining) { mountPoints in
+				for mountPoint in mountPoints {
+					guard let app = self.findApp(withBundleIdentifier: bundleIdentifier, in: mountPoint) else { continue }
+					let target = folder.appendingPathComponent(app.lastPathComponent, isDirectory: true)
+					if let failure = self.extract("/usr/bin/ditto", [app.path, target.path], timeout: remaining()) {
+						try? fileManager.removeItem(at: target)
+						return .failure(failure)
+					}
+					return .success(target)
+				}
+				return .failure(.appNotFound)
+			}
+		case .unsupported:
+			return .failure(.unsupportedFormat)
+		}
+
+		guard let app = self.findApp(withBundleIdentifier: bundleIdentifier, in: folder) else { return .failure(.appNotFound) }
+		return .success(app)
+	}
+
+
 	// MARK: - Formats
 
 	private static func format(of url: URL) -> Format {
@@ -110,6 +165,20 @@ enum UpdateArchiveInspector {
 	}
 
 	private static func inspectDiskImage(_ image: URL, bundleIdentifier: String, folder: URL, remaining: () -> TimeInterval, reader: SignatureReader) -> Result<CodeSignatureInfo, InspectionError> {
+		return self.withMountedDiskImage(image, in: folder, remaining: remaining) { mountPoints in
+			var lastError = InspectionError.appNotFound
+			for mountPoint in mountPoints {
+				switch self.read(in: mountPoint, bundleIdentifier: bundleIdentifier, reader: reader) {
+				case .success(let info): return .success(info)
+				case .failure(let error): lastError = error
+				}
+			}
+			return .failure(lastError)
+		}
+	}
+
+	/// Mounts the disk image read only inside `folder`, runs `body` with the mount points and always detaches the image.
+	private static func withMountedDiskImage<T>(_ image: URL, in folder: URL, remaining: () -> TimeInterval, body: ([URL]) -> Result<T, InspectionError>) -> Result<T, InspectionError> {
 		let hdiutil = URL(fileURLWithPath: "/usr/bin/hdiutil")
 		let mountParent = folder.appendingPathComponent("mnt", isDirectory: true)
 		do {
@@ -137,14 +206,7 @@ enum UpdateArchiveInspector {
 		let allowed = mountPoints.filter { URL(fileURLWithPath: $0).resolvingSymlinksInPath().path.hasPrefix(prefix) }
 		guard !allowed.isEmpty else { return .failure(.extractionFailed("unexpected mount point")) }
 
-		var lastError = InspectionError.appNotFound
-		for mountPoint in allowed {
-			switch self.read(in: URL(fileURLWithPath: mountPoint, isDirectory: true), bundleIdentifier: bundleIdentifier, reader: reader) {
-			case .success(let info): return .success(info)
-			case .failure(let error): lastError = error
-			}
-		}
-		return .failure(lastError)
+		return body(allowed.map { URL(fileURLWithPath: $0, isDirectory: true) })
 	}
 
 	private static func mountPoints(inPlist data: Data) -> [String] {
@@ -227,8 +289,12 @@ enum UpdateArchiveDownloader {
 	///
 	/// The folder that contains the returned file belongs to the caller, who removes it when done.
 	/// The completion handler is called exactly once, on a background queue.
+	///
+	/// With `allowsRedirect` every redirect is checked first, and a refused one fails the download.
+	/// `nil` follows all redirects.
 	@discardableResult
 	static func download(from url: URL, progress: @escaping @Sendable (Int64, Int64) -> Void,
+						 allowsRedirect: (@Sendable (URL) -> Bool)? = nil,
 						 completion: @escaping @Sendable (Result<URL, InspectionError>) -> Void) -> Handle {
 		let handle = Handle()
 		guard let scheme = url.scheme?.lowercased(), ["http", "https", "file"].contains(scheme) else {
@@ -236,7 +302,7 @@ enum UpdateArchiveDownloader {
 			return handle
 		}
 
-		let delegate = Delegate(progress: progress, completion: completion)
+		let delegate = Delegate(progress: progress, allowsRedirect: allowsRedirect, completion: completion)
 		let configuration = URLSessionConfiguration.ephemeral
 		configuration.timeoutIntervalForResource = 30 * 60
 		let session = URLSession(configuration: configuration, delegate: delegate, delegateQueue: nil)
@@ -257,14 +323,16 @@ enum UpdateArchiveDownloader {
 	private final class Delegate: NSObject, URLSessionDownloadDelegate, @unchecked Sendable {
 		let progress: @Sendable (Int64, Int64) -> Void
 		let completion: @Sendable (Result<URL, InspectionError>) -> Void
+		let allowsRedirect: (@Sendable (URL) -> Bool)?
 		var session: URLSession?
 		var fileName = "update"
 		private let lock = NSLock()
 		private var finished = false
 		private var moved: Result<URL, InspectionError>?
 
-		init(progress: @escaping @Sendable (Int64, Int64) -> Void, completion: @escaping @Sendable (Result<URL, InspectionError>) -> Void) {
+		init(progress: @escaping @Sendable (Int64, Int64) -> Void, allowsRedirect: (@Sendable (URL) -> Bool)?, completion: @escaping @Sendable (Result<URL, InspectionError>) -> Void) {
 			self.progress = progress
+			self.allowsRedirect = allowsRedirect
 			self.completion = completion
 		}
 
@@ -276,6 +344,16 @@ enum UpdateArchiveDownloader {
 			self.session?.invalidateAndCancel()
 			self.session = nil
 			self.completion(result)
+		}
+
+		func urlSession(_ session: URLSession, task: URLSessionTask, willPerformHTTPRedirection response: HTTPURLResponse, newRequest request: URLRequest, completionHandler: @escaping (URLRequest?) -> Void) {
+			if let allowsRedirect = self.allowsRedirect, !(request.url.map(allowsRedirect) ?? false) {
+				// Refusing ends the task with the redirect answer, which must not count as a download.
+				self.finish(.failure(.downloadFailed("redirect not allowed")))
+				completionHandler(nil)
+				return
+			}
+			completionHandler(request)
 		}
 
 		func urlSession(_ session: URLSession, downloadTask: URLSessionDownloadTask, didWriteData bytesWritten: Int64, totalBytesWritten: Int64, totalBytesExpectedToWrite: Int64) {

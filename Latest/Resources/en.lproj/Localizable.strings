@@ -614,6 +614,27 @@
 /* Explains why a GitHub release is not compared. The placeholder is the release tag. */
 "GitHubVersionUnusableErrorFailureReason" = "The latest release is tagged “%@”, which Tidemark cannot compare with the installed version, so no update is reported.";
 
+/* Error description when downloading a GitHub release failed. */
+"GitHubUpdateDownloadError" = "The download from GitHub failed.";
+
+/* Error description when the downloaded GitHub release does not contain the app. */
+"GitHubUpdateAppMissingError" = "The download does not contain this app.";
+
+/* Error description when the downloaded GitHub release could not be unpacked. */
+"GitHubUpdateUnpackError" = "The downloaded file could not be opened.";
+
+/* Error description when the downloaded GitHub release is not newer than the installed app. */
+"GitHubUpdateNotNewerError" = "The downloaded version is not newer than the installed one, so nothing was changed.";
+
+/* Error description when the folder of the app is not writable. */
+"GitHubUpdateNotWritableError" = "Tidemark cannot change the folder of this app. Update the app yourself, or move it to a folder you can write to.";
+
+/* Error description when an app must be quit before it is updated. */
+"GitHubUpdateAppOpenError" = "The app is open. Quit it, then update it again.";
+
+/* Error description when installing a GitHub release failed. The parameter is the underlying reason. */
+"GitHubUpdateInstallError" = "The new version could not be put in place: %@";
+
 /* Validation message in the Add GitHub Source sheet when the field is empty. */
 "ManualSourceErrorEmpty" = "Enter a repository such as owner/repo.";
 
@@ -713,7 +734,7 @@
 /* Automatic install scope: only the apps switched on in their details. */
 "AutoInstallModeChosen" = "Chosen Apps";
 
-/* Automatic install scope: every app updated through Sparkle or Homebrew. */
+/* Automatic install scope: every app updated through Sparkle, Homebrew or GitHub. */
 "AutoInstallModeAll" = "All Eligible Apps";
 
 /* Settings section title. */
@@ -726,7 +747,7 @@
 "AutoInstallAllConfirmAction" = "Turn On";
 
 /* Message of the alert confirming that every eligible app is updated automatically. */
-"AutoInstallAllConfirmMessage" = "Apps updated through Sparkle or Homebrew will be updated without asking, including updates already waiting. Each update needs a matching developer signature and a backup, and waits while the app is open or during quiet hours. You can leave an app out in its details.";
+"AutoInstallAllConfirmMessage" = "Apps updated through Sparkle, Homebrew or GitHub will be updated without asking, including updates already waiting. Each update needs a matching developer signature and a backup, and waits while the app is open or during quiet hours. You can leave an app out in its details.";
 
 /* Settings note when automatic installs are off. */
 "AutoInstallModeOffText" = "Tidemark installs no update by itself.";
@@ -738,7 +759,7 @@
 "AutoInstallModeChosenCount" = "%d chosen apps are updated automatically. Choose them in their details.";
 
 /* Settings note when every eligible app is updated automatically. */
-"AutoInstallModeAllText" = "Every app updated through Sparkle or Homebrew is updated automatically. Leave an app out in its details.";
+"AutoInstallModeAllText" = "Every app updated through Sparkle, Homebrew or GitHub is updated automatically. Leave an app out in its details.";
 
 /* Settings note. The placeholder is the number of apps left out of automatic installs. */
-"AutoInstallModeAllExcluded" = "Every app updated through Sparkle or Homebrew is updated automatically, except %d left out in their details.";
+"AutoInstallModeAllExcluded" = "Every app updated through Sparkle, Homebrew or GitHub is updated automatically, except %d left out in their details.";

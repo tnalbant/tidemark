@@ -11,9 +11,9 @@ private let GitHubRateLimitedUntilKey = "GitHubRateLimitedUntilKey"
 
 /// Checks apps the user attached a GitHub repository to.
 ///
-/// The latest stable release of the repository is compared with the installed version. The update only opens the
-/// release page; nothing is downloaded or installed. The operation is never chosen by looking at the app: the
-/// coordinator picks it when a manual source exists.
+/// The latest stable release of the repository is compared with the installed version. When exactly one asset of the
+/// release clearly fits this Mac, Tidemark installs it itself (`GitHubUpdateOperation`); otherwise the update opens the
+/// release page. The operation is never chosen by looking at the app: the coordinator picks it when a manual source exists.
 class GitHubReleaseCheckerOperation: StatefulOperation, UpdateCheckerOperation, @unchecked Sendable {
 
 	static var sourceType: App.Source {
@@ -123,7 +123,9 @@ class GitHubReleaseCheckerOperation: StatefulOperation, UpdateCheckerOperation, 
 	}
 
 	/// Builds the update for a release, or tells why the release cannot be compared.
-	static func makeUpdate(for app: App.Bundle, release: GitHubRelease, repository: GitHubRepository) -> Result<App.Update, LatestError> {
+	///
+	/// If one asset of the release clearly fits the machine, the update is installed by Tidemark. Otherwise it opens the release page.
+	static func makeUpdate(for app: App.Bundle, release: GitHubRelease, repository: GitHubRepository, machine: GitHubAssetPicker.Machine = .current) -> Result<App.Update, LatestError> {
 		guard let version = Self.version(fromTag: release.tag),
 			  !Version.schemesAreIncompatible(installed: app.version, remote: version) else {
 			Logger.update.notice("Ignoring GitHub release of \(app.name, privacy: .public): tag \(release.tag, privacy: .public) cannot be compared")
@@ -131,9 +133,17 @@ class GitHubReleaseCheckerOperation: StatefulOperation, UpdateCheckerOperation, 
 		}
 
 		let page = Self.releasePageURL(for: release, repository: repository)
-		let update = App.Update(app: app, remoteVersion: version, minimumOSVersion: nil, source: .github, date: release.publishedAt, releaseNotes: Self.releaseNotes(for: release, repository: repository), updateAction: .external(label: "GitHub", block: { _ in
-			NSWorkspace.shared.open(page)
-		}))
+		let action: App.Update.Action
+		if let asset = GitHubAssetPicker.pick(release.assets, machine: machine) {
+			action = .builtIn(block: { app, options in
+				UpdateQueue.shared.addOperation(GitHubUpdateOperation(bundleIdentifier: app.bundleIdentifier, appIdentifier: app.identifier, asset: asset, options: options))
+			})
+		} else {
+			action = .external(label: "GitHub", block: { _ in
+				NSWorkspace.shared.open(page)
+			})
+		}
+		let update = App.Update(app: app, remoteVersion: version, minimumOSVersion: nil, source: .github, date: release.publishedAt, releaseNotes: Self.releaseNotes(for: release, repository: repository), updateAction: action)
 		return .success(update)
 	}
 }
@@ -141,12 +151,49 @@ class GitHubReleaseCheckerOperation: StatefulOperation, UpdateCheckerOperation, 
 
 // MARK: - Release
 
+/// A file attached to a GitHub release.
+struct GitHubAsset: Codable, Equatable {
+	let name: String
+	let downloadURL: URL
+	let size: Int64
+
+	private struct Payload: Decodable {
+		let name: String
+		let browser_download_url: String
+		let size: Int64?
+	}
+
+	/// The assets of an API answer. Whatever cannot be read is skipped, and never keeps the release itself from being read.
+	fileprivate struct List: Decodable {
+		let assets: [GitHubAsset]
+
+		init(from decoder: Decoder) throws {
+			let entries = (try? decoder.singleValueContainer().decode([Lossy].self)) ?? []
+			self.assets = entries.compactMap { $0.asset }
+		}
+	}
+
+	private struct Lossy: Decodable {
+		let asset: GitHubAsset?
+
+		init(from decoder: Decoder) throws {
+			guard let payload = try? Payload(from: decoder), !payload.name.isEmpty, let url = URL(string: payload.browser_download_url) else {
+				self.asset = nil
+				return
+			}
+			self.asset = GitHubAsset(name: payload.name, downloadURL: url, size: payload.size ?? 0)
+		}
+	}
+}
+
 /// The parts of a GitHub release Tidemark uses.
 struct GitHubRelease: Equatable {
 	let tag: String
 	let htmlURL: String
 	let bodyHTML: String?
 	let publishedAt: Date?
+	/// The files attached to the release.
+	var assets: [GitHubAsset] = []
 
 	private struct Payload: Decodable {
 		let tag_name: String
@@ -155,6 +202,7 @@ struct GitHubRelease: Equatable {
 		let published_at: String?
 		let draft: Bool?
 		let prerelease: Bool?
+		let assets: GitHubAsset.List?
 	}
 
 	/// Reads a release from the API answer. Drafts and pre-releases are not releases, so they yield `nil`.
@@ -170,7 +218,8 @@ struct GitHubRelease: Equatable {
 		}
 
 		let date = payload.published_at.flatMap { ISO8601DateFormatter().date(from: $0) }
-		return GitHubRelease(tag: payload.tag_name, htmlURL: payload.html_url ?? "", bodyHTML: body, publishedAt: date)
+		let assets = payload.assets?.assets ?? []
+		return GitHubRelease(tag: payload.tag_name, htmlURL: payload.html_url ?? "", bodyHTML: body, publishedAt: date, assets: assets)
 	}
 
 	/// Whether the answer is a draft or a pre-release rather than garbage.
@@ -191,9 +240,11 @@ struct GitHubReleaseCacheEntry: Codable, Equatable {
 	var htmlURL: String
 	var bodyHTML: String?
 	var publishedAt: Date?
+	/// The assets of the release. `nil` for entries written before assets were remembered: no assets are known then.
+	var assets: [GitHubAsset]?
 
 	var release: GitHubRelease {
-		GitHubRelease(tag: tag, htmlURL: htmlURL, bodyHTML: bodyHTML, publishedAt: publishedAt)
+		GitHubRelease(tag: tag, htmlURL: htmlURL, bodyHTML: bodyHTML, publishedAt: publishedAt, assets: assets ?? [])
 	}
 }
 
@@ -341,7 +392,7 @@ final class GitHubReleaseClient: @unchecked Sendable {
 				Logger.update.notice("GitHub answer for \(repository.slug, privacy: .public) could not be read")
 				return fallback()
 			}
-			cache.set(GitHubReleaseCacheEntry(etag: response.value(forHTTPHeaderField: "ETag"), fetchedAt: now(), tag: release.tag, htmlURL: release.htmlURL, bodyHTML: release.bodyHTML, publishedAt: release.publishedAt), for: repository)
+			cache.set(GitHubReleaseCacheEntry(etag: response.value(forHTTPHeaderField: "ETag"), fetchedAt: now(), tag: release.tag, htmlURL: release.htmlURL, bodyHTML: release.bodyHTML, publishedAt: release.publishedAt, assets: release.assets), for: repository)
 			return .success(release)
 
 		case 304:
@@ -384,5 +435,85 @@ final class GitHubReleaseClient: @unchecked Sendable {
 			return now().addingTimeInterval(3600)
 		}
 		return nil
+	}
+}
+
+
+// MARK: - Choosing the asset
+
+/// Chooses the one release asset that clearly is this app for this Mac.
+///
+/// Anything doubtful yields `nil`, and the update then opens the release page.
+enum GitHubAssetPicker {
+
+	/// The processor family of the Mac.
+	enum Machine: Equatable {
+		case arm64, x86_64
+
+		static var current: Machine {
+			#if arch(arm64)
+			return .arm64
+			#else
+			return .x86_64
+			#endif
+		}
+	}
+
+	/// The largest asset that is downloaded.
+	static let maximumSize: Int64 = 2 * 1024 * 1024 * 1024
+
+	private enum Format: Int {
+		case zip = 3, dmg = 2, tar = 1
+	}
+
+	private static let tarSuffixes = [".tar.gz", ".tgz", ".tar.xz", ".tar.bz2"]
+	private static let otherSystems: Set<String> = ["windows", "win", "win32", "win64", "linux", "ubuntu", "debian", "fedora", "freebsd", "android", "ios"]
+	private static let macNames: Set<String> = ["mac", "macos", "osx", "darwin", "apple", "universal"]
+	private static let armNames: Set<String> = ["arm64", "aarch64", "silicon", "applesilicon"]
+	private static let intelNames: Set<String> = ["x86", "x86_64", "x64", "amd64", "intel"]
+
+	private static func format(of name: String) -> Format? {
+		let name = name.lowercased()
+		if name.hasSuffix(".zip") { return .zip }
+		if name.hasSuffix(".dmg") { return .dmg }
+		if tarSuffixes.contains(where: { name.hasSuffix($0) }) { return .tar }
+		return nil
+	}
+
+	/// Whether the address is one Tidemark downloads from.
+	static func isAllowed(_ url: URL) -> Bool {
+		url.scheme?.lowercased() == "https" && url.host?.lowercased() == "github.com"
+	}
+
+	/// The single asset that fits, or `nil` if none does or several could.
+	static func pick(_ assets: [GitHubAsset], machine: Machine) -> GitHubAsset? {
+		var candidates: [(asset: GitHubAsset, score: Int, format: Int)] = []
+
+		for asset in assets {
+			guard let format = format(of: asset.name), asset.size <= maximumSize, isAllowed(asset.downloadURL) else { continue }
+
+			let tokens = Set(asset.name.lowercased().split(whereSeparator: { !$0.isLetter && !$0.isNumber }).map(String.init))
+			guard tokens.isDisjoint(with: otherSystems) else { continue }
+			// A disk image is a Mac file by itself, an archive has to say so.
+			guard format == .dmg || !tokens.isDisjoint(with: macNames) else { continue }
+
+			let namesArm = !tokens.isDisjoint(with: armNames)
+			let namesIntel = !tokens.isDisjoint(with: intelNames)
+			let score: Int
+			if namesArm && namesIntel || tokens.contains("universal") {
+				score = 1
+			} else if namesArm || namesIntel {
+				guard namesArm == (machine == .arm64) else { continue }
+				score = 2
+			} else {
+				score = 0
+			}
+			candidates.append((asset, score, format.rawValue))
+		}
+
+		let ranked = candidates.sorted { ($0.score, $0.format) > ($1.score, $1.format) }
+		guard let best = ranked.first else { return nil }
+		if ranked.count > 1, ranked[1].score == best.score, ranked[1].format == best.format { return nil }
+		return best.asset
 	}
 }

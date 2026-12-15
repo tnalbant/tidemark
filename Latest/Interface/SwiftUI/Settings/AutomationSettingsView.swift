@@ -68,7 +68,7 @@ struct AutomationSettingsView: View {
 				Picker(NSLocalizedString("AutoInstallModePicker", value: "Install updates automatically", comment: "Label of the settings popup choosing which apps Tidemark updates by itself."), selection: self.autoInstallModeBinding) {
 					Text(NSLocalizedString("AutoInstallModeOff", value: "Off", comment: "Automatic install scope: no app.")).tag(AutoInstallSettings.Mode.off)
 					Text(NSLocalizedString("AutoInstallModeChosen", value: "Chosen Apps", comment: "Automatic install scope: only the apps switched on in their details.")).tag(AutoInstallSettings.Mode.chosen)
-					Text(NSLocalizedString("AutoInstallModeAll", value: "All Eligible Apps", comment: "Automatic install scope: every app updated through Sparkle or Homebrew.")).tag(AutoInstallSettings.Mode.all)
+					Text(NSLocalizedString("AutoInstallModeAll", value: "All Eligible Apps", comment: "Automatic install scope: every app updated through Sparkle, Homebrew or GitHub.")).tag(AutoInstallSettings.Mode.all)
 				}
 				if !self.checksAutomatically && self.autoInstallMode != .off {
 					Text(NSLocalizedString("AutoInstallNeedsChecks", value: "Turn on automatic update checks in Settings for this to work.", comment: "Added below the automatic install toggle when automatic update checks are off."))
@@ -166,7 +166,7 @@ struct AutomationSettingsView: View {
 			}
 			Button(NSLocalizedString("CancelAction", comment: ""), role: .cancel) {}
 		} message: {
-			Text(NSLocalizedString("AutoInstallAllConfirmMessage", value: "Apps updated through Sparkle or Homebrew will be updated without asking, including updates already waiting. Each update needs a matching developer signature and a backup, and waits while the app is open or during quiet hours. You can leave an app out in its details.", comment: "Message of the alert confirming that every eligible app is updated automatically."))
+			Text(NSLocalizedString("AutoInstallAllConfirmMessage", value: "Apps updated through Sparkle, Homebrew or GitHub will be updated without asking, including updates already waiting. Each update needs a matching developer signature and a backup, and waits while the app is open or during quiet hours. You can leave an app out in its details.", comment: "Message of the alert confirming that every eligible app is updated automatically."))
 		}
 		.onReceive(self.publisher(.automationSettingsDidChange)) { _ in
 			// The menu bar and other windows change these settings too.
@@ -196,9 +196,9 @@ struct AutomationSettingsView: View {
 		case .all:
 			let count = AutoInstallSettings.excludedCount
 			if count == 0 {
-				return NSLocalizedString("AutoInstallModeAllText", value: "Every app updated through Sparkle or Homebrew is updated automatically. Leave an app out in its details.", comment: "Settings note when every eligible app is updated automatically.")
+				return NSLocalizedString("AutoInstallModeAllText", value: "Every app updated through Sparkle, Homebrew or GitHub is updated automatically. Leave an app out in its details.", comment: "Settings note when every eligible app is updated automatically.")
 			}
-			return String(format: NSLocalizedString("AutoInstallModeAllExcluded", value: "Every app updated through Sparkle or Homebrew is updated automatically, except %d left out in their details.", comment: "Settings note. The placeholder is the number of apps left out of automatic installs."), count)
+			return String(format: NSLocalizedString("AutoInstallModeAllExcluded", value: "Every app updated through Sparkle, Homebrew or GitHub is updated automatically, except %d left out in their details.", comment: "Settings note. The placeholder is the number of apps left out of automatic installs."), count)
 		}
 	}
 

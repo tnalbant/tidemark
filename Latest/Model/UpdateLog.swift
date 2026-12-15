@@ -11,13 +11,14 @@ struct UpdateLogEntry: Codable, Equatable, Identifiable {
 
 	/// The updater that installed the update.
 	enum Method: String, Codable {
-		case sparkle, homebrew
+		case sparkle, homebrew, github
 
 		/// The localized name of the updater.
 		var title: String {
 			switch self {
 			case .sparkle: NSLocalizedString("SparkleSource", value: "Sparkle", comment: "Source badge for apps updated through Sparkle.")
 			case .homebrew: NSLocalizedString("HomebrewSource", comment: "The source name of apps checked via the Homebrew package manager.")
+			case .github: NSLocalizedString("GitHubSource", value: "GitHub", comment: "Source badge for apps checked through a GitHub repository.")
 			}
 		}
 	}
