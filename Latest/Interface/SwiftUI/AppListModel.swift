@@ -114,6 +114,8 @@ final class AppListModel: NSObject, Observer {
 	private(set) var statusText = ""
 	private(set) var updatableCount = 0
 	var canUpdateAll: Bool { self.updatableCount > 0 }
+	/// How many visible apps have an update that is installed in the App Store.
+	private(set) var appStoreUpdateCount = 0
 	/// The selected apps "Update Selected" would update.
 	private(set) var selectedUpdatableApps: [App] = []
 	var selectedUpdatableCount: Int { self.selectedUpdatableApps.count }
@@ -224,6 +226,11 @@ final class AppListModel: NSObject, Observer {
 		for app in self.provider.updatableApps where !app.isUpdating {
 			app.performUpdate(isBulkUpdate: true)
 		}
+	}
+
+	/// Opens the App Store's updates page, where its apps are updated.
+	func openAppStoreUpdates() {
+		AppStoreAutoUpdate.openUpdatesPage()
 	}
 
 	/// Updates the selected apps that have an update Tidemark can install.
@@ -369,6 +376,7 @@ final class AppListModel: NSObject, Observer {
 		}
 		self.statusText = text
 		self.updatableCount = self.provider.updatableApps.count
+		self.appStoreUpdateCount = AppStoreAutoUpdate.appsWithUpdates(in: self.provider).count
 		self.refreshSelectedUpdatable()
 		self.emptyState = sections.isEmpty ? self.resolveEmptyState(query: query, status: status) : nil
 		self.reportSelection()

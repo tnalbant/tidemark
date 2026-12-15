@@ -203,7 +203,23 @@ struct SidebarView: View {
 					.fixedSize()
 					.help(NSLocalizedString("UpdateAllToolbarItemToolTip", value: "Update all Apps", comment: "Tool tip of a toolbar button that performs updates for all apps with update available"))
 			}
+			if section.isUpdates && self.model.appStoreUpdateCount > 0 {
+				Button(self.appStoreUpdatesTitle(short: shortTitles)) { self.model.openAppStoreUpdates() }
+					.buttonStyle(.plain)
+					.foregroundStyle(Color(nsColor: Theme.Color.accentText))
+					.lineLimit(1)
+					.fixedSize()
+					.help(NSLocalizedString("AppStoreUpdatesToolTip", value: "Open the updates page of the App Store, where these apps are updated", comment: "Tool tip of the button that opens the App Store's updates page."))
+			}
 		}
+	}
+
+	private func appStoreUpdatesTitle(short: Bool) -> String {
+		let count = self.model.appStoreUpdateCount
+		if short {
+			return String(format: NSLocalizedString("AppStoreUpdatesShortCount", value: "App Store (%d)", comment: "Short title of the button that opens the App Store's updates page in a narrow sidebar. The placeholder is the number of App Store updates."), count)
+		}
+		return String(format: NSLocalizedString("AppStoreUpdatesCount", value: "Update in App Store (%d)", comment: "Button that opens the App Store's updates page. The placeholder is the number of App Store updates."), count)
 	}
 
 	private var shortUpdateAllTitle: String {

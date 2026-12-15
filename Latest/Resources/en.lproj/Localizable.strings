@@ -657,3 +657,45 @@
 
 /* Button that attaches the entered GitHub repository. */
 "ManualSourceAddButton" = "Add";
+
+/* Tool tip of the button that opens the App Store's updates page. */
+"AppStoreUpdatesToolTip" = "Open the updates page of the App Store, where these apps are updated";
+
+/* Short title of the button that opens the App Store's updates page in a narrow sidebar. The placeholder is the number of App Store updates. */
+"AppStoreUpdatesShortCount" = "App Store (%d)";
+
+/* Button that opens the App Store's updates page. The placeholder is the number of App Store updates. */
+"AppStoreUpdatesCount" = "Update in App Store (%d)";
+
+/* Label of the row showing whether the App Store installs updates by itself. */
+"AppStoreAutoUpdateTitle" = "App Store automatic updates";
+
+/* Value shown when the App Store's automatic updates are on. */
+"AppStoreAutoUpdateOn" = "On";
+
+/* Value shown when the App Store's automatic updates are off. */
+"AppStoreAutoUpdateOff" = "Off";
+
+/* Value shown when the state of the App Store's automatic updates cannot be read. */
+"AppStoreAutoUpdateUnknown" = "Unknown";
+
+/* Note shown when a configuration profile sets the App Store's automatic updates. */
+"AppStoreAutoUpdateManagedNote" = "Your organization manages this setting.";
+
+/* Note shown when the App Store's automatic updates are on. */
+"AppStoreAutoUpdateOnNote" = "The App Store updates its apps in the background without asking for a password.";
+
+/* Note shown when the App Store's automatic updates are off or unknown, telling where to turn them on. */
+"AppStoreAutoUpdateOffNote" = "Turn on App Store > Settings > Automatic Updates to have App Store apps updated in the background without a password.";
+
+/* Button opening the App Store so its automatic updates can be turned on. */
+"AppStoreAutoUpdateOpenAction" = "Open App Store";
+
+/* Settings button opening the App Store's updates page. */
+"AppStoreShowUpdatesAction" = "Show Updates in App Store";
+
+/* Settings section title. */
+"AppStoreSection" = "Mac App Store";
+
+/* Explanation below the Mac App Store settings section. */
+"AppStoreSectionNote" = "Tidemark checks App Store apps for updates, but the App Store installs them.";

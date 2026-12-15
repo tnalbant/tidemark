@@ -5,6 +5,7 @@
 - The Touch Bar support was removed.
 - Requires macOS 26 or later.
 - Mac App Store apps are checked again; "Update" opens their App Store page.
+- Shows whether the App Store's own automatic updates are on and how to turn them on, and opens the App Store's updates page with one click when App Store apps have updates.
 
 # Tidemark 0.13
 

@@ -26,6 +26,8 @@ struct AutomationSettingsView: View {
 	@State private var isChecking = false
 	/// Bumped when automatic installs change, so the count in the footer is read again.
 	@State private var autoInstallRevision = 0
+	@State private var appStoreState = AppStoreAutoUpdate.State.unknown
+	@State private var appStoreIsManaged = false
 
 	private let timer = Timer.publish(every: 30, on: .main, in: .common).autoconnect()
 
@@ -86,6 +88,25 @@ struct AutomationSettingsView: View {
 				VStack(alignment: .leading, spacing: 4) {
 					self.note(NSLocalizedString("QuietHoursNote", value: "Notifications that arrive during quiet hours are sent as one notification when they end.", comment: "Explanation below the quiet hours setting."))
 					self.note(NSLocalizedString("WeeklySummaryNote", value: "A notification listing the updates still waiting, once a week.", comment: "Explanation below the weekly summary setting."))
+				}
+			}
+			Section {
+				LabeledContent(AppStoreAutoUpdate.title) {
+					Text(AppStoreAutoUpdate.valueText(for: self.appStoreState))
+						.foregroundStyle(self.appStoreState == .on ? .secondary : Color(nsColor: Theme.Color.warningText))
+				}
+				HStack {
+					if AppStoreAutoUpdate.offersToOpenAppStore(for: self.appStoreState, isManaged: self.appStoreIsManaged) {
+						Button(AppStoreAutoUpdate.openAppStoreTitle) { AppStoreAutoUpdate.openAppStore() }
+					}
+					Button(NSLocalizedString("AppStoreShowUpdatesAction", value: "Show Updates in App Store", comment: "Settings button opening the App Store's updates page.")) { AppStoreAutoUpdate.openUpdatesPage() }
+				}
+			} header: {
+				Text(NSLocalizedString("AppStoreSection", value: "Mac App Store", comment: "Settings section title."))
+			} footer: {
+				VStack(alignment: .leading, spacing: 4) {
+					self.note(AppStoreAutoUpdate.noteText(for: self.appStoreState, isManaged: self.appStoreIsManaged))
+					self.note(NSLocalizedString("AppStoreSectionNote", value: "Tidemark checks App Store apps for updates, but the App Store installs them.", comment: "Explanation below the Mac App Store settings section."))
 				}
 			}
 			Section {
@@ -284,6 +305,9 @@ struct AutomationSettingsView: View {
 		self.summaryHour = AutomationSettings.weeklySummaryHour
 		self.showsInMenuBar = AutomationSettings.showInMenuBar
 		self.opensAtLogin = SMAppService.mainApp.status == .enabled
+		// Turned on in the App Store, which is read again when Tidemark becomes active.
+		self.appStoreState = AppStoreAutoUpdate.state
+		self.appStoreIsManaged = AppStoreAutoUpdate.isManaged
 	}
 
 	private func refreshScanStatus() {

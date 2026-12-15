@@ -36,6 +36,9 @@ struct DetailView: View {
 							AutoInstallToggle(bundleIdentifier: app.bundleIdentifier)
 								.id(app.bundleIdentifier)
 						}
+						if app.source == .appStore {
+							AppStoreAutoUpdateCard()
+						}
 						self.adoptionCard(app)
 						self.notes(for: app)
 						self.releaseNotes
@@ -579,6 +582,43 @@ private struct AutoInstallToggle: View {
 	}
 }
 
+/// Shows whether the App Store updates its apps by itself, and where to turn that on.
+private struct AppStoreAutoUpdateCard: View {
+	@State private var state = AppStoreAutoUpdate.State.unknown
+	@State private var isManaged = false
+
+	var body: some View {
+		VStack(alignment: .leading, spacing: 6) {
+			HStack(alignment: .firstTextBaseline) {
+				Text(AppStoreAutoUpdate.title)
+				Spacer(minLength: 8)
+				Text(AppStoreAutoUpdate.valueText(for: self.state))
+					.foregroundStyle(self.state == .on ? .secondary : Color(nsColor: Theme.Color.warningText))
+			}
+			Text(AppStoreAutoUpdate.noteText(for: self.state, isManaged: self.isManaged))
+				.font(.caption)
+				.foregroundStyle(.secondary)
+				.fixedSize(horizontal: false, vertical: true)
+			if AppStoreAutoUpdate.offersToOpenAppStore(for: self.state, isManaged: self.isManaged) {
+				Button(AppStoreAutoUpdate.openAppStoreTitle) { AppStoreAutoUpdate.openAppStore() }
+					.controlSize(.small)
+					.padding(.top, 2)
+			}
+		}
+		.padding(16)
+		.frame(maxWidth: .infinity, alignment: .leading)
+		.card()
+		.accessibilityElement(children: .contain)
+		.onAppear { self.reload() }
+		// The user turns the setting on in the App Store and comes back.
+		.onReceive(NotificationCenter.default.publisher(for: NSApplication.didBecomeActiveNotification)) { _ in self.reload() }
+	}
+
+	private func reload() {
+		self.state = AppStoreAutoUpdate.state
+		self.isManaged = AppStoreAutoUpdate.isManaged
+	}
+}
 
 extension LatestError {
 	/// Whether the error comes from checking a GitHub repository.

@@ -630,3 +630,45 @@
 
 /* Button that attaches the entered GitHub repository. */
 "ManualSourceAddButton" = "Ekle";
+
+/* Tool tip of the button that opens the App Store's updates page. */
+"AppStoreUpdatesToolTip" = "Bu uygulamaların güncellendiği App Store güncellemeler sayfasını aç";
+
+/* Short title of the button that opens the App Store's updates page in a narrow sidebar. The placeholder is the number of App Store updates. */
+"AppStoreUpdatesShortCount" = "App Store (%d)";
+
+/* Button that opens the App Store's updates page. The placeholder is the number of App Store updates. */
+"AppStoreUpdatesCount" = "App Store'da Güncelle (%d)";
+
+/* Label of the row showing whether the App Store installs updates by itself. */
+"AppStoreAutoUpdateTitle" = "App Store otomatik güncellemeleri";
+
+/* Value shown when the App Store's automatic updates are on. */
+"AppStoreAutoUpdateOn" = "Açık";
+
+/* Value shown when the App Store's automatic updates are off. */
+"AppStoreAutoUpdateOff" = "Kapalı";
+
+/* Value shown when the state of the App Store's automatic updates cannot be read. */
+"AppStoreAutoUpdateUnknown" = "Bilinmiyor";
+
+/* Note shown when a configuration profile sets the App Store's automatic updates. */
+"AppStoreAutoUpdateManagedNote" = "Bu ayarı kuruluşunuz yönetiyor.";
+
+/* Note shown when the App Store's automatic updates are on. */
+"AppStoreAutoUpdateOnNote" = "App Store kendi uygulamalarını arka planda, parola sormadan günceller.";
+
+/* Note shown when the App Store's automatic updates are off or unknown, telling where to turn them on. */
+"AppStoreAutoUpdateOffNote" = "App Store uygulamalarının arka planda, parola sormadan güncellenmesi için App Store > Ayarlar > Otomatik Güncellemeler'i açın.";
+
+/* Button opening the App Store so its automatic updates can be turned on. */
+"AppStoreAutoUpdateOpenAction" = "App Store'u Aç";
+
+/* Settings button opening the App Store's updates page. */
+"AppStoreShowUpdatesAction" = "Güncellemeleri App Store'da Göster";
+
+/* Settings section title. */
+"AppStoreSection" = "Mac App Store";
+
+/* Explanation below the Mac App Store settings section. */
+"AppStoreSectionNote" = "Tidemark App Store uygulamalarının güncellemelerini denetler; kurulumu App Store yapar.";
