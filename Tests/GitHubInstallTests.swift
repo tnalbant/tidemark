@@ -48,18 +48,45 @@ final class GitHubAssetPickerTests: XCTestCase {
 		XCTAssertEqual(pick(["Tool-darwin.zip"]), "Tool-darwin.zip")
 	}
 
-	func testAnArchiveMustNameTheMac() {
-		XCTAssertNil(pick(["Tool.zip"]))
-		XCTAssertNil(pick(["Tool-1.2.tar.gz"]))
+	func testAnArchiveNextToFilesForOtherSystemsMustNameTheMac() {
+		XCTAssertNil(pick(["Tool.zip", "Tool-linux.tar.gz"]))
+		XCTAssertNil(pick(["Tool-1.2.tar.gz", "Tool-setup.exe"]))
+		XCTAssertNil(pick(["Tool.zip", "tool_1.2_amd64.deb"]))
 		for token in ["mac", "macos", "osx", "darwin", "apple", "universal"] {
-			XCTAssertEqual(pick(["Tool-\(token).zip"]), "Tool-\(token).zip", token)
+			XCTAssertEqual(pick(["Tool-\(token).zip", "Tool-windows.zip"]), "Tool-\(token).zip", token)
 		}
 		// A disk image is a Mac file by itself.
-		XCTAssertEqual(pick(["Tool.dmg"]), "Tool.dmg")
+		XCTAssertEqual(pick(["Tool.dmg", "Tool-windows.zip"]), "Tool.dmg")
+	}
+
+	func testAnArchiveOfAMacOnlyReleaseNeedNotNameTheMac() {
+		XCTAssertEqual(pick(["Tool.zip"]), "Tool.zip")
+		XCTAssertEqual(pick(["Tool-1.2.tar.gz"]), "Tool-1.2.tar.gz")
+		XCTAssertEqual(pick(["Tool_4.1.0.zip", "Tool_4.1.0.zip.sha256"]), "Tool_4.1.0.zip")
+	}
+
+	func testAnArchiveNamedAfterAnAppBundleIsAMacFile() {
+		XCTAssertEqual(pick(["Tool.app.zip", "Tool-linux.tar.gz"]), "Tool.app.zip")
+		XCTAssertEqual(pick(["Tool.app.tar.gz", "Tool-setup.exe"]), "Tool.app.tar.gz")
+	}
+
+	/// Release lists as real projects publish them.
+	func testTypicalReleases() {
+		// A disk image, archives per processor and one for both.
+		XCTAssertEqual(pick(["Tool-arm.zip", "Tool-intel.zip", "Tool.dmg", "Tool.zip"], machine: .arm64), "Tool-arm.zip")
+		XCTAssertEqual(pick(["Tool-arm.zip", "Tool-intel.zip", "Tool.dmg", "Tool.zip"], machine: .x86_64), "Tool-intel.zip")
+		// Delta files and an installer package beside a disk image and an archive.
+		XCTAssertEqual(pick(["Tool112-107.delta", "Tool2.0.5.dmg", "Tool2.0.5.pkg", "Tool2.0.5.zip"]), "Tool2.0.5.zip")
+		// One archive and nothing else.
+		XCTAssertEqual(pick(["Tool.app.zip"]), "Tool.app.zip")
+		// The same archive under two names cannot be told apart.
+		XCTAssertNil(pick(["appcast.xml", "Tool-macos.zip", "Tool-v1.2-macos.zip"]))
+		// A cross-platform release.
+		XCTAssertEqual(pick(["Tool-1.0-arm64.dmg", "Tool-1.0-x64.dmg", "Tool-Setup-1.0.exe", "Tool-1.0.AppImage", "tool_1.0_amd64.deb"], machine: .arm64), "Tool-1.0-arm64.dmg")
 	}
 
 	func testArchitectureNamesAreRecognized() {
-		for name in ["Tool-mac-arm64.zip", "Tool-mac-aarch64.zip", "Tool-mac-silicon.zip", "Tool-mac-applesilicon.zip"] {
+		for name in ["Tool-mac-arm.zip", "Tool-mac-arm64.zip", "Tool-mac-aarch64.zip", "Tool-mac-silicon.zip", "Tool-mac-applesilicon.zip"] {
 			XCTAssertEqual(pick([name], machine: .arm64), name)
 			XCTAssertNil(pick([name], machine: .x86_64), name)
 		}

@@ -469,7 +469,11 @@ enum GitHubAssetPicker {
 	private static let tarSuffixes = [".tar.gz", ".tgz", ".tar.xz", ".tar.bz2"]
 	private static let otherSystems: Set<String> = ["windows", "win", "win32", "win64", "linux", "ubuntu", "debian", "fedora", "freebsd", "android", "ios"]
 	private static let macNames: Set<String> = ["mac", "macos", "osx", "darwin", "apple", "universal"]
-	private static let armNames: Set<String> = ["arm64", "aarch64", "silicon", "applesilicon"]
+	private static let armNames: Set<String> = ["arm", "arm64", "aarch64", "silicon", "applesilicon"]
+	/// Files that only run on another system.
+	private static let otherSystemSuffixes = [".exe", ".msi", ".deb", ".rpm", ".appimage", ".apk", ".snap", ".flatpak"]
+	/// Archives that hold an app bundle by their name, like `Tool.app.zip`.
+	private static let appArchiveSuffixes = [".app.zip"] + tarSuffixes.map { ".app" + $0 }
 	private static let intelNames: Set<String> = ["x86", "x86_64", "x64", "amd64", "intel"]
 
 	private static func format(of name: String) -> Format? {
@@ -485,17 +489,31 @@ enum GitHubAssetPicker {
 		url.scheme?.lowercased() == "https" && url.host?.lowercased() == "github.com"
 	}
 
+	private static func tokens(of name: String) -> Set<String> {
+		Set(name.lowercased().split(whereSeparator: { !$0.isLetter && !$0.isNumber }).map(String.init))
+	}
+
+	/// Whether an asset is meant for another system, by its name or its file type.
+	private static func isForOtherSystem(_ name: String) -> Bool {
+		let lowercased = name.lowercased()
+		return !tokens(of: name).isDisjoint(with: otherSystems) || otherSystemSuffixes.contains { lowercased.hasSuffix($0) }
+	}
+
 	/// The single asset that fits, or `nil` if none does or several could.
 	static func pick(_ assets: [GitHubAsset], machine: Machine) -> GitHubAsset? {
 		var candidates: [(asset: GitHubAsset, score: Int, format: Int)] = []
+		// A release with nothing for another system is a Mac release, so its archives need not say "mac".
+		let isMacOnlyRelease = !assets.contains { isForOtherSystem($0.name) }
 
 		for asset in assets {
 			guard let format = format(of: asset.name), asset.size <= maximumSize, isAllowed(asset.downloadURL) else { continue }
 
-			let tokens = Set(asset.name.lowercased().split(whereSeparator: { !$0.isLetter && !$0.isNumber }).map(String.init))
-			guard tokens.isDisjoint(with: otherSystems) else { continue }
-			// A disk image is a Mac file by itself, an archive has to say so.
-			guard format == .dmg || !tokens.isDisjoint(with: macNames) else { continue }
+			let tokens = tokens(of: asset.name)
+			guard !isForOtherSystem(asset.name) else { continue }
+			// A disk image is a Mac file by itself. An archive has to say so, hold an app by its name,
+			// or come in a release that has nothing for another system.
+			let namesAppBundle = appArchiveSuffixes.contains { asset.name.lowercased().hasSuffix($0) }
+			guard format == .dmg || !tokens.isDisjoint(with: macNames) || namesAppBundle || isMacOnlyRelease else { continue }
 
 			let namesArm = !tokens.isDisjoint(with: armNames)
 			let namesIntel = !tokens.isDisjoint(with: intelNames)

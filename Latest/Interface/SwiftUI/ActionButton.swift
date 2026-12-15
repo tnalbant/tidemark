@@ -10,12 +10,33 @@ struct ActionButton: View {
 	let app: App
 	let prominent: Bool
 
+	/// What the button shows depends on, as values.
+	///
+	/// `App` is a class, and SwiftUI compares a class property by its address. A new snapshot of the app can
+	/// land at the address of an earlier one, and the button would then keep showing the earlier state. These
+	/// values make every change that matters visible to SwiftUI.
+	private let inputs: Inputs
+
 	@State private var model: AppActionModel?
 	@State private var presentedError: Error?
 
 	init(app: App, prominent: Bool) {
 		self.app = app
 		self.prominent = prominent
+		self.inputs = Inputs(app)
+	}
+
+	/// The parts of an app the button depends on.
+	struct Inputs: Equatable {
+		let identifier: App.Bundle.Identifier
+		let updateAvailable: Bool
+		let releaseNotesCacheKey: String
+
+		init(_ app: App) {
+			self.identifier = app.identifier
+			self.updateAvailable = app.updateAvailable
+			self.releaseNotesCacheKey = app.releaseNotesCacheKey
+		}
 	}
 
 	private var state: AppActionState {
@@ -26,9 +47,7 @@ struct ActionButton: View {
 		self.content
 			.onAppear { self.connect() }
 			.onDisappear { self.model?.detach() }
-			.onChange(of: self.app.identifier) { self.connect() }
-			.onChange(of: self.app.updateAvailable) { self.connect() }
-			.onChange(of: self.app.releaseNotesCacheKey) { self.connect() }
+			.onChange(of: self.inputs) { self.connect() }
 			.alert(self.errorTitle, isPresented: Binding(get: { self.presentedError != nil }, set: { if !$0 { self.presentedError = nil } })) {
 				Button(NSLocalizedString("RetryAction", comment: "Button to retry an update in an error dialogue")) { self.model?.retry(self.app) }
 				Button(NSLocalizedString("CancelAction", comment: "Cancel button in an update dialogue"), role: .cancel) {}

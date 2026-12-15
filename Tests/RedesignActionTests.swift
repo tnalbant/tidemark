@@ -121,3 +121,33 @@ final class RedesignActionStateTest: XCTestCase {
 		model.detach()
 	}
 }
+
+final class ActionButtonInputsTest: XCTestCase {
+
+	private let bundle = App.Bundle(version: Version(versionNumber: "1.0", buildNumber: nil), name: "Example", bundleIdentifier: "com.example.inputs", fileURL: URL(fileURLWithPath: "/Applications/Example.app"), source: .github)
+
+	private func update(to version: String) -> App.Update {
+		App.Update(app: self.bundle, remoteVersion: Version(versionNumber: version, buildNumber: nil), minimumOSVersion: nil, source: .github, date: nil, releaseNotes: nil, updateAction: .builtIn(block: { _, _ in }))
+	}
+
+	/// The button follows what an app snapshot says, not which object it is.
+	func testAnUpdateThatArrivesChangesTheInputs() {
+		let before = ActionButton.Inputs(App(bundle: self.bundle, update: nil, isIgnored: false))
+		let after = ActionButton.Inputs(App(bundle: self.bundle, update: .success(self.update(to: "2.0")), isIgnored: false))
+		XCTAssertFalse(before.updateAvailable)
+		XCTAssertTrue(after.updateAvailable)
+		XCTAssertNotEqual(before, after)
+	}
+
+	func testTheSameInformationInANewSnapshotKeepsTheInputs() {
+		let first = ActionButton.Inputs(App(bundle: self.bundle, update: .success(self.update(to: "2.0")), isIgnored: false))
+		let second = ActionButton.Inputs(App(bundle: self.bundle, update: .success(self.update(to: "2.0")), isIgnored: false))
+		XCTAssertEqual(first, second)
+	}
+
+	func testANewerRemoteVersionChangesTheInputs() {
+		let first = ActionButton.Inputs(App(bundle: self.bundle, update: .success(self.update(to: "2.0")), isIgnored: false))
+		let second = ActionButton.Inputs(App(bundle: self.bundle, update: .success(self.update(to: "3.0")), isIgnored: false))
+		XCTAssertNotEqual(first, second)
+	}
+}
