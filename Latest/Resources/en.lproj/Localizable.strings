@@ -207,7 +207,6 @@
 "NoSearchResultsTitle" = "No matching apps";
 "NoUpdateChecksYet" = "No update check has run yet";
 "NoUpdatesDescription" = "Check your installed apps for available updates.";
-"NotificationsAllowedStatus" = "System notifications are allowed";
 "NotificationsDeniedStatus" = "Notifications are blocked";
 "NotificationsNotDeterminedStatus" = "Permission has not been requested";
 "NotificationsProvisionalStatus" = "Notifications are delivered quietly";
@@ -219,7 +218,6 @@
 "ShowInMenuBar" = "Show Tidemark in the menu bar";
 "SparkleSource" = "Sparkle";
 "StartupSection" = "Startup";
-"StatusSection" = "Status";
 "UpdateAllToolbarItemTitle" = "Update All";
 "UpdateSomeAppsCount" = "Update %d Apps";
 "UpdatesAvailable" = "%d updates available";
@@ -394,12 +392,6 @@
 "GenericChangelogSelectedVersion" = "This is a general changelog and may not be specific to the selected version (%@).";
 
 "ReleaseDateTooltip" = "Release date";
-"LocationColumnTitle" = "Location";
-"AppCountColumnTitle" = "App count";
-"DirectoryActionsAccessibilityLabel" = "Directory actions";
-"DirectoryActionsAccessibilityHelp" = "Add or remove an application directory.";
-"AddDirectoryAction" = "Add directory";
-"RemoveDirectoryAction" = "Remove selected directory";
 "AppCountTooltip" = "%d apps";
 "SystemApplicationsLocation" = "System applications";
 "SystemApplicationsLocationWithPath" = "System applications (%@)";
@@ -565,9 +557,6 @@
 
 /* Label before the hour of the weekly summary. */
 "WeeklySummaryTime" = "Time";
-
-/* Settings section title. */
-"QuietAndSummarySection" = "Quiet Hours and Summary";
 
 /* Explanation below the quiet hours setting. */
 "QuietHoursNote" = "Notifications that arrive during quiet hours are sent as one notification when they end.";
@@ -829,9 +818,6 @@
 /* Button opening the App Store so its automatic updates can be turned on. */
 "AppStoreAutoUpdateOpenAction" = "Open App Store";
 
-/* Settings button opening the App Store's updates page. */
-"AppStoreShowUpdatesAction" = "Show Updates in App Store";
-
 /* Settings section title. */
 "AppStoreSection" = "Mac App Store";
 
@@ -993,3 +979,33 @@
 
 /* Explains the group of apps nothing can check in the overview. */
 "OverviewUncheckedText" = "No source knows a newest version of these apps. If you know an app's GitHub page, you can add it.";
+
+/* Settings tab title for notifications, quiet hours and the weekly summary. */
+"NotificationsSettingsTab" = "Notifications";
+
+/* Explanation below the setting for update notifications, which cannot be used while automatic update checks are off. Automation is the name of a settings tab. */
+"NotifyNeedsChecks" = "Automatic update checks are off. Turn them on in Automation first.";
+
+/* Settings section title above the kinds of apps the list shows. */
+"ListedAppsSection" = "Show in the List";
+
+/* Explanation below the settings for the kinds of apps the list shows. */
+"ListedAppsNote" = "Limited support: Tidemark finds new versions, but the information can be incomplete. Unsupported: no source tells Tidemark about new versions.";
+
+/* Settings section title above the folders Tidemark looks for apps in. */
+"AppFoldersSection" = "App Folders";
+
+/* Explanation below the folders Tidemark looks for apps in. */
+"AppFoldersNote" = "Tidemark checks the apps in these folders and in the folders inside them.";
+
+/* Settings button that opens a panel to choose another folder with apps. */
+"AddFolderAction" = "Add Folder…";
+
+/* Settings button that takes a folder off the list of app folders. The folder itself stays. */
+"RemoveFolderAction" = "Remove";
+
+/* Accessibility label of the button that takes a folder off the list of app folders. The placeholder is the name of the folder. */
+"RemoveFolderAccessibilityLabel" = "Remove %@";
+
+/* Shown next to an app folder that does not exist or cannot be opened right now. */
+"FolderMissing" = "Not found";

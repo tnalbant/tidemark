@@ -102,7 +102,7 @@ struct AppRowView: View {
 					if self.row.isIntelOnly {
 						Text(NSLocalizedString("IntelOnlyBadge", value: "Intel", comment: "Small badge in the app list for apps built only for Intel Macs."))
 							.font(.system(size: 10, weight: .semibold))
-							.foregroundStyle(Color(nsColor: Theme.Color.warningText))
+							.foregroundStyle(.warningText)
 							.padding(.horizontal, 6)
 							.padding(.vertical, 1)
 							.background(Color(nsColor: Theme.Color.warningText).opacity(0.12), in: .capsule)
@@ -119,7 +119,7 @@ struct AppRowView: View {
 					}
 				}
 				.font(.system(size: 11.5))
-				.foregroundStyle(Color(nsColor: Theme.Color.secondaryText))
+				.foregroundStyle(.secondaryText)
 			}
 			.frame(maxWidth: .infinity, alignment: .leading)
 			.accessibilityElement(children: .combine)

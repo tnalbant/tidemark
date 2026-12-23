@@ -12,10 +12,10 @@ final class SettingsWindowManager {
 
 	/// The tabs in their order.
 	enum Tab: Int {
-		case general, automation, hidden, locations
+		case general, automation, notifications, hidden, locations
 	}
 
-	private static let contentSize = NSSize(width: 500, height: 480)
+	private static let contentSize = NSSize(width: 500, height: 520)
 	private var windowController: NSWindowController?
 
 	@MainActor
@@ -32,9 +32,10 @@ final class SettingsWindowManager {
 			tabs.addTabViewItem(item)
 		}
 		add(GeneralSettingsView(), label: SettingsStrings.table("JNL-bS-gzr.title", "General"), symbol: "gearshape")
-		add(AutomationSettingsView(), label: NSLocalizedString("AutomationSettingsTab", value: "Automation", comment: "Settings tab title for background checks and the menu bar item."), symbol: "clock.arrow.circlepath")
+		add(AutomationSettingsView(), label: NSLocalizedString("AutomationSettingsTab", value: "Automation", comment: "Settings tab title for background checks and the menu bar item."), symbol: "clock")
+		add(NotificationSettingsView(), label: NSLocalizedString("NotificationsSettingsTab", value: "Notifications", comment: "Settings tab title for notifications, quiet hours and the weekly summary."), symbol: "bell")
 		add(HiddenAppsSettingsView(), label: NSLocalizedString("HiddenSettingsTab", value: "Hidden", comment: "Settings tab title for skipped versions, snoozed updates and ignored apps."), symbol: "eye.slash")
-		add(LocationsSettingsView(), label: SettingsStrings.table("MRG-cS-c2g.title", "Locations"), symbol: "externaldrive")
+		add(LocationsSettingsView(), label: SettingsStrings.table("MRG-cS-c2g.title", "Locations"), symbol: "folder")
 		return tabs
 	}
 

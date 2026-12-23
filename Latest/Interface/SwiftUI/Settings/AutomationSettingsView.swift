@@ -5,19 +5,10 @@
 
 import SwiftUI
 import Combine
-import UserNotifications
 
 struct AutomationSettingsView: View {
 	@State private var checksAutomatically = false
 	@State private var interval = 24
-	@State private var notifies = false
-	@State private var quietHoursOn = false
-	@State private var quietStart = 22
-	@State private var quietEnd = 8
-	@State private var weeklySummaryOn = false
-	@State private var summaryWeekday = 2
-	@State private var summaryHour = 10
-	@State private var notificationStatus: UNAuthorizationStatus?
 	@State private var lastCheckText = ""
 	@State private var nextCheckText = ""
 	@State private var isChecking = false
@@ -40,26 +31,20 @@ struct AutomationSettingsView: View {
 					}
 				}
 				.disabled(!self.checksAutomatically)
-				Toggle(NSLocalizedString("NotifyAboutUpdates", value: "Notify me when updates are available", comment: "Settings checkbox for update notifications."), isOn: self.notifyBinding)
-					.disabled(!self.checksAutomatically)
-				if let status = self.notificationStatus {
-					HStack {
-						Text(self.text(for: status))
-							.font(.caption)
-							.foregroundStyle(status == .denied ? .orange : .secondary)
-						Spacer()
-						if status == .denied {
-							Button(NSLocalizedString("OpenNotificationSettings", value: "Open Settings", comment: "Button opening macOS notification settings.")) { self.openNotificationSettings() }
-								.controlSize(.small)
-						}
-					}
+				LabeledContent {
+					Button(self.isChecking
+						? NSLocalizedString("CheckingNowAction", value: "Checking…", comment: "Button title while an update check is running.")
+						: NSLocalizedString("CheckNowAction", value: "Check Now", comment: "Settings button that starts an update check immediately.")) { self.checkNow() }
+						.buttonStyle(.quiet)
+						.disabled(self.isChecking)
+				} label: {
+					Text(self.lastCheckText)
+					Text(self.nextCheckText)
 				}
 			} header: {
 				Text(NSLocalizedString("BackgroundChecksSection", value: "Background Checks", comment: "Settings section title."))
 			} footer: {
-				VStack(alignment: .leading, spacing: 4) {
-					self.note(NSLocalizedString("BackgroundChecksNote", value: "Checks run while Tidemark is open. Closing the window keeps it running in the menu bar.", comment: "Explanation below the automatic update check setting."))
-				}
+				SettingsNote(NSLocalizedString("BackgroundChecksNote", value: "Checks run while Tidemark is open. Closing the window keeps it running in the menu bar.", comment: "Explanation below the automatic update check setting."))
 			}
 			Section {
 				Picker(NSLocalizedString("AutoInstallModePicker", value: "Install updates automatically", comment: "Label of the settings popup choosing which apps Tidemark updates by itself."), selection: self.autoInstallModeBinding) {
@@ -69,72 +54,37 @@ struct AutomationSettingsView: View {
 				}
 				if !self.checksAutomatically && self.autoInstallMode != .off {
 					Text(NSLocalizedString("AutoInstallNeedsChecks", value: "Turn on automatic update checks in Settings for this to work.", comment: "Added below the automatic install toggle when automatic update checks are off."))
-						.font(.caption)
-						.foregroundStyle(Color(nsColor: Theme.Color.warningText))
+						.font(.system(size: 12))
+						.foregroundStyle(.warningText)
 				}
 			} header: {
 				Text(NSLocalizedString("AutoInstallSection", value: "Automatic Installs", comment: "Settings section title."))
 			} footer: {
 				VStack(alignment: .leading, spacing: 4) {
-					self.note(self.autoInstallText)
+					SettingsNote(self.autoInstallText)
 					if self.autoInstallMode != .off {
-						self.note(NSLocalizedString("AutoInstallNote", value: "Only when the developer's signature matches the installed app and a backup was made. Not during quiet hours or while the app is open.", comment: "Explanation below the automatic install toggle."))
+						SettingsNote(NSLocalizedString("AutoInstallNote", value: "Only when the developer's signature matches the installed app and a backup was made. Not during quiet hours or while the app is open.", comment: "Explanation below the automatic install toggle."))
 					}
-				}
-			}
-			Section {
-				Toggle(NSLocalizedString("QuietHours", value: "Quiet hours", comment: "Settings checkbox for the time range without notifications."), isOn: self.quietHoursBinding)
-				Picker(NSLocalizedString("QuietHoursFrom", value: "From", comment: "Label before the hour quiet hours begin."), selection: self.quietStartBinding) {
-					ForEach(0..<24, id: \.self) { hour in Text(self.hourTitle(for: hour)).tag(hour) }
-				}
-				.disabled(!self.quietHoursOn)
-				Picker(NSLocalizedString("QuietHoursTo", value: "To", comment: "Label before the hour quiet hours end."), selection: self.quietEndBinding) {
-					ForEach(0..<24, id: \.self) { hour in Text(self.hourTitle(for: hour)).tag(hour) }
-				}
-				.disabled(!self.quietHoursOn)
-				Toggle(NSLocalizedString("WeeklySummary", value: "Weekly summary", comment: "Settings checkbox for the weekly notification."), isOn: self.weeklySummaryBinding)
-				Picker(NSLocalizedString("WeeklySummaryDay", value: "Day", comment: "Label before the weekday of the weekly summary."), selection: self.summaryWeekdayBinding) {
-					ForEach(self.orderedWeekdays, id: \.self) { weekday in Text(Calendar.current.weekdaySymbols[weekday - 1]).tag(weekday) }
-				}
-				.disabled(!self.weeklySummaryOn)
-				Picker(NSLocalizedString("WeeklySummaryTime", value: "Time", comment: "Label before the hour of the weekly summary."), selection: self.summaryHourBinding) {
-					ForEach(0..<24, id: \.self) { hour in Text(self.hourTitle(for: hour)).tag(hour) }
-				}
-				.disabled(!self.weeklySummaryOn)
-			} header: {
-				Text(NSLocalizedString("QuietAndSummarySection", value: "Quiet Hours and Summary", comment: "Settings section title."))
-			} footer: {
-				VStack(alignment: .leading, spacing: 4) {
-					self.note(NSLocalizedString("QuietHoursNote", value: "Notifications that arrive during quiet hours are sent as one notification when they end.", comment: "Explanation below the quiet hours setting."))
-					self.note(NSLocalizedString("WeeklySummaryNote", value: "A notification listing the updates still waiting, once a week.", comment: "Explanation below the weekly summary setting."))
 				}
 			}
 			Section {
 				LabeledContent(AppStoreAutoUpdate.title) {
-					Text(AppStoreAutoUpdate.valueText(for: self.appStoreState))
-						.foregroundStyle(self.appStoreState == .on ? .secondary : Color(nsColor: Theme.Color.warningText))
-				}
-				HStack {
-					if AppStoreAutoUpdate.offersToOpenAppStore(for: self.appStoreState, isManaged: self.appStoreIsManaged) {
-						Button(AppStoreAutoUpdate.openAppStoreTitle) { AppStoreAutoUpdate.openAppStore() }
+					HStack(spacing: 10) {
+						Text(AppStoreAutoUpdate.valueText(for: self.appStoreState))
+							.foregroundStyle(self.appStoreState == .on ? .secondaryText : .warningText)
+						if AppStoreAutoUpdate.offersToOpenAppStore(for: self.appStoreState, isManaged: self.appStoreIsManaged) {
+							Button(AppStoreAutoUpdate.openAppStoreTitle) { AppStoreAutoUpdate.openAppStore() }
+								.buttonStyle(.quiet)
+						}
 					}
-					Button(NSLocalizedString("AppStoreShowUpdatesAction", value: "Show Updates in App Store", comment: "Settings button opening the App Store's updates page.")) { AppStoreAutoUpdate.openUpdatesPage() }
 				}
 			} header: {
 				Text(NSLocalizedString("AppStoreSection", value: "Mac App Store", comment: "Settings section title."))
 			} footer: {
 				VStack(alignment: .leading, spacing: 4) {
-					self.note(AppStoreAutoUpdate.noteText(for: self.appStoreState, isManaged: self.appStoreIsManaged))
-					self.note(NSLocalizedString("AppStoreSectionNote", value: "Tidemark checks App Store apps for updates, but the App Store installs them.", comment: "Explanation below the Mac App Store settings section."))
+					SettingsNote(AppStoreAutoUpdate.noteText(for: self.appStoreState, isManaged: self.appStoreIsManaged))
+					SettingsNote(NSLocalizedString("AppStoreSectionNote", value: "Tidemark checks App Store apps for updates, but the App Store installs them.", comment: "Explanation below the Mac App Store settings section."))
 				}
-			}
-			Section(NSLocalizedString("StatusSection", value: "Status", comment: "Settings section title.")) {
-				Text(self.lastCheckText).foregroundStyle(.secondary)
-				Text(self.nextCheckText).foregroundStyle(.secondary)
-				Button(self.isChecking
-					? NSLocalizedString("CheckingNowAction", value: "Checking…", comment: "Button title while an update check is running.")
-					: NSLocalizedString("CheckNowAction", value: "Check Now", comment: "Settings button that starts an update check immediately.")) { self.checkNow() }
-					.disabled(self.isChecking)
 			}
 		}
 		.formStyle(.grouped)
@@ -161,7 +111,6 @@ struct AutomationSettingsView: View {
 			self.refreshScanStatus()
 		}
 		.onReceive(self.publisher(NSApplication.didBecomeActiveNotification)) { _ in self.reloadSettings() }
-		.onReceive(self.publisher(.notificationAuthorizationStatusDidChange)) { _ in self.refreshNotificationStatus() }
 	}
 
 	private func publisher(_ name: Notification.Name) -> some Publisher<Notification, Never> {
@@ -201,10 +150,6 @@ struct AutomationSettingsView: View {
 		})
 	}
 
-	private func note(_ text: String) -> some View {
-		Text(text).font(.caption).foregroundStyle(.secondary)
-	}
-
 	// MARK: - Settings
 
 	private var automaticBinding: Binding<Bool> {
@@ -224,85 +169,10 @@ struct AutomationSettingsView: View {
 		})
 	}
 
-	private var notifyBinding: Binding<Bool> {
-		Binding(get: { self.notifies }, set: { value in
-			self.notifies = value
-			AutomationSettings.notifyAboutUpdates = value
-			if value {
-				UpdateNotifier.shared.requestAuthorizationIfNeeded()
-			}
-		})
-	}
-
-	private var quietHoursBinding: Binding<Bool> {
-		Binding(get: { self.quietHoursOn }, set: { value in
-			self.quietHoursOn = value
-			AutomationSettings.quietHoursEnabled = value
-			if value {
-				UpdateNotifier.shared.requestAuthorizationIfNeeded()
-			}
-		})
-	}
-
-	private var quietStartBinding: Binding<Int> {
-		Binding(get: { self.quietStart }, set: { value in
-			self.quietStart = value
-			AutomationSettings.quietHoursStart = value
-		})
-	}
-
-	private var quietEndBinding: Binding<Int> {
-		Binding(get: { self.quietEnd }, set: { value in
-			self.quietEnd = value
-			AutomationSettings.quietHoursEnd = value
-		})
-	}
-
-	private var weeklySummaryBinding: Binding<Bool> {
-		Binding(get: { self.weeklySummaryOn }, set: { value in
-			self.weeklySummaryOn = value
-			AutomationSettings.weeklySummaryEnabled = value
-			if value {
-				UpdateNotifier.shared.requestAuthorizationIfNeeded()
-			}
-		})
-	}
-
-	private var summaryWeekdayBinding: Binding<Int> {
-		Binding(get: { self.summaryWeekday }, set: { value in
-			self.summaryWeekday = value
-			AutomationSettings.weeklySummaryWeekday = value
-		})
-	}
-
-	private var summaryHourBinding: Binding<Int> {
-		Binding(get: { self.summaryHour }, set: { value in
-			self.summaryHour = value
-			AutomationSettings.weeklySummaryHour = value
-		})
-	}
-
-	/// The weekdays, starting with the first day of the week in the user's calendar.
-	private var orderedWeekdays: [Int] {
-		let first = Calendar.current.firstWeekday
-		return (0..<7).map { (first - 1 + $0) % 7 + 1 }
-	}
-
-	/// A localized time such as 22:00 or 10 PM for the hour.
-	private func hourTitle(for hour: Int) -> String {
-		let calendar = Calendar.current
-		let formatter = DateFormatter()
-		formatter.calendar = calendar
-		formatter.setLocalizedDateFormatFromTemplate("jm")
-		let date = calendar.date(bySettingHour: hour, minute: 0, second: 0, of: Date()) ?? Date()
-		return formatter.string(from: date)
-	}
-
 	// MARK: - State
 
 	private func reloadState() {
 		self.reloadSettings()
-		self.refreshNotificationStatus()
 		self.refreshScanStatus()
 	}
 
@@ -310,13 +180,6 @@ struct AutomationSettingsView: View {
 	private func reloadSettings() {
 		self.checksAutomatically = AutomationSettings.automaticallyChecksForUpdates
 		self.interval = AutomationSettings.checkIntervalHours
-		self.notifies = AutomationSettings.notifyAboutUpdates
-		self.quietHoursOn = AutomationSettings.quietHoursEnabled
-		self.quietStart = AutomationSettings.quietHoursStart
-		self.quietEnd = AutomationSettings.quietHoursEnd
-		self.weeklySummaryOn = AutomationSettings.weeklySummaryEnabled
-		self.summaryWeekday = AutomationSettings.weeklySummaryWeekday
-		self.summaryHour = AutomationSettings.weeklySummaryHour
 		self.autoInstallMode = AutoInstallSettings.mode
 		// Turned on in the App Store, which is read again when Tidemark becomes active.
 		self.appStoreState = AppStoreAutoUpdate.state
@@ -346,33 +209,6 @@ struct AutomationSettingsView: View {
 		guard !UpdateCheckCoordinator.shared.isChecking else { return }
 		UpdateCheckCoordinator.shared.run()
 		self.refreshScanStatus()
-	}
-
-	private func refreshNotificationStatus() {
-		UNUserNotificationCenter.current().getNotificationSettings { settings in
-			let status = settings.authorizationStatus
-			DispatchQueue.main.async { self.notificationStatus = status }
-		}
-	}
-
-	private func openNotificationSettings() {
-		guard let url = URL(string: "x-apple.systempreferences:com.apple.Notifications-Settings.extension") else { return }
-		NSWorkspace.shared.open(url)
-	}
-
-	private func text(for status: UNAuthorizationStatus) -> String {
-		switch status {
-		case .authorized, .ephemeral:
-			NSLocalizedString("NotificationsAllowedStatus", value: "System notifications are allowed", comment: "Notification permission status in settings.")
-		case .denied:
-			NSLocalizedString("NotificationsDeniedStatus", value: "Notifications are blocked", comment: "Notification permission status in settings.")
-		case .notDetermined:
-			NSLocalizedString("NotificationsNotDeterminedStatus", value: "Permission has not been requested", comment: "Notification permission status in settings.")
-		case .provisional:
-			NSLocalizedString("NotificationsProvisionalStatus", value: "Notifications are delivered quietly", comment: "Notification permission status in settings.")
-		@unknown default:
-			""
-		}
 	}
 
 	private func intervalTitle(for hours: Int) -> String {

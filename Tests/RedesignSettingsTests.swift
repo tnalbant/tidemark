@@ -3,6 +3,7 @@
 //  LatestTests
 //
 
+import UserNotifications
 import XCTest
 @testable import Latest
 
@@ -13,12 +14,33 @@ final class RedesignSettingsTest: XCTestCase {
 		XCTAssertEqual(tabs.tabViewItems.map(\.label), [
 			SettingsStrings.table("JNL-bS-gzr.title", "General"),
 			NSLocalizedString("AutomationSettingsTab", value: "Automation", comment: ""),
+			NSLocalizedString("NotificationsSettingsTab", value: "Notifications", comment: ""),
 			NSLocalizedString("HiddenSettingsTab", value: "Hidden", comment: ""),
 			SettingsStrings.table("MRG-cS-c2g.title", "Locations")
 		])
 		XCTAssertEqual(tabs.tabStyle, .toolbar)
 		// The details open the automation tab by its position.
 		XCTAssertEqual(tabs.tabViewItems[SettingsWindowManager.Tab.automation.rawValue].label, NSLocalizedString("AutomationSettingsTab", value: "Automation", comment: ""))
+	}
+
+	/// The settings speak up only when something about the permission needs attention.
+	func testAllowedNotificationsNeedNoText() {
+		XCTAssertNil(NotificationSettingsView.text(for: .authorized))
+		for status in [UNAuthorizationStatus.denied, .notDetermined, .provisional] {
+			XCTAssertEqual(NotificationSettingsView.text(for: status)?.isEmpty, false)
+		}
+	}
+
+	func testOnlyAddedFoldersCanBeRemoved() {
+		let key = "directoryPaths"
+		let previous = UserDefaults.standard.stringArray(forKey: key)
+		defer { UserDefaults.standard.set(previous, forKey: key) }
+		UserDefaults.standard.set(["/tmp/Other Apps"], forKey: key)
+		let model = LocationsModel()
+		XCTAssertEqual(model.urls.filter(model.canRemove).map(\.lastPathComponent), ["Other Apps"])
+		for url in model.urls { model.remove(url) }
+		XCTAssertFalse(model.urls.isEmpty, "The folders of the system stay")
+		XCTAssertFalse(model.urls.contains { model.canRemove($0) })
 	}
 
 	func testApplicationFoldersHaveFriendlyNames() {

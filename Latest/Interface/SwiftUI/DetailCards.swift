@@ -73,9 +73,9 @@ struct TrustSymbol: View {
 			case .verified:
 				Image(systemName: "checkmark.seal.fill").foregroundStyle(Color(nsColor: Theme.Color.accentText))
 			case .warning:
-				Image(systemName: "exclamationmark.triangle.fill").foregroundStyle(Color(nsColor: Theme.Color.warningText))
+				Image(systemName: "exclamationmark.triangle.fill").foregroundStyle(.warningText)
 			case .neutral, nil:
-				Image(systemName: "info.circle").foregroundStyle(.secondary)
+				Image(systemName: "info.circle").foregroundStyle(.secondaryText)
 			}
 		}
 		.frame(width: 18)

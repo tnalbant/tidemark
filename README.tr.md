@@ -6,14 +6,14 @@ Tidemark, Mac'inizdeki uygulamaların güncel olup olmadığını denetleyen üc
 
 Tidemark, Max Langer'ın [Latest][1] uygulamasına dayanır. Ayrıntılar aşağıdaki [Teşekkürler](#teşekkürler) bölümünde.
 
-![Tidemark: yüklü uygulamaların listesi ve bir uygulamanın ayrıntıları](docs/screenshot-tr.png)
+![Tidemark: kimin kurduğuna göre gruplanmış güncellemeler ve bir uygulamadaki yenilikler](docs/screenshot-tr.png)
 
 ## Neleri denetler
 
 - **Sparkle kullanan uygulamalar** – uygulamanın kendi Sparkle beslemesini okur (yalnız kararlı kanallar) ve güncellemeyi yerinde kurabilir.
 - **Kendi güncelleyicisi olan uygulamalar** – VS Code tabanlı uygulamalar (`product.json`) ve electron-builder ile yapılmış Electron uygulamaları (`app-update.yml`, genel ve GitHub sağlayıcıları). Tidemark yeni sürümü gösterir ve güncellemeyi yapması için uygulamayı açar.
 - **Homebrew cask'leri** – Homebrew'in gerçekten yönettiği cask'leri denetler ve güncellemeyi Homebrew üzerinden çalıştırabilir.
-- **Mac App Store uygulamaları** – Apple'ın herkese açık sorgu hizmetiyle karşılaştırılır. "Güncelle" uygulamanın App Store sayfasını açar; tek bir düğme de hepsi için App Store'un Güncellemeler sayfasını açar. Tidemark, App Store'un kendi otomatik güncellemelerinin açık olup olmadığını da gösterir.
+- **Mac App Store uygulamaları** – Apple'ın herkese açık sorgu hizmetiyle karşılaştırılır. Güncellemelerini App Store kurar: uygulamanın yanındaki ok onun App Store sayfasını, tek bir bağlantı da hepsi için App Store'un Güncellemeler sayfasını açar. Tidemark, App Store'un kendi otomatik güncellemelerinin açık olup olmadığını da gösterir.
 - **GitHub sürümleri** – diğer her uygulama bir GitHub deposuna bağlanabilir. Bir sürümde açıkça bu Mac'e uyan tek bir indirme varsa (disk görüntüsü, zip ya da tar arşivi) Tidemark onu yerinde kurar; yoksa sürüm sayfasını açar.
 
 Bunların hiçbirinin denetleyemediği uygulamalar, Homebrew kullansanız da kullanmasanız da herkese açık Homebrew kataloğuyla karşılaştırılır. Katalogda daha yeni bir sürüm varsa uygulama "Muhtemelen Eski" bölümünde görünür. Bu yalnız bir ipucudur: Tidemark buna dayanarak hiçbir şey kurmaz ve yalnız listeyi indirir, yani uygulamalarınızın adları Mac'inizden çıkmaz.
@@ -24,12 +24,12 @@ Bunların hiçbirinin denetleyemediği uygulamalar, Homebrew kullansanız da kul
 - Menü çubuğu simgesi, zamanlanmış arka plan denetimleri ve bildirimler.
 - Homebrew ile yalnız denetim değil, güncelleme de.
 - GitHub sürümlerini yerinde kurma; önce indirilenin aynı uygulama, daha yeni sürüm ve aynı geliştiricinin imzasını taşıdığı denetlenir.
-- Her güncellemeden önce yedek, güncelleme geçmişi ve önceki sürüme dönmek için "Geri Al".
+- Güncellemeden önce yer varsa yedek, güncelleme geçmişi ve önceki sürüme dönmek için "Geri Al".
 - İsteğe bağlı otomatik kurulum: kapalı, yalnız seçtiğiniz uygulamalar ya da hariç tuttuklarınız dışında tüm uygun uygulamalar.
 - "Güncel" yalnız bunu kanıtlayan bir taramadan sonra gösterilir. Başarısız ya da yarım kalan taramalar öyle bildirilir; bir tarama ya da Homebrew güncellemesi sonsuza kadar takılı kalamaz.
 - Sürüm biçimi koruması: sürümlerini uygulamadan farklı numaralandıran bir Homebrew cask'i (örneğin yıla göre) yanlış bir güncelleme göstermez.
 - "Bu Sürümü Atla", çıkış tarihi olmayan sürümler için ilk görülme tarihi ve gösterilen sürüme denk gelen GitHub sürüm notları.
-- Gruplanmış kartlar, cam görünümlü kenar çubuğu, açık ve koyu mod, daha iyi kontrast ve VoiceOver etiketleriyle SwiftUI arayüzü.
+- Sade bir SwiftUI arayüzü: kimin kurduğuna göre gruplanan güncellemeler, sürümlerin hemen altında yenilikler, gözden kaçanlar için genel bakış, açık ve koyu mod, daha iyi kontrast ve VoiceOver etiketleri.
 - Uygulama içinden App Store güncellemesi kurma ve ayrıcalıklı kurulum yardımcısı kaldırıldı.
 - Açık bir uygulamanın kapanması gerekiyorsa önce sorar; isterseniz siz kapatınca günceller.
 - Atlanan sürümler, bekletilen güncellemeler ve yoksayılan uygulamalar Ayarlar'da listelenir ve geri getirilebilir.

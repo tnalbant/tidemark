@@ -64,7 +64,8 @@ enum Theme {
 		/// The cards of the detail column.
 		static var card: NSColor { palette(dark: 0x2A2A2D, light: 0xF4F4F6) }
 		static var surface: NSColor { palette(dark: 0x1C1C1E, light: 0xFFFFFF) }
-		static var raisedSurface: NSColor { palette(dark: 0x2C2C2E, light: 0xE9E9EE) }
+		/// The fill of quiet buttons. It stands out from the cards, the sidebar and a selected row.
+		static var raisedSurface: NSColor { palette(dark: 0x3A3A3D, light: 0xDFDFE5) }
 		static var border: NSColor { palette(dark: 0x38383A, light: 0xDCDCE1) }
 	}
 

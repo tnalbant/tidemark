@@ -73,7 +73,7 @@ struct OverviewView: View {
 						.font(.system(size: 24, weight: .bold))
 						.accessibilityAddTraits(.isHeader)
 					Text(NSLocalizedString("OverviewBackupNote", value: "Before Tidemark installs an update, it keeps a copy of the old version for 30 days if there is room for it. You can go back to it.", comment: "Text below the title of the overview. It says that updates can be undone."))
-						.foregroundStyle(Color(nsColor: Theme.Color.secondaryText))
+						.foregroundStyle(.secondaryText)
 						.fixedSize(horizontal: false, vertical: true)
 				}
 				if !self.overview.groups.isEmpty {
@@ -95,7 +95,7 @@ struct OverviewView: View {
 				}
 				if self.overview.groups.isEmpty && self.log.entries.isEmpty {
 					Text(NSLocalizedString("OverviewHint", value: "Select an app in the list to see its details and release notes.", comment: "Hint below the overview that is shown while no app is selected."))
-						.foregroundStyle(Color(nsColor: Theme.Color.secondaryText))
+						.foregroundStyle(.secondaryText)
 				}
 			}
 			.padding(.horizontal, 24)
@@ -131,7 +131,7 @@ struct OverviewView: View {
 					Text(group.kind.title).fontWeight(.semibold)
 					Text(OverviewText.explanation(of: group.kind))
 						.font(.system(size: 12))
-						.foregroundStyle(Color(nsColor: Theme.Color.secondaryText))
+						.foregroundStyle(.secondaryText)
 						.multilineTextAlignment(.leading)
 						.fixedSize(horizontal: false, vertical: true)
 				}
@@ -152,7 +152,7 @@ struct OverviewView: View {
 					Text(self.details(of: entry))
 						.font(.system(size: 12))
 						.monospacedDigit()
-						.foregroundStyle(Color(nsColor: Theme.Color.secondaryText))
+						.foregroundStyle(.secondaryText)
 						.fixedSize(horizontal: false, vertical: true)
 				}
 				Spacer(minLength: 8)
@@ -175,7 +175,7 @@ struct OverviewView: View {
 			HStack(spacing: 14) {
 				Image(systemName: "list.bullet")
 					.font(.system(size: 14, weight: .medium))
-					.foregroundStyle(Color(nsColor: Theme.Color.secondaryText))
+					.foregroundStyle(.secondaryText)
 					.frame(width: 34)
 					.accessibilityHidden(true)
 				Text(NSLocalizedString("UpdateHistoryButton", value: "Update History", comment: "Tool tip and accessibility label of the button that opens the update history."))
@@ -191,7 +191,7 @@ struct OverviewView: View {
 	private var chevron: some View {
 		Image(systemName: "chevron.right")
 			.font(.system(size: 11, weight: .bold))
-			.foregroundStyle(Color(nsColor: Theme.Color.secondaryText))
+			.foregroundStyle(.secondaryText)
 			.accessibilityHidden(true)
 	}
 }
@@ -242,7 +242,7 @@ private struct WelcomeCard: View {
 			Text(NSLocalizedString("WelcomeTitle", value: "Welcome to Tidemark", comment: "Title of the introduction shown to new users."))
 				.font(.system(size: 17, weight: .semibold))
 			Text(NSLocalizedString("WelcomeText", value: "Tidemark looks for new versions of the apps on your Mac: at the update address of each app, in the App Store and in Homebrew's public list. It installs nothing without being asked, and keeps a copy of the old version so you can go back.", comment: "Text of the introduction shown to new users."))
-				.foregroundStyle(.secondary)
+				.foregroundStyle(.secondaryText)
 				.fixedSize(horizontal: false, vertical: true)
 			self.toggle(NSLocalizedString("ShowInMenuBar", value: "Show Tidemark in the menu bar", comment: "Settings checkbox for the menu bar item."), isOn: self.$showsInMenuBar)
 			self.toggle(NSLocalizedString("OpenAtLogin", value: "Open Tidemark at login", comment: "Settings checkbox for the login item."), isOn: Binding(get: { self.opensAtLogin }, set: { self.opensAtLogin = LoginItem.set($0) }))
@@ -250,10 +250,10 @@ private struct WelcomeCard: View {
 			HStack {
 				Text(NSLocalizedString("WelcomeSettingsHint", value: "You can change all of this in the settings.", comment: "Hint in the introduction shown to new users."))
 					.font(.caption)
-					.foregroundStyle(.secondary)
+					.foregroundStyle(.secondaryText)
 				Spacer()
 				Button(NSLocalizedString("WelcomeDone", value: "Got It", comment: "Button that closes the introduction shown to new users.")) { self.finish() }
-					.buttonStyle(.glassProminent)
+					.buttonStyle(.main)
 			}
 		}
 		.toggleStyle(.switch)

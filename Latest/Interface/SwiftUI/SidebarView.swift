@@ -9,6 +9,7 @@ struct SidebarView: View {
 	@Bindable var model: AppListModel
 	@FocusState private var focus: Field?
 	@State private var didFocusList = false
+	@State private var listHeight: CGFloat = 0
 
 	private enum Field {
 		case search, list
@@ -43,7 +44,7 @@ struct SidebarView: View {
 					.accessibilityAddTraits(.isHeader)
 				Text(self.model.subtitle)
 					.font(.system(size: 11.5))
-					.foregroundStyle(.secondary)
+					.foregroundStyle(.secondaryText)
 					.lineLimit(1)
 					.help(self.model.statusText)
 			}
@@ -88,7 +89,7 @@ struct SidebarView: View {
 	private var searchField: some View {
 		HStack(spacing: 6) {
 			Image(systemName: "magnifyingglass")
-				.foregroundStyle(.secondary)
+				.foregroundStyle(.secondaryText)
 				.accessibilityHidden(true)
 			TextField(NSLocalizedString("SearchFieldAccessibilityLabel", value: "Search apps", comment: "Accessibility label of the search field above the app list."), text: self.$model.query)
 				.textFieldStyle(.plain)
@@ -100,7 +101,7 @@ struct SidebarView: View {
 				.accessibilityHint(NSLocalizedString("SearchFieldAccessibilityHelp", value: "Type an app name to filter the list.", comment: "Accessibility help of the search field above the app list."))
 			if !self.model.query.isEmpty {
 				Button { self.model.query = "" } label: {
-					Image(systemName: "xmark.circle.fill").foregroundStyle(.secondary)
+					Image(systemName: "xmark.circle.fill").foregroundStyle(.secondaryText)
 				}
 				.buttonStyle(.plain)
 				.accessibilityLabel(NSLocalizedString("ClearSearchAction", value: "Clear Search", comment: "Button on the empty search screen that clears the search text."))
@@ -129,6 +130,7 @@ struct SidebarView: View {
 			.listStyle(.plain)
 			.scrollContentBackground(.hidden)
 			.environment(\.defaultMinListRowHeight, 46)
+			.onGeometryChange(for: CGFloat.self) { $0.size.height } action: { self.listHeight = $0 }
 			.focused(self.$focus, equals: .list)
 			.onAppear {
 				// AppKit hands the first text field the keyboard when the window opens; the list should have it,
@@ -172,9 +174,15 @@ struct SidebarView: View {
 			.onChange(of: self.model.groupRequest) { _, request in
 				guard let request, let row = self.model.sections.first(where: { $0.kind == request.kind })?.rows.first else { return }
 				// The rows of a group that was just opened are only there after the update.
-				DispatchQueue.main.async { withAnimation(.snappy) { proxy.scrollTo(row.id, anchor: .top) } }
+				DispatchQueue.main.async { withAnimation(.snappy) { proxy.scrollTo(row.id, anchor: self.belowHeader) } }
 			}
 		}
+	}
+
+	/// Where the first row of a group goes. The header stays on top of the list and would cover a row at the very top.
+	private var belowHeader: UnitPoint {
+		let header: CGFloat = 33, row: CGFloat = 46
+		return UnitPoint(x: 0.5, y: min(header / max(self.listHeight - row, header), 1))
 	}
 
 	@ViewBuilder private func header(of section: ListSection) -> some View {
@@ -184,7 +192,7 @@ struct SidebarView: View {
 			} else {
 				Text("\(section.title) · \(section.rows.count)")
 					.font(.system(size: 11.5, weight: .semibold))
-					.foregroundStyle(.secondary)
+					.foregroundStyle(.secondaryText)
 					.lineLimit(1)
 				Spacer(minLength: 4)
 				if section.kind == .appStore {
@@ -224,7 +232,7 @@ struct SidebarView: View {
 						.font(.system(size: 10, weight: .bold))
 						.rotationEffect(.degrees(isExpanded ? 90 : 0))
 				}
-				.foregroundStyle(Color(nsColor: Theme.Color.secondaryText))
+				.foregroundStyle(.secondaryText)
 				.frame(minHeight: 26)
 				.contentShape(.rect)
 			}
@@ -257,14 +265,17 @@ struct SidebarView: View {
 		if self.model.canCancelAll || self.model.canUpdateSelected || self.model.canUpdateAll {
 			HStack(spacing: 8) {
 				if self.model.canCancelAll {
-					BarButton(title: NSLocalizedString("CancelAllUpdatesAction", value: "Cancel All", comment: "Button that cancels all running and waiting updates."), isProminent: false) { self.model.cancelAll() }
+					Button(NSLocalizedString("CancelAllUpdatesAction", value: "Cancel All", comment: "Button that cancels all running and waiting updates.")) { self.model.cancelAll() }
+						.buttonStyle(CapsuleButtonStyle(kind: .quietLarge, fillsWidth: true))
 						.help(NSLocalizedString("CancelAllUpdatesHelp", value: "Stops all updates that are not being installed yet", comment: "Tool tip of the button that cancels all updates."))
 				}
 				if self.model.canUpdateSelected {
-					BarButton(title: self.updateSelectedTitle(self.model.selectedUpdatableCount), isProminent: true) { DispatchQueue.main.async { self.model.updateSelected() } }
+					Button(self.updateSelectedTitle(self.model.selectedUpdatableCount)) { DispatchQueue.main.async { self.model.updateSelected() } }
+						.buttonStyle(CapsuleButtonStyle(kind: .main, fillsWidth: true))
 						.help(NSLocalizedString("UpdateSelectedToolTip", value: "Update only the selected apps", comment: "Tool tip of the button that updates only the selected apps."))
 				} else if self.model.canUpdateAll {
-					BarButton(title: self.updateAllTitle, isProminent: true) { DispatchQueue.main.async { self.model.updateAll() } }
+					Button(self.updateAllTitle) { DispatchQueue.main.async { self.model.updateAll() } }
+						.buttonStyle(CapsuleButtonStyle(kind: .main, fillsWidth: true))
 						.help(NSLocalizedString("UpdateAllToolbarItemToolTip", value: "Update all Apps", comment: "Tool tip of a toolbar button that performs updates for all apps with update available"))
 				}
 			}
@@ -340,29 +351,6 @@ struct SidebarView: View {
 			Divider()
 		}
 		appCommands(for: app, model: self.model)
-	}
-}
-
-/// A capsule of the action bar. The bar's buttons share the width.
-private struct BarButton: View {
-	let title: String
-	let isProminent: Bool
-	let action: () -> Void
-
-	var body: some View {
-		Button(action: self.action) {
-			Text(self.title)
-				.font(.system(size: 13, weight: .semibold))
-				.lineLimit(1)
-				.minimumScaleFactor(0.75)
-				.foregroundStyle(Color(nsColor: self.isProminent ? Theme.Color.onAccent : Theme.Color.accentText))
-				.padding(.horizontal, 12)
-				.padding(.vertical, 8)
-				.frame(maxWidth: .infinity)
-				.background(Color(nsColor: self.isProminent ? Theme.Color.accent : Theme.Color.raisedSurface), in: .capsule)
-				.contentShape(.capsule)
-		}
-		.buttonStyle(.plain)
 	}
 }
 

@@ -395,6 +395,7 @@ final class ReleaseNotesSanitizerTest: XCTestCase {
 	func testKeepsPlainText() {
 		let text = "Version 2.0\n- Fixed a crash\n- Images now load faster"
 		XCTAssertEqual(ReleaseNotesSanitizer.sanitizedHTML(text), text)
+		XCTAssertEqual(ReleaseNotesSanitizer.sanitizedHTML("<a href=\"https://example.test/1\">x64</a><a href=\"https://example.test/2\">Arm64</a> <a href=\"https://example.test/3\">Snap</a><abbr>x</abbr>"), "<a href=\"https://example.test/1\">x64</a> · <a href=\"https://example.test/2\">Arm64</a> <a href=\"https://example.test/3\">Snap</a><abbr>x</abbr>", "Links that touch are kept apart")
 	}
 
 	func testOnlyWebAndMailLinksStayClickable() {

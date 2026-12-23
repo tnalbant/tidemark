@@ -20,11 +20,10 @@ struct EmptyListView: View {
 			Text(content.title)
 				.font(.system(size: 15, weight: .semibold))
 			Text(content.message)
-				.foregroundStyle(.secondary)
+				.foregroundStyle(.secondaryText)
 			if let button = content.button {
 				Button(button, action: self.action)
-					.buttonStyle(.glass)
-					.controlSize(.large)
+					.buttonStyle(.quiet)
 			}
 		}
 		.multilineTextAlignment(.center)
@@ -33,7 +32,7 @@ struct EmptyListView: View {
 
 	private struct Content {
 		var symbol: String
-		var color: Color = .secondary
+		var color: Color = .secondaryText
 		var title: String
 		var message: String
 		var button: String?
@@ -73,13 +72,13 @@ struct EmptyListView: View {
 				}
 			case .scanPartial(let count):
 				symbol = "exclamationmark.triangle"
-				color = .orange
+				color = .warningText
 				title = NSLocalizedString("ScanPartialTitle", value: "Some apps could not be checked", comment: "Title shown when an update check could not inspect every app.")
 				message = String.localizedStringWithFormat(NSLocalizedString("ScanPartialDescription", value: "%d apps could not be checked. Available update information is shown, but the list may be incomplete.", comment: "Description shown when an update check could not inspect every app. The placeholder is the number of failed apps."), count)
 				button = NSLocalizedString("RetryScanAction", value: "Try Again", comment: "Button that retries a failed or partial update check.")
 			case .scanFailed(let count):
 				symbol = "exclamationmark.triangle"
-				color = .orange
+				color = .warningText
 				title = NSLocalizedString("ScanFailedTitle", value: "Update check failed", comment: "Title shown when an update check could not inspect every app.")
 				message = String.localizedStringWithFormat(NSLocalizedString("ScanFailedDescription", value: "%d apps could not be checked. Latest cannot confirm that everything is up to date.", comment: "Description shown when an update check could not inspect every app. The placeholder is the number of failed apps."), count)
 				button = NSLocalizedString("RetryScanAction", value: "Try Again", comment: "Button that retries a failed or partial update check.")

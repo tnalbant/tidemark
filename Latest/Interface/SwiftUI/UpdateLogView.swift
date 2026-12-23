@@ -234,8 +234,7 @@ struct UndoUpdateButton: View {
 	var body: some View {
 		if self.model.canUndo(self.entry) {
 			Button(NSLocalizedString("UndoUpdateAction", value: "Undo", comment: "Button in the update history that restores the version before an update."), action: self.action)
-				.buttonStyle(.glass)
-				.fixedSize()
+				.buttonStyle(.quiet)
 				.accessibilityLabel(String(format: NSLocalizedString("UndoUpdateAccessibility", value: "Undo update of %@", comment: "Accessibility label of the undo button. The parameter is the app name."), self.entry.appName))
 		}
 	}
@@ -323,7 +322,7 @@ struct UpdateLogView: View {
 					Text(entry.compactVersions)
 						.font(.subheadline)
 						.monospacedDigit()
-						.foregroundStyle(Color(nsColor: Theme.Color.secondaryText))
+						.foregroundStyle(.secondaryText)
 					if let outcome = UpdateLogText.outcome(of: entry) {
 						Text(outcome)
 							.font(.subheadline)
@@ -337,7 +336,7 @@ struct UpdateLogView: View {
 					Text(UpdateLogText.method(of: entry))
 				}
 				.font(.subheadline)
-				.foregroundStyle(Color(nsColor: Theme.Color.secondaryText))
+				.foregroundStyle(.secondaryText)
 			}
 			// The texts are read as one element; the undo button stays a separate, reachable control.
 			.accessibilityElement(children: .combine)

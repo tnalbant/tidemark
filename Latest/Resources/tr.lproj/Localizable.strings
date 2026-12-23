@@ -130,11 +130,9 @@
 "OpenSystemSettings" = "Sistem Ayarları’nı Aç";
 "Later" = "Daha Sonra";
 "OpenNotificationSettings" = "Ayarları Aç";
-"NotificationsAllowedStatus" = "Sistem bildirimlerine izin verildi";
 "NotificationsDeniedStatus" = "Bildirimler engellendi";
 "NotificationsNotDeterminedStatus" = "Bildirim izni henüz istenmedi";
 "NotificationsProvisionalStatus" = "Bildirimler sessizce gönderiliyor";
-"StatusSection" = "Durum";
 "CheckNowAction" = "Şimdi Denetle";
 "CheckingNowAction" = "Denetleniyor…";
 
@@ -367,12 +365,6 @@
 "GenericChangelogSelectedVersion" = "Bu genel bir changelog; seçili sürüme (%@) özgü olmayabilir.";
 
 "ReleaseDateTooltip" = "Sürüm tarihi";
-"LocationColumnTitle" = "Konum";
-"AppCountColumnTitle" = "Uygulama sayısı";
-"DirectoryActionsAccessibilityLabel" = "Klasör işlemleri";
-"DirectoryActionsAccessibilityHelp" = "Uygulama klasörü ekleyin veya kaldırın.";
-"AddDirectoryAction" = "Klasör ekle";
-"RemoveDirectoryAction" = "Seçili klasörü kaldır";
 "AppCountTooltip" = "%d uygulama";
 "SystemApplicationsLocation" = "Sistem uygulamaları";
 "SystemApplicationsLocationWithPath" = "Sistem uygulamaları (%@)";
@@ -538,9 +530,6 @@
 
 /* Label before the hour of the weekly summary. */
 "WeeklySummaryTime" = "Saat";
-
-/* Settings section title. */
-"QuietAndSummarySection" = "Sessiz Saatler ve Özet";
 
 /* Explanation below the quiet hours setting. */
 "QuietHoursNote" = "Sessiz saatlerde gelen bildirimler, bu saatler bitince tek bildirim olarak gönderilir.";
@@ -802,9 +791,6 @@
 /* Button opening the App Store so its automatic updates can be turned on. */
 "AppStoreAutoUpdateOpenAction" = "App Store'u Aç";
 
-/* Settings button opening the App Store's updates page. */
-"AppStoreShowUpdatesAction" = "Güncellemeleri App Store'da Göster";
-
 /* Settings section title. */
 "AppStoreSection" = "Mac App Store";
 
@@ -966,3 +952,33 @@
 
 /* Explains the group of apps nothing can check in the overview. */
 "OverviewUncheckedText" = "Hiçbir kaynak bunların yeni sürümünü bilmiyor. Bir uygulamanın GitHub sayfasını biliyorsanız ekleyebilirsiniz.";
+
+/* Settings tab title for notifications, quiet hours and the weekly summary. */
+"NotificationsSettingsTab" = "Bildirimler";
+
+/* Explanation below the setting for update notifications, which cannot be used while automatic update checks are off. Automation is the name of a settings tab. */
+"NotifyNeedsChecks" = "Otomatik denetim kapalı. Önce Otomasyon'dan açın.";
+
+/* Settings section title above the kinds of apps the list shows. */
+"ListedAppsSection" = "Listede Göster";
+
+/* Explanation below the settings for the kinds of apps the list shows. */
+"ListedAppsNote" = "Sınırlı destek: Tidemark yeni sürümleri bulur, ama bilgiler eksik olabilir. Desteklenmeyen: yeni sürümleri bildiren bir kaynak yok.";
+
+/* Settings section title above the folders Tidemark looks for apps in. */
+"AppFoldersSection" = "Uygulama Klasörleri";
+
+/* Explanation below the folders Tidemark looks for apps in. */
+"AppFoldersNote" = "Tidemark bu klasörlerdeki ve içlerindeki klasörlerdeki uygulamaları denetler.";
+
+/* Settings button that opens a panel to choose another folder with apps. */
+"AddFolderAction" = "Klasör Ekle…";
+
+/* Settings button that takes a folder off the list of app folders. The folder itself stays. */
+"RemoveFolderAction" = "Kaldır";
+
+/* Accessibility label of the button that takes a folder off the list of app folders. The placeholder is the name of the folder. */
+"RemoveFolderAccessibilityLabel" = "%@ klasörünü kaldır";
+
+/* Shown next to an app folder that does not exist or cannot be opened right now. */
+"FolderMissing" = "Bulunamadı";

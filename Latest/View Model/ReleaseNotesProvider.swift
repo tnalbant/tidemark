@@ -412,7 +412,8 @@ enum ReleaseNotesSanitizer {
 		for (index, image) in images.enumerated() {
 			result = result.replacingOccurrences(of: markerStart + String(index) + markerEnd, with: image)
 		}
-		return result
+		// Pages put links side by side and leave the space between them to a style sheet, which is gone here.
+		return result.replacingOccurrences(of: "</a>(?=<a\\s)", with: "</a> · ", options: [.regularExpression, .caseInsensitive])
 	}
 
 	/// The secure absolute address of an image tag, or nil if it has none.

@@ -8,6 +8,7 @@
 
 /* Begin PBXBuildFile section */
 		B1DA696D4CAEE1F314D14FAE /* AutomationSettingsView.swift in Sources */ = {isa = PBXBuildFile; fileRef = B12088E659953F4658766718 /* AutomationSettingsView.swift */; };
+		C7BD0000A1B2C3D4E5F60012 /* NotificationSettingsView.swift in Sources */ = {isa = PBXBuildFile; fileRef = C7BD0000A1B2C3D4E5F60011 /* NotificationSettingsView.swift */; };
 		B1B39CA4F62524C01124CF54 /* LocationsSettingsView.swift in Sources */ = {isa = PBXBuildFile; fileRef = B140A5D2E2C1EC132BC1EEEE /* LocationsSettingsView.swift */; };
 		C7B60000A1B2C3D4E5F60012 /* HiddenAppsSettingsView.swift in Sources */ = {isa = PBXBuildFile; fileRef = C7B60000A1B2C3D4E5F60011 /* HiddenAppsSettingsView.swift */; };
 		B19B353D40C39283A6BE33A2 /* GeneralSettingsView.swift in Sources */ = {isa = PBXBuildFile; fileRef = B184A1216295EFFA45EF2D8C /* GeneralSettingsView.swift */; };
@@ -108,6 +109,7 @@
 		C9A90000A1B2C3D4E5F60004 /* HomebrewAdoptionTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = C9A90000A1B2C3D4E5F60003 /* HomebrewAdoptionTests.swift */; };
 		A10000000000000000000019 /* AutomationSettingsTest.swift in Sources */ = {isa = PBXBuildFile; fileRef = A10000000000000000000029 /* AutomationSettingsTest.swift */; };
 		A10000000000000000000051 /* Theme.swift in Sources */ = {isa = PBXBuildFile; fileRef = A10000000000000000000041 /* Theme.swift */; };
+		C7BC0000A1B2C3D4E5F60012 /* ControlStyles.swift in Sources */ = {isa = PBXBuildFile; fileRef = C7BC0000A1B2C3D4E5F60011 /* ControlStyles.swift */; };
 		A10000000000000000000053 /* EmptyStateView.swift in Sources */ = {isa = PBXBuildFile; fileRef = A10000000000000000000043 /* EmptyStateView.swift */; };
 		A10000000000000000000055 /* VendorUpdateCheckerOperation.swift in Sources */ = {isa = PBXBuildFile; fileRef = A10000000000000000000054 /* VendorUpdateCheckerOperation.swift */; };
 		C7C00000A1B2C3D4E5F60012 /* GitHubReleaseCheckerOperation.swift in Sources */ = {isa = PBXBuildFile; fileRef = C7C00000A1B2C3D4E5F60011 /* GitHubReleaseCheckerOperation.swift */; };
@@ -151,6 +153,7 @@
 
 /* Begin PBXFileReference section */
 		B12088E659953F4658766718 /* AutomationSettingsView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AutomationSettingsView.swift; sourceTree = "<group>"; };
+		C7BD0000A1B2C3D4E5F60011 /* NotificationSettingsView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = NotificationSettingsView.swift; sourceTree = "<group>"; };
 		B140A5D2E2C1EC132BC1EEEE /* LocationsSettingsView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = LocationsSettingsView.swift; sourceTree = "<group>"; };
 		C7B60000A1B2C3D4E5F60011 /* HiddenAppsSettingsView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = HiddenAppsSettingsView.swift; sourceTree = "<group>"; };
 		B184A1216295EFFA45EF2D8C /* GeneralSettingsView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = GeneralSettingsView.swift; sourceTree = "<group>"; };
@@ -369,6 +372,7 @@
 		A10000000000000000000F01 /* AppStoreUpdateCheckerOperation.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AppStoreUpdateCheckerOperation.swift; sourceTree = "<group>"; };
 		A10000000000000000000056 /* VendorUpdateCheckerOperationTest.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = VendorUpdateCheckerOperationTest.swift; sourceTree = "<group>"; };
 		A10000000000000000000041 /* Theme.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Theme.swift; sourceTree = "<group>"; };
+		C7BC0000A1B2C3D4E5F60011 /* ControlStyles.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ControlStyles.swift; sourceTree = "<group>"; };
 		A10000000000000000000043 /* EmptyStateView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = EmptyStateView.swift; sourceTree = "<group>"; };
 		50C857312B23CD5200F5BF0B /* ro */ = {isa = PBXFileReference; lastKnownFileType = text.plist.strings; name = ro; path = ro.lproj/Main.strings; sourceTree = "<group>"; };
 		50C857322B23CD7D00F5BF0B /* ro */ = {isa = PBXFileReference; lastKnownFileType = text.plist.strings; name = ro; path = ro.lproj/InfoPlist.strings; sourceTree = "<group>"; };
@@ -449,6 +453,7 @@
 			isa = PBXGroup;
 			children = (
 				B12088E659953F4658766718 /* AutomationSettingsView.swift */,
+				C7BD0000A1B2C3D4E5F60011 /* NotificationSettingsView.swift */,
 				B140A5D2E2C1EC132BC1EEEE /* LocationsSettingsView.swift */,
 				C7B60000A1B2C3D4E5F60011 /* HiddenAppsSettingsView.swift */,
 				B184A1216295EFFA45EF2D8C /* GeneralSettingsView.swift */,
@@ -730,6 +735,7 @@
 			isa = PBXGroup;
 			children = (
 				A10000000000000000000041 /* Theme.swift */,
+				C7BC0000A1B2C3D4E5F60011 /* ControlStyles.swift */,
 				A10000000000000000000043 /* EmptyStateView.swift */,
 			);
 			path = "Design System";
@@ -1130,8 +1136,10 @@
 				A10000000000000000000014 /* MenuBarController.swift in Sources */,
 				A10000000000000000000015 /* SettingsWindowManager.swift in Sources */,
 				A10000000000000000000051 /* Theme.swift in Sources */,
+				C7BC0000A1B2C3D4E5F60012 /* ControlStyles.swift in Sources */,
 				A10000000000000000000053 /* EmptyStateView.swift in Sources */,
 				B1DA696D4CAEE1F314D14FAE /* AutomationSettingsView.swift in Sources */,
+				C7BD0000A1B2C3D4E5F60012 /* NotificationSettingsView.swift in Sources */,
 				B1B39CA4F62524C01124CF54 /* LocationsSettingsView.swift in Sources */,
 				C7B60000A1B2C3D4E5F60012 /* HiddenAppsSettingsView.swift in Sources */,
 				B19B353D40C39283A6BE33A2 /* GeneralSettingsView.swift in Sources */,

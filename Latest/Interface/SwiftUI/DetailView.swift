@@ -103,12 +103,12 @@ struct DetailView: View {
 			HStack(alignment: .center, spacing: 12) {
 				Text(String(format: NSLocalizedString("CatalogCardText", value: "The Homebrew catalog lists version %1$@, you have %2$@. Tidemark cannot check this app itself: open it and look for its own update, or get the new version from its website.", comment: "Text of the card for an app that is probably outdated. The first placeholder is the version in the catalog, the second the installed version."), version, app.version.versionNumber ?? app.version.buildNumber ?? ""))
 					.font(.system(size: 12))
-					.foregroundStyle(.secondary)
+					.foregroundStyle(.secondaryText)
 					.fixedSize(horizontal: false, vertical: true)
 				Spacer(minLength: 8)
 				if let homepage = hint.homepage {
 					Button(NSLocalizedString("CatalogOpenWebsite", value: "Open Website", comment: "Button that opens the website of an app that is probably outdated.")) { NSWorkspace.shared.open(homepage) }
-						.buttonStyle(.glass)
+						.buttonStyle(.quiet)
 						.help(homepage.host() ?? homepage.absoluteString)
 				}
 			}
@@ -132,10 +132,10 @@ struct DetailView: View {
 			HStack(alignment: .center, spacing: 12) {
 				Text(NSLocalizedString("ManualSourceHelp", value: "Link a GitHub repository to check its releases for this app.", comment: "Help text next to the button that adds a GitHub source."))
 					.font(.system(size: 12))
-					.foregroundStyle(.secondary)
+					.foregroundStyle(.secondaryText)
 					.fixedSize(horizontal: false, vertical: true)
 				Spacer(minLength: 8)
-				self.addSourceButton(app).buttonStyle(.glass)
+				self.addSourceButton(app).buttonStyle(.quiet)
 			}
 			.padding(.horizontal, 16)
 			.padding(.vertical, 11)
@@ -155,32 +155,24 @@ struct DetailView: View {
 		VStack(spacing: 14) {
 			Image(systemName: "square.stack.3d.up")
 				.font(.system(size: 44))
-				.foregroundStyle(.secondary)
+				.foregroundStyle(.secondaryText)
 				.accessibilityHidden(true)
 			Text(String(format: NSLocalizedString("MultipleAppsSelected", value: "%d apps selected", comment: "Title of the detail column when several apps are selected. The placeholder is the number of apps."), multiple.count))
 				.font(.title2.weight(.semibold))
 			if multiple.updatableCount > 0 {
-				Button { self.model.onUpdateSelected?() } label: {
-					Text(String(format: NSLocalizedString("UpdateSelectedCount", value: "Update Selected (%d)", comment: "Button that updates only the selected apps. The placeholder is the number of apps that can be updated."), multiple.updatableCount))
-						.font(.system(size: 14, weight: .bold))
-						.foregroundStyle(Color(nsColor: Theme.Color.onAccent))
-						.padding(.horizontal, 26)
-						.padding(.vertical, 8)
-						.background(Color(nsColor: Theme.Color.accent), in: .capsule)
-						.contentShape(.capsule)
-				}
-				.buttonStyle(.plain)
+				Button(String(format: NSLocalizedString("UpdateSelectedCount", value: "Update Selected (%d)", comment: "Button that updates only the selected apps. The placeholder is the number of apps that can be updated."), multiple.updatableCount)) { self.model.onUpdateSelected?() }
+					.buttonStyle(.main)
 				.help(NSLocalizedString("UpdateSelectedToolTip", value: "Update only the selected apps", comment: "Tool tip of the button that updates only the selected apps."))
 			}
 			if multiple.updatableCount == 0 {
 				Text(NSLocalizedString("SelectedNoneUpdatableNote", value: "Tidemark can't install an update for any of these.", comment: "Note under the selection summary when none of the selected apps has an update Tidemark can install."))
 					.font(.callout)
-					.foregroundStyle(.secondary)
+					.foregroundStyle(.secondaryText)
 					.multilineTextAlignment(.center)
 			} else if multiple.count > multiple.updatableCount {
 				Text(String(format: NSLocalizedString("SelectedNotUpdatableNote", value: "%d of them have no update Tidemark can install.", comment: "Note under the selection summary. The placeholder is the number of selected apps without an update Tidemark can install."), multiple.count - multiple.updatableCount))
 					.font(.callout)
-					.foregroundStyle(.secondary)
+					.foregroundStyle(.secondaryText)
 					.multilineTextAlignment(.center)
 			}
 		}
@@ -207,7 +199,7 @@ struct DetailView: View {
 				}
 				.id(app.identifier)
 				.font(.system(size: 12.5))
-				.foregroundStyle(.secondary)
+				.foregroundStyle(.secondaryText)
 			}
 			.frame(maxWidth: .infinity, alignment: .leading)
 			ActionButton(app: app, prominent: true)
@@ -276,10 +268,10 @@ struct DetailView: View {
 		return VStack(alignment: .leading, spacing: 0) {
 			HStack(spacing: 16) {
 				if app.updateAvailable, let information, let new = information.rawNew, new != information.rawCurrent {
-					self.labeled(installed) { Text(information.rawCurrent).foregroundStyle(.secondary) }
+					self.labeled(installed) { Text(information.rawCurrent).foregroundStyle(.secondaryText) }
 					Image(systemName: "arrow.right")
 						.font(.system(size: 14, weight: .semibold))
-						.foregroundStyle(.secondary)
+						.foregroundStyle(.secondaryText)
 						.accessibilityHidden(true)
 					self.labeled(NSLocalizedString("NewVersionLabel", value: "New", comment: "Label above the available version in the version card.")) {
 						Text(new).foregroundStyle(Color(nsColor: Theme.Color.accentText))
@@ -297,7 +289,7 @@ struct DetailView: View {
 				Divider().padding(.horizontal, 16)
 				VStack(alignment: .leading, spacing: 2) {
 					if let title = failure.title { Text(title).fontWeight(.medium) }
-					Text(failure.reason).foregroundStyle(.secondary)
+					Text(failure.reason).foregroundStyle(.secondaryText)
 				}
 				.font(.system(size: 12))
 				.textSelection(.enabled)
@@ -308,10 +300,10 @@ struct DetailView: View {
 			if let putAside = PutAside(app), let list = self.model.list {
 				Divider().padding(.horizontal, 16)
 				HStack(spacing: 12) {
-					Text(putAside.text).foregroundStyle(.secondary)
+					Text(putAside.text).foregroundStyle(.secondaryText)
 					Spacer(minLength: 8)
 					Button(putAside.undoTitle) { putAside.undo(for: app, model: list) }
-						.buttonStyle(.glass)
+						.buttonStyle(.quiet)
 				}
 				.font(.system(size: 12))
 				.padding(.horizontal, 16)
@@ -326,7 +318,7 @@ struct DetailView: View {
 		VStack(alignment: alignment, spacing: 2) {
 			Text(label)
 				.font(.system(size: 11.5))
-				.foregroundStyle(.secondary)
+				.foregroundStyle(.secondaryText)
 			value()
 				.font(.system(size: 17, weight: .semibold))
 				.monospacedDigit()
@@ -344,7 +336,7 @@ struct DetailView: View {
 				? NSLocalizedString("ReleasedLabel", value: "Released", comment: "Label above the release date in the version card.")
 				: NSLocalizedString("FirstSeenLabel", value: "First seen", comment: "Label above the date Tidemark first saw the new version, shown in the version card when the release date is not known.")
 			VStack(alignment: .trailing, spacing: 2) {
-				Text(label).font(.system(size: 11.5)).foregroundStyle(.secondary)
+				Text(label).font(.system(size: 11.5)).foregroundStyle(.secondaryText)
 				Text(Self.dateFormatter.string(from: date)).font(.system(size: 13)).lineLimit(1)
 			}
 			.fixedSize()
@@ -357,12 +349,12 @@ struct DetailView: View {
 	private func status(_ app: App) -> some View {
 		HStack(spacing: 6) {
 			if app.checkFailed || app.isProbablyOutdated {
-				Image(systemName: "exclamationmark.triangle.fill").foregroundStyle(Color(nsColor: Theme.Color.warningText)).accessibilityHidden(true)
+				Image(systemName: "exclamationmark.triangle.fill").foregroundStyle(.warningText).accessibilityHidden(true)
 			} else if app.remoteVersion != nil {
 				Image(systemName: "checkmark.circle.fill").foregroundStyle(Color(nsColor: Theme.Color.accentText)).accessibilityHidden(true)
 			}
 			Text(VersionStatus.note(for: app))
-				.foregroundStyle(.secondary)
+				.foregroundStyle(.secondaryText)
 				.multilineTextAlignment(.trailing)
 				.fixedSize(horizontal: false, vertical: true)
 		}
@@ -391,10 +383,10 @@ struct DetailView: View {
 						.fontWeight(.medium)
 					Spacer(minLength: 8)
 					Text(self.showsDetails ? NSLocalizedString("HideDetailsAction", value: "Hide Details", comment: "Closes the technical details of an app.") : NSLocalizedString("ShowDetailsAction", value: "Details", comment: "Opens the technical details of an app."))
-						.foregroundStyle(.secondary)
+						.foregroundStyle(.secondaryText)
 					Image(systemName: "chevron.right")
 						.font(.system(size: 11, weight: .semibold))
-						.foregroundStyle(.secondary)
+						.foregroundStyle(.secondaryText)
 						.rotationEffect(.degrees(self.showsDetails ? 90 : 0))
 						.accessibilityHidden(true)
 				}
@@ -448,7 +440,7 @@ struct DetailView: View {
 						Text(app.source.supportState.compactLabel)
 						Image(systemName: "info.circle").accessibilityHidden(true)
 					}
-					.foregroundStyle(.secondary)
+					.foregroundStyle(.secondaryText)
 					.contentShape(.rect)
 				}
 				.buttonStyle(.plain)
@@ -508,7 +500,7 @@ struct DetailView: View {
 			if let name = signature.developerName {
 				Text(name).textSelection(.enabled).fixedSize(horizontal: false, vertical: true).layoutPriority(1)
 				if let team = signature.teamIdentifier {
-					Text("(\(team))").font(.system(size: 11)).monospacedDigit().foregroundStyle(.secondary).textSelection(.enabled).fixedSize()
+					Text("(\(team))").font(.system(size: 11)).monospacedDigit().foregroundStyle(.secondaryText).textSelection(.enabled).fixedSize()
 				}
 			} else if let team = signature.teamIdentifier {
 				Text(team).monospacedDigit().textSelection(.enabled)
@@ -557,7 +549,7 @@ struct DetailView: View {
 	@ViewBuilder private func warningAware(_ text: String, isWarning: Bool) -> some View {
 		if isWarning {
 			HStack(spacing: 5) {
-				Image(systemName: "exclamationmark.triangle.fill").foregroundStyle(Color(nsColor: Theme.Color.warningText)).accessibilityHidden(true)
+				Image(systemName: "exclamationmark.triangle.fill").foregroundStyle(.warningText).accessibilityHidden(true)
 				Text(text)
 			}
 		} else {
@@ -573,7 +565,7 @@ struct DetailView: View {
 			Text(NSLocalizedString("ArchitectureUniversal", value: "Universal (Apple Silicon + Intel)", comment: "Architecture value for apps built for both Apple silicon and Intel."))
 		case .intelOnly:
 			HStack(spacing: 5) {
-				Image(systemName: "exclamationmark.triangle.fill").foregroundStyle(Color(nsColor: Theme.Color.warningText)).accessibilityHidden(true)
+				Image(systemName: "exclamationmark.triangle.fill").foregroundStyle(.warningText).accessibilityHidden(true)
 				Text(NSLocalizedString("ArchitectureIntelOnly", value: "Intel only", comment: "Architecture value for apps built only for Intel Macs."))
 			}
 		case .unknown:
@@ -594,11 +586,11 @@ struct DetailView: View {
 	private func noteCard(_ text: String) -> some View {
 		HStack(alignment: .firstTextBaseline, spacing: 8) {
 			Image(systemName: "exclamationmark.triangle.fill")
-				.foregroundStyle(Color(nsColor: Theme.Color.warningText))
+				.foregroundStyle(.warningText)
 				.accessibilityHidden(true)
 			Text(text)
 				.font(.system(size: 12))
-				.foregroundStyle(.secondary)
+				.foregroundStyle(.secondaryText)
 				.fixedSize(horizontal: false, vertical: true)
 			Spacer(minLength: 0)
 		}
@@ -613,7 +605,7 @@ struct DetailView: View {
 			Text(title)
 			Spacer(minLength: 8)
 			value()
-				.foregroundStyle(.secondary)
+				.foregroundStyle(.secondaryText)
 				.multilineTextAlignment(.trailing)
 				.layoutPriority(1)
 		}
@@ -669,15 +661,15 @@ struct DetailView: View {
 						.fontWeight(.medium)
 					Text(localized?.failureReason ?? error.localizedDescription)
 						.font(.system(size: 12))
-						.foregroundStyle(.secondary)
+						.foregroundStyle(.secondaryText)
 				}
 				.fixedSize(horizontal: false, vertical: true)
 				Spacer(minLength: 8)
 				if let url {
 					Button(NSLocalizedString("RetryScanAction", value: "Try Again", comment: "Button that retries a failed or partial update check.")) { self.model.retry() }
-						.buttonStyle(.glass)
+						.buttonStyle(.quiet)
 					Button(NSLocalizedString("OpenInBrowserAction", value: "Open in Browser", comment: "Button that opens the release notes page in the default browser.")) { NSWorkspace.shared.open(url) }
-						.buttonStyle(.glass)
+						.buttonStyle(.quiet)
 				}
 			}
 			.padding(16)
@@ -739,18 +731,18 @@ private struct HomebrewAdoptCard: View {
 						ProgressView().controlSize(.small)
 						Text(NSLocalizedString("HomebrewAdoptRunning", value: "Handing over to Homebrew…", comment: "Shown while an app is being handed over to Homebrew."))
 							.font(.system(size: 12))
-							.foregroundStyle(.secondary)
+							.foregroundStyle(.secondaryText)
 						Spacer(minLength: 0)
 					} else {
 						Text(NSLocalizedString("HomebrewAdoptCardText", value: "Homebrew knows this app. If you hand it over, Tidemark can install its updates from then on.", comment: "Text of the card offering to hand an app over to Homebrew."))
 							.font(.system(size: 12))
-							.foregroundStyle(.secondary)
+							.foregroundStyle(.secondaryText)
 							.fixedSize(horizontal: false, vertical: true)
 						Spacer(minLength: 8)
 					}
 					if self.showsOffer {
 						Button(NSLocalizedString("HomebrewAdoptAction", value: "Hand Over to Homebrew…", comment: "Button that hands an app over to Homebrew.")) { self.model.requestHandOver() }
-							.buttonStyle(.glass)
+							.buttonStyle(.quiet)
 							.disabled(self.model.isRunning || self.model.isBusy)
 					}
 				}
@@ -761,7 +753,7 @@ private struct HomebrewAdoptCard: View {
 			} else if let name = self.model.handedOverAppName {
 				Text(String(format: NSLocalizedString("HomebrewAdoptDone", value: "Homebrew now manages %@.", comment: "Shown after an app was handed over to Homebrew. The placeholder is the app name."), name))
 					.font(.system(size: 12))
-					.foregroundStyle(.secondary)
+					.foregroundStyle(.secondaryText)
 					.padding(.horizontal, 4)
 			}
 		}
@@ -810,12 +802,12 @@ private struct AutoInstallToggle: View {
 				Text(Self.title).fontWeight(.medium)
 				Text(self.note)
 					.font(.system(size: 12))
-					.foregroundStyle(.secondary)
+					.foregroundStyle(.secondaryText)
 					.fixedSize(horizontal: false, vertical: true)
 				if !self.checksAutomatically && self.mode != .off {
 					Text(NSLocalizedString("AutoInstallNeedsChecks", value: "Turn on automatic update checks in Settings for this to work.", comment: "Added below the automatic install toggle when automatic update checks are off."))
 						.font(.system(size: 12))
-						.foregroundStyle(Color(nsColor: Theme.Color.warningText))
+						.foregroundStyle(.warningText)
 						.fixedSize(horizontal: false, vertical: true)
 				}
 			}
@@ -823,7 +815,7 @@ private struct AutoInstallToggle: View {
 			if self.mode == .off {
 				// A switch that cannot be used would only be in the way.
 				Button(NSLocalizedString("AutoInstallOpenSettings", value: "Open Settings…", comment: "Button that opens the settings for automatic installs.")) { SettingsWindowManager.shared.show(.automation) }
-					.buttonStyle(.glass)
+					.buttonStyle(.quiet)
 			} else {
 				Toggle(Self.title, isOn: Binding(
 					get: { self.isOn },
@@ -872,17 +864,17 @@ private struct AppStoreAutoUpdateCard: View {
 				HStack(alignment: .firstTextBaseline, spacing: 6) {
 					Text(AppStoreAutoUpdate.title).fontWeight(.medium)
 					Text(AppStoreAutoUpdate.valueText(for: self.state))
-						.foregroundStyle(self.state == .on ? .secondary : Color(nsColor: Theme.Color.warningText))
+						.foregroundStyle(self.state == .on ? .secondaryText : .warningText)
 				}
 				Text(AppStoreAutoUpdate.noteText(for: self.state, isManaged: self.isManaged))
 					.font(.system(size: 12))
-					.foregroundStyle(.secondary)
+					.foregroundStyle(.secondaryText)
 					.fixedSize(horizontal: false, vertical: true)
 			}
 			Spacer(minLength: 8)
 			if AppStoreAutoUpdate.offersToOpenAppStore(for: self.state, isManaged: self.isManaged) {
 				Button(AppStoreAutoUpdate.openAppStoreTitle) { AppStoreAutoUpdate.openAppStore() }
-					.buttonStyle(.glass)
+					.buttonStyle(.quiet)
 			}
 		}
 		.padding(16)
@@ -925,7 +917,7 @@ private struct ManualSourceRow: View {
 			Button(NSLocalizedString("ManualSourceRemoveAction", value: "Remove Source", comment: "Button that removes the GitHub repository attached to an app.")) {
 				ManualSources.set(nil, for: self.bundleIdentifier)
 			}
-			.buttonStyle(.glass)
+			.buttonStyle(.quiet)
 			.accessibilityLabel(String(format: NSLocalizedString("ManualSourceRemoveAccessibility", value: "Remove GitHub source %@", comment: "Accessibility label of the button that removes the GitHub source. The placeholder is the repository as owner/repo."), self.repository.slug))
 		}
 		.padding(.horizontal, 16)
@@ -956,7 +948,7 @@ private struct ManualSourceSheet: View {
 				.accessibilityAddTraits(.isHeader)
 			Text(NSLocalizedString("ManualSourceSheetText", value: "Enter a GitHub repository as owner/repo or paste its address. Tidemark compares the latest stable release with the installed version. Drafts and pre-releases are ignored.", comment: "Explanation in the sheet for attaching a GitHub repository to an app."))
 				.font(.callout)
-				.foregroundStyle(.secondary)
+				.foregroundStyle(.secondaryText)
 				.fixedSize(horizontal: false, vertical: true)
 			TextField(NSLocalizedString("ManualSourcePlaceholder", value: "owner/repo", comment: "Placeholder of the repository field in the Add GitHub Source sheet."), text: self.$input)
 				.textFieldStyle(.roundedBorder)
@@ -966,7 +958,7 @@ private struct ManualSourceSheet: View {
 			if let message = self.errorMessage {
 				Text(message)
 					.font(.caption)
-					.foregroundStyle(Color(nsColor: Theme.Color.warningText))
+					.foregroundStyle(.warningText)
 					.fixedSize(horizontal: false, vertical: true)
 			}
 			HStack {

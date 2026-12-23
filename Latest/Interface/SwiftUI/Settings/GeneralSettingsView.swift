@@ -34,22 +34,21 @@ struct GeneralSettingsView: View {
 				LabeledContent(String(format: NSLocalizedString("SelfUpdateVersion", value: "Version %@", comment: "Label in the settings showing the installed version of Tidemark."), Bundle.main.object(forInfoDictionaryKey: "CFBundleShortVersionString") as? String ?? "")) {
 					if SelfUpdater.shared.isAvailable {
 						Button(NSLocalizedString("SelfUpdateCheckNow", value: "Check Now", comment: "Settings button that checks for a new version of Tidemark itself.")) { SelfUpdater.shared.checkForUpdates() }
+							.buttonStyle(.quiet)
 					}
 				}
 			} header: {
 				Text(verbatim: "Tidemark")
 			} footer: {
-				Text(NSLocalizedString("MenuBarNote", value: "The menu bar item shows the number of available updates and stays available after the window is closed.", comment: "Explanation below the menu bar setting."))
-					.foregroundStyle(.secondary)
+				SettingsNote(NSLocalizedString("MenuBarNote", value: "The menu bar item shows the number of available updates and stays available after the window is closed.", comment: "Explanation below the menu bar setting."))
 			}
 			Section {
 				Toggle(SettingsStrings.table("Ntm-I4-heJ.title", "Apps with limited support"), isOn: self.$includesLimited)
 				Toggle(SettingsStrings.table("HfB-8a-u7P.title", "Unsupported apps"), isOn: self.$includesUnsupported)
 			} header: {
-				Text(SettingsStrings.table("Aeb-LJ-TzL.title", "Include:"))
+				Text(NSLocalizedString("ListedAppsSection", value: "Show in the List", comment: "Settings section title above the kinds of apps the list shows."))
 			} footer: {
-				Text(SettingsStrings.table("Mdn-MF-57Q.title", "Show apps without any available update information."))
-					.foregroundStyle(.secondary)
+				SettingsNote(NSLocalizedString("ListedAppsNote", value: "Limited support: Tidemark finds new versions, but the information can be incomplete. Unsupported: no source tells Tidemark about new versions.", comment: "Explanation below the settings for the kinds of apps the list shows."))
 			}
 		}
 		.formStyle(.grouped)

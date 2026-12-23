@@ -10,7 +10,6 @@ import Observation
 @MainActor @Observable
 final class LocationsModel {
 	private(set) var urls: [URL] = []
-	var selection: URL?
 
 	@ObservationIgnored private var store: AppDirectoryStore!
 
@@ -21,20 +20,17 @@ final class LocationsModel {
 		self.reload()
 	}
 
-	var canRemoveSelection: Bool {
-		self.selection.map { self.store.canRemove($0) } ?? false
-	}
-
 	func reload() {
 		self.urls = self.store.URLs
-		if let selection = self.selection, !self.urls.contains(selection) {
-			self.selection = nil
-		}
 	}
 
-	func removeSelection() {
-		guard let selection = self.selection, self.store.canRemove(selection) else { return }
-		self.store.remove(selection)
+	/// Only folders the user added can be removed.
+	func canRemove(_ url: URL) -> Bool {
+		self.store.canRemove(url)
+	}
+
+	func remove(_ url: URL) {
+		self.store.remove(url)
 		self.reload()
 	}
 
@@ -71,77 +67,64 @@ struct LocationsSettingsView: View {
 	@State private var model = LocationsModel()
 
 	var body: some View {
-		VStack(alignment: .leading, spacing: 8) {
-			Text(SettingsStrings.table("ivV-VN-4CO.title", "Check apps from:"))
-			HStack {
-				Text(NSLocalizedString("LocationColumnTitle", value: "Location", comment: "Header above the application directory names."))
-				Spacer()
-				Text(NSLocalizedString("AppCountColumnTitle", value: "App count", comment: "Header above the application counts."))
+		Form {
+			Section {
+				ForEach(self.model.urls, id: \.self) { url in
+					LocationRow(url: url, remove: self.model.canRemove(url) ? { self.model.remove(url) } : nil)
+				}
+				Button(NSLocalizedString("AddFolderAction", value: "Add Folder…", comment: "Settings button that opens a panel to choose another folder with apps.")) { self.model.addDirectories() }
+					.buttonStyle(.quiet)
+			} header: {
+				Text(NSLocalizedString("AppFoldersSection", value: "App Folders", comment: "Settings section title above the folders Tidemark looks for apps in."))
+			} footer: {
+				SettingsNote(NSLocalizedString("AppFoldersNote", value: "Tidemark checks the apps in these folders and in the folders inside them.", comment: "Explanation below the folders Tidemark looks for apps in."))
 			}
-			.font(.system(size: 11, weight: .semibold))
-			.foregroundStyle(.secondary)
-			.padding(.horizontal, 10)
-			List(self.model.urls, id: \.self, selection: self.$model.selection) { url in
-				LocationRow(url: url)
-			}
-			.listStyle(.inset)
-			.clipShape(.rect(cornerRadius: Theme.Radius.card))
-			ControlGroup {
-				let add = NSLocalizedString("AddDirectoryAction", value: "Add directory", comment: "Accessible name and tooltip for adding an application directory.")
-				let remove = NSLocalizedString("RemoveDirectoryAction", value: "Remove selected directory", comment: "Accessible name and tooltip for removing an application directory.")
-				Button { self.model.addDirectories() } label: { Image(systemName: "plus") }
-					.help(add)
-					.accessibilityLabel(add)
-				Button { self.model.removeSelection() } label: { Image(systemName: "minus") }
-					.disabled(!self.model.canRemoveSelection)
-					.help(remove)
-					.accessibilityLabel(remove)
-			}
-			.fixedSize()
-			.accessibilityElement(children: .contain)
-			.accessibilityLabel(NSLocalizedString("DirectoryActionsAccessibilityLabel", value: "Application directory actions", comment: "Accessible name for the add and remove directory controls."))
-			.accessibilityHint(NSLocalizedString("DirectoryActionsAccessibilityHelp", value: "Add a directory or remove the selected directory.", comment: "Accessible help for the add and remove directory controls."))
 		}
-		.padding(20)
+		.formStyle(.grouped)
 		.onAppear { self.model.reload() }
 	}
 }
 
 private struct LocationRow: View {
 	let url: URL
+	/// Takes the folder off the list. `nil` for the folders that are always checked.
+	let remove: (() -> Void)?
 	@State private var count: Int?
 
 	var body: some View {
 		let isReachable = (try? self.url.checkResourceIsReachable()) == true
-		HStack(spacing: 8) {
-			Group {
-				if isReachable {
-					Image(nsImage: NSWorkspace.shared.icon(forFile: self.url.relativePath)).resizable()
+		let name = LocationsModel.displayName(for: self.url)
+		LabeledContent {
+			HStack(spacing: 10) {
+				if !isReachable {
+					Text(NSLocalizedString("FolderMissing", value: "Not found", comment: "Shown next to an app folder that does not exist or cannot be opened right now."))
+						.foregroundStyle(.warningText)
+				} else if let count {
+					Text(String.localizedStringWithFormat(NSLocalizedString("AppCountTooltip", value: "%d apps", comment: "Tooltip and accessibility value for the number of apps in a directory."), count))
+						.monospacedDigit()
+						.foregroundStyle(.secondaryText)
 				} else {
-					Image(systemName: "exclamationmark.triangle").resizable().scaledToFit()
+					ProgressView().controlSize(.small)
+				}
+				if let remove {
+					Button(NSLocalizedString("RemoveFolderAction", value: "Remove", comment: "Settings button that takes a folder off the list of app folders. The folder itself stays."), action: remove)
+						.buttonStyle(.quiet)
+						.accessibilityLabel(String(format: NSLocalizedString("RemoveFolderAccessibilityLabel", value: "Remove %@", comment: "Accessibility label of the button that takes a folder off the list of app folders. The placeholder is the name of the folder."), name))
 				}
 			}
-			.frame(width: 18, height: 18)
-			.accessibilityHidden(true)
-			Text(LocationsModel.displayName(for: self.url))
-				.foregroundStyle(isReachable ? .primary : .secondary)
-				.lineLimit(1)
-				.truncationMode(.middle)
-				.help(self.url.relativePath)
-				.accessibilityHint(self.url.relativePath)
-			Spacer()
-			if let count {
-				let label = String.localizedStringWithFormat(NSLocalizedString("AppCountTooltip", value: "%d apps", comment: "Tooltip and accessibility value for the number of apps in a directory."), count)
-				Text(count, format: .number)
-					.monospacedDigit()
-					.foregroundStyle(.secondary)
-					.help(label)
-					.accessibilityLabel(label)
-			} else {
-				ProgressView().controlSize(.small)
+		} label: {
+			HStack(spacing: 10) {
+				Image(systemName: isReachable ? "folder" : "exclamationmark.triangle")
+					.foregroundStyle(isReachable ? .secondaryText : .warningText)
+					.frame(width: 20)
+					.accessibilityHidden(true)
+				Text(name)
+					.lineLimit(1)
+					.truncationMode(.middle)
+					.help(self.url.relativePath)
+					.accessibilityHint(self.url.relativePath)
 			}
 		}
-		.padding(.vertical, 3)
 		.task(id: self.url) {
 			let url = self.url
 			self.count = await Task.detached { BundleCollector.collectBundles(at: url).count }.value

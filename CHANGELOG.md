@@ -11,6 +11,8 @@
 - An overview, always one click away, lists what is easily overlooked (probably outdated, could not be checked, not checked) and leads to it in the list. It also shows what was installed last, with "Undo" next to it and the whole update history below. New users get a short introduction.
 - Automatic updates are tried again after a failure and when you quit an app, and a notification says what was updated.
 - Opened at login, Tidemark stays in the menu bar.
+- Settings are easier to scan: notifications have their own tab, options that depend on a switch appear once it is on, and folders can be removed right where they are listed.
+- All buttons look the same everywhere and stay readable while another app is in front. Small gray texts have more contrast.
 - Settings for the menu bar and login moved to General.
 
 # Tidemark 0.8

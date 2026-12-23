@@ -84,7 +84,7 @@ struct ActionButton: View {
 		case .failed(let error):
 			Button { self.presentedError = error } label: {
 				Image(systemName: "exclamationmark.triangle.fill")
-					.foregroundStyle(.orange)
+					.foregroundStyle(.warningText)
 					.font(self.prominent ? .title2 : .body)
 			}
 			.buttonStyle(.plain)
@@ -116,7 +116,7 @@ struct ActionButton: View {
 		Button { self.model?.perform(self.app) } label: {
 			Image(systemName: "arrow.up.forward")
 				.font(.system(size: 12, weight: .semibold))
-				.foregroundStyle(Color(nsColor: Theme.Color.secondaryText))
+				.foregroundStyle(.secondaryText)
 				.frame(width: 28, height: 26)
 				.contentShape(.rect)
 		}
@@ -125,19 +125,9 @@ struct ActionButton: View {
 		.accessibilityLabel(self.app.updateTitle)
 	}
 
-	@ViewBuilder private func capsule(_ title: String) -> some View {
-		Button { self.model?.perform(self.app) } label: {
-			Text(title)
-				.font(.system(size: self.prominent ? 14 : 12, weight: .bold))
-				.lineLimit(1)
-				.foregroundStyle(Color(nsColor: self.prominent ? Theme.Color.onAccent : Theme.Color.accentText))
-				.padding(.horizontal, self.prominent ? 26 : 12)
-				.padding(.vertical, self.prominent ? 8 : 4)
-				.background(Color(nsColor: self.prominent ? Theme.Color.accent : Theme.Color.raisedSurface), in: .capsule)
-				.contentShape(.capsule)
-		}
-		.buttonStyle(.plain)
-		.fixedSize()
+	private func capsule(_ title: String) -> some View {
+		Button(title) { self.model?.perform(self.app) }
+			.buttonStyle(CapsuleButtonStyle(kind: self.prominent ? .main : .quiet))
 	}
 
 	private var externalHint: String {

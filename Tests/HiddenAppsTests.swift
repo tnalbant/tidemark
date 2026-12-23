@@ -23,6 +23,8 @@ final class HiddenAppsTests: XCTestCase {
 
 	func testItemsHaveNamesAndAreSorted() {
 		let items = HiddenItem.all(names: ["com.b": "Beta", "com.a": "alpha"], skipped: ["com.b": "2.0", "com.a": "3.0"], snoozed: ["com.a": Date()], ignored: ["com.gone"])
+		XCTAssertNil(items.first?.path)
+		XCTAssertEqual(HiddenItem.all(names: [:], paths: ["com.a": "/Applications/A.app"], skipped: ["com.a": "3.0"], snoozed: [:], ignored: ["com.gone"]).map(\.path), ["/Applications/A.app", nil], "The icon comes from the installed app")
 		XCTAssertEqual(items.filter { $0.kind == .skipped }.map(\.name), ["alpha", "Beta"])
 		XCTAssertEqual(items.first { $0.kind == .skipped }?.detail, "3.0")
 		XCTAssertEqual(items.first { $0.kind == .ignored }?.name, "com.gone", "An app that is gone can still be brought back")
