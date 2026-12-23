@@ -314,13 +314,14 @@ final class SnoozeListModelTests: SnoozeTestCase {
 		XCTAssertTrue(SnoozedUpdates.all().isEmpty)
 	}
 
-	func testSkippedVersionAndSnoozeBothHideTheApp() {
+	func testSkippedVersionAndSnoozeBothPutTheUpdateAside() {
 		let model = makeModel()
 		let alpha = app("Alpha")
 		model.receive([alpha, app("Beta")])
 		model.snooze(alpha, for: .oneWeek)
 		model.skipVersion(of: alpha)
-		XCTAssertEqual(model.sections.flatMap(\.rows).map(\.name), ["Beta"])
+		XCTAssertEqual(model.sections.map { $0.rows.map(\.name) }, [["Beta"], ["Alpha"]], "The app stays, among the installed ones")
+		XCTAssertFalse(model.sections[1].isUpdates)
 		XCTAssertFalse(alpha.isPendingUpdate)
 	}
 

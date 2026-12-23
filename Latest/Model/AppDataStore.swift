@@ -48,6 +48,7 @@ class AppDataStore: AppProviding {
 
 	/// Refreshes the observers when a snooze starts, is cancelled or ends.
 	private var snoozeWatcher: SnoozeExpiryWatcher?
+	private var skipObserver: NSObjectProtocol?
 	
 	
 	init() {
@@ -56,9 +57,11 @@ class AppDataStore: AppProviding {
 
 		// Snoozes ending or changing alter the pending updates without any app changing.
 		self.snoozeWatcher = SnoozeExpiryWatcher { [weak self] in self?.scheduleFilterUpdate() }
+		self.skipObserver = NotificationCenter.default.addObserver(forName: SkippedVersions.didChange, object: nil, queue: nil) { [weak self] _ in self?.scheduleFilterUpdate() }
 	}
 
 	deinit {
+		if let skipObserver { NotificationCenter.default.removeObserver(skipObserver) }
 		updateScheduler.cancel()
 	}
 
@@ -234,7 +237,22 @@ class AppDataStore: AppProviding {
 	
 	/// Returns the identifiers of ignored apps.
 	private var ignoredAppIdentifiers: Set<String> {
+		return Self.ignoredBundleIdentifiers
+	}
+	
+	/// The identifiers of ignored apps, also of apps that are not installed any more.
+	static var ignoredBundleIdentifiers: Set<String> {
 		return Set((UserDefaults.standard.array(forKey: Self.IgnoredAppsKey) as? [String]) ?? [])
+	}
+	
+	/// Stops ignoring every app with the given bundle identifier, installed or not.
+	func stopIgnoring(_ bundleIdentifier: String) {
+		UserDefaults.standard.set(Array(Self.ignoredBundleIdentifiers.subtracting([bundleIdentifier])), forKey: Self.IgnoredAppsKey)
+		updateQueue.sync {
+			for app in self.apps where app.bundleIdentifier == bundleIdentifier && app.isIgnored {
+				self.update(app.with(ignoredState: false))
+			}
+		}
 	}
 
 		

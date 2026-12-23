@@ -9,6 +9,7 @@
 /* Begin PBXBuildFile section */
 		B1DA696D4CAEE1F314D14FAE /* AutomationSettingsView.swift in Sources */ = {isa = PBXBuildFile; fileRef = B12088E659953F4658766718 /* AutomationSettingsView.swift */; };
 		B1B39CA4F62524C01124CF54 /* LocationsSettingsView.swift in Sources */ = {isa = PBXBuildFile; fileRef = B140A5D2E2C1EC132BC1EEEE /* LocationsSettingsView.swift */; };
+		C7B60000A1B2C3D4E5F60012 /* HiddenAppsSettingsView.swift in Sources */ = {isa = PBXBuildFile; fileRef = C7B60000A1B2C3D4E5F60011 /* HiddenAppsSettingsView.swift */; };
 		B19B353D40C39283A6BE33A2 /* GeneralSettingsView.swift in Sources */ = {isa = PBXBuildFile; fileRef = B184A1216295EFFA45EF2D8C /* GeneralSettingsView.swift */; };
 		B12F43E38948B24B8C3BDAB9 /* RedesignSettingsTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = B16B8C2A9A1ED068EE3DBE5E /* RedesignSettingsTests.swift */; };
 		B13367A38415F538F472313A /* DetailViewController.swift in Sources */ = {isa = PBXBuildFile; fileRef = B1ED3C6FEE96B0255607A493 /* DetailViewController.swift */; };
@@ -21,6 +22,7 @@
 		B108DC2AD63E2A7104E26BCA /* EmptyListView.swift in Sources */ = {isa = PBXBuildFile; fileRef = B1CCF4D3680B8FFD408B54B9 /* EmptyListView.swift */; };
 		B1C87FABC39F28200DC462E7 /* SidebarView.swift in Sources */ = {isa = PBXBuildFile; fileRef = B12FADEA6B3CD396A253A346 /* SidebarView.swift */; };
 		B11C156CFBC7BC48147EA6A1 /* AppRowView.swift in Sources */ = {isa = PBXBuildFile; fileRef = B1915E1468870AD055574C6E /* AppRowView.swift */; };
+		C7B80000A1B2C3D4E5F60012 /* OverviewView.swift in Sources */ = {isa = PBXBuildFile; fileRef = C7B80000A1B2C3D4E5F60011 /* OverviewView.swift */; };
 		B15BEC35A5A4D6B9B3677ECF /* SidebarViewController.swift in Sources */ = {isa = PBXBuildFile; fileRef = B1A50E320D1510EAD64FF093 /* SidebarViewController.swift */; };
 		B1F4F9E11B90E86EF18407DD /* AppListModel.swift in Sources */ = {isa = PBXBuildFile; fileRef = B1E46D63EB5941D8035DDB96 /* AppListModel.swift */; };
 		B14BC9138A68B4EE69CB2907 /* RedesignListModelTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = B1F096515D2154BFEFF7D8B3 /* RedesignListModelTests.swift */; };
@@ -121,10 +123,14 @@
 		50FEB8812B1D2402006FB75D /* ExcludedAppIdentifiers.plist in Resources */ = {isa = PBXBuildFile; fileRef = 50FEB8802B1D2402006FB75D /* ExcludedAppIdentifiers.plist */; };
 		C7A80000A1B2C3D4E5F60002 /* ProcessRunner.swift in Sources */ = {isa = PBXBuildFile; fileRef = C7A80000A1B2C3D4E5F60001 /* ProcessRunner.swift */; };
 		C7A80000A1B2C3D4E5F60012 /* UpdateSignatureCheck.swift in Sources */ = {isa = PBXBuildFile; fileRef = C7A80000A1B2C3D4E5F60011 /* UpdateSignatureCheck.swift */; };
+		C7B40000A1B2C3D4E5F60012 /* UpdateStarter.swift in Sources */ = {isa = PBXBuildFile; fileRef = C7B40000A1B2C3D4E5F60011 /* UpdateStarter.swift */; };
 		C7B30000A1B2C3D4E5F60012 /* SelfUpdater.swift in Sources */ = {isa = PBXBuildFile; fileRef = C7B30000A1B2C3D4E5F60011 /* SelfUpdater.swift */; };
 		C7B10000A1B2C3D4E5F60012 /* CatalogHint.swift in Sources */ = {isa = PBXBuildFile; fileRef = C7B10000A1B2C3D4E5F60011 /* CatalogHint.swift */; };
 		C7A80000A1B2C3D4E5F60022 /* UpdateArchiveInspector.swift in Sources */ = {isa = PBXBuildFile; fileRef = C7A80000A1B2C3D4E5F60021 /* UpdateArchiveInspector.swift */; };
 		C7A80000A1B2C3D4E5F60032 /* UpdateSignatureCheckTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = C7A80000A1B2C3D4E5F60031 /* UpdateSignatureCheckTests.swift */; };
+		C7B90000A1B2C3D4E5F60012 /* OverviewTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = C7B90000A1B2C3D4E5F60011 /* OverviewTests.swift */; };
+		C7B70000A1B2C3D4E5F60012 /* HiddenAppsTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = C7B70000A1B2C3D4E5F60011 /* HiddenAppsTests.swift */; };
+		C7B50000A1B2C3D4E5F60012 /* UpdateStarterTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = C7B50000A1B2C3D4E5F60011 /* UpdateStarterTests.swift */; };
 		C7B20000A1B2C3D4E5F60012 /* CatalogHintTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = C7B20000A1B2C3D4E5F60011 /* CatalogHintTests.swift */; };
 /* End PBXBuildFile section */
 
@@ -144,6 +150,7 @@
 /* Begin PBXFileReference section */
 		B12088E659953F4658766718 /* AutomationSettingsView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AutomationSettingsView.swift; sourceTree = "<group>"; };
 		B140A5D2E2C1EC132BC1EEEE /* LocationsSettingsView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = LocationsSettingsView.swift; sourceTree = "<group>"; };
+		C7B60000A1B2C3D4E5F60011 /* HiddenAppsSettingsView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = HiddenAppsSettingsView.swift; sourceTree = "<group>"; };
 		B184A1216295EFFA45EF2D8C /* GeneralSettingsView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = GeneralSettingsView.swift; sourceTree = "<group>"; };
 		B16B8C2A9A1ED068EE3DBE5E /* RedesignSettingsTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = RedesignSettingsTests.swift; sourceTree = "<group>"; };
 		B1ED3C6FEE96B0255607A493 /* DetailViewController.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = DetailViewController.swift; sourceTree = "<group>"; };
@@ -156,6 +163,7 @@
 		B1CCF4D3680B8FFD408B54B9 /* EmptyListView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = EmptyListView.swift; sourceTree = "<group>"; };
 		B12FADEA6B3CD396A253A346 /* SidebarView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SidebarView.swift; sourceTree = "<group>"; };
 		B1915E1468870AD055574C6E /* AppRowView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AppRowView.swift; sourceTree = "<group>"; };
+		C7B80000A1B2C3D4E5F60011 /* OverviewView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = OverviewView.swift; sourceTree = "<group>"; };
 		B1A50E320D1510EAD64FF093 /* SidebarViewController.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SidebarViewController.swift; sourceTree = "<group>"; };
 		B1E46D63EB5941D8035DDB96 /* AppListModel.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AppListModel.swift; sourceTree = "<group>"; };
 		B1F096515D2154BFEFF7D8B3 /* RedesignListModelTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = RedesignListModelTests.swift; sourceTree = "<group>"; };
@@ -403,10 +411,14 @@
 		50FEB8802B1D2402006FB75D /* ExcludedAppIdentifiers.plist */ = {isa = PBXFileReference; lastKnownFileType = text.plist.xml; path = ExcludedAppIdentifiers.plist; sourceTree = "<group>"; };
 		C7A80000A1B2C3D4E5F60001 /* ProcessRunner.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ProcessRunner.swift; sourceTree = "<group>"; };
 		C7A80000A1B2C3D4E5F60011 /* UpdateSignatureCheck.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = UpdateSignatureCheck.swift; sourceTree = "<group>"; };
+		C7B40000A1B2C3D4E5F60011 /* UpdateStarter.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = UpdateStarter.swift; sourceTree = "<group>"; };
 		C7B30000A1B2C3D4E5F60011 /* SelfUpdater.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SelfUpdater.swift; sourceTree = "<group>"; };
 		C7B10000A1B2C3D4E5F60011 /* CatalogHint.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CatalogHint.swift; sourceTree = "<group>"; };
 		C7A80000A1B2C3D4E5F60021 /* UpdateArchiveInspector.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = UpdateArchiveInspector.swift; sourceTree = "<group>"; };
 		C7A80000A1B2C3D4E5F60031 /* UpdateSignatureCheckTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = UpdateSignatureCheckTests.swift; sourceTree = "<group>"; };
+		C7B90000A1B2C3D4E5F60011 /* OverviewTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = OverviewTests.swift; sourceTree = "<group>"; };
+		C7B70000A1B2C3D4E5F60011 /* HiddenAppsTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = HiddenAppsTests.swift; sourceTree = "<group>"; };
+		C7B50000A1B2C3D4E5F60011 /* UpdateStarterTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = UpdateStarterTests.swift; sourceTree = "<group>"; };
 		C7B20000A1B2C3D4E5F60011 /* CatalogHintTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CatalogHintTests.swift; sourceTree = "<group>"; };
 /* End PBXFileReference section */
 
@@ -434,6 +446,7 @@
 			children = (
 				B12088E659953F4658766718 /* AutomationSettingsView.swift */,
 				B140A5D2E2C1EC132BC1EEEE /* LocationsSettingsView.swift */,
+				C7B60000A1B2C3D4E5F60011 /* HiddenAppsSettingsView.swift */,
 				B184A1216295EFFA45EF2D8C /* GeneralSettingsView.swift */,
 			);
 			path = Settings;
@@ -452,6 +465,7 @@
 				B1CCF4D3680B8FFD408B54B9 /* EmptyListView.swift */,
 				B12FADEA6B3CD396A253A346 /* SidebarView.swift */,
 				B1915E1468870AD055574C6E /* AppRowView.swift */,
+				C7B80000A1B2C3D4E5F60011 /* OverviewView.swift */,
 				B1A50E320D1510EAD64FF093 /* SidebarViewController.swift */,
 				B1E46D63EB5941D8035DDB96 /* AppListModel.swift */,
 				B1D80BE4B9500587B89A2192 /* ActionButton.swift */,
@@ -665,6 +679,7 @@
 				C7A30000A1B2C3D4E5F60001 /* CodeSignature.swift */,
 				C7A80000A1B2C3D4E5F60021 /* UpdateArchiveInspector.swift */,
 				C7A80000A1B2C3D4E5F60011 /* UpdateSignatureCheck.swift */,
+				C7B40000A1B2C3D4E5F60011 /* UpdateStarter.swift */,
 				C7B30000A1B2C3D4E5F60011 /* SelfUpdater.swift */,
 				C7B10000A1B2C3D4E5F60011 /* CatalogHint.swift */,
 				C7A80000A1B2C3D4E5F60001 /* ProcessRunner.swift */,
@@ -778,6 +793,9 @@
 				C7B00000A1B2C3D4E5F60003 /* AutoInstallTests.swift */,
 				C7A60000A1B2C3D4E5F60003 /* AppBackupTests.swift */,
 				C7A80000A1B2C3D4E5F60031 /* UpdateSignatureCheckTests.swift */,
+				C7B90000A1B2C3D4E5F60011 /* OverviewTests.swift */,
+				C7B70000A1B2C3D4E5F60011 /* HiddenAppsTests.swift */,
+				C7B50000A1B2C3D4E5F60011 /* UpdateStarterTests.swift */,
 				C7B20000A1B2C3D4E5F60011 /* CatalogHintTests.swift */,
 				C7A20000A1B2C3D4E5F60015 /* SelectiveUpdateTests.swift */,
 				B156CDB1F116CD3A155CCBA6 /* RedesignThemeTests.swift */,
@@ -1082,6 +1100,7 @@
 				C7A30000A1B2C3D4E5F60002 /* CodeSignature.swift in Sources */,
 				C7A80000A1B2C3D4E5F60022 /* UpdateArchiveInspector.swift in Sources */,
 				C7A80000A1B2C3D4E5F60012 /* UpdateSignatureCheck.swift in Sources */,
+				C7B40000A1B2C3D4E5F60012 /* UpdateStarter.swift in Sources */,
 				C7B30000A1B2C3D4E5F60012 /* SelfUpdater.swift in Sources */,
 				C7B10000A1B2C3D4E5F60012 /* CatalogHint.swift in Sources */,
 				C7A80000A1B2C3D4E5F60002 /* ProcessRunner.swift in Sources */,
@@ -1108,6 +1127,7 @@
 				A10000000000000000000053 /* EmptyStateView.swift in Sources */,
 				B1DA696D4CAEE1F314D14FAE /* AutomationSettingsView.swift in Sources */,
 				B1B39CA4F62524C01124CF54 /* LocationsSettingsView.swift in Sources */,
+				C7B60000A1B2C3D4E5F60012 /* HiddenAppsSettingsView.swift in Sources */,
 				B19B353D40C39283A6BE33A2 /* GeneralSettingsView.swift in Sources */,
 				B13367A38415F538F472313A /* DetailViewController.swift in Sources */,
 				B17382B633FB23200DF6E9AF /* DetailView.swift in Sources */,
@@ -1118,6 +1138,7 @@
 				B108DC2AD63E2A7104E26BCA /* EmptyListView.swift in Sources */,
 				B1C87FABC39F28200DC462E7 /* SidebarView.swift in Sources */,
 				B11C156CFBC7BC48147EA6A1 /* AppRowView.swift in Sources */,
+				C7B80000A1B2C3D4E5F60012 /* OverviewView.swift in Sources */,
 				B15BEC35A5A4D6B9B3677ECF /* SidebarViewController.swift in Sources */,
 				B1F4F9E11B90E86EF18407DD /* AppListModel.swift in Sources */,
 				B1728E0088682D9EBCCABB47 /* ActionButton.swift in Sources */,
@@ -1158,6 +1179,9 @@
 				C7B00000A1B2C3D4E5F60004 /* AutoInstallTests.swift in Sources */,
 				C7A60000A1B2C3D4E5F60004 /* AppBackupTests.swift in Sources */,
 				C7A80000A1B2C3D4E5F60032 /* UpdateSignatureCheckTests.swift in Sources */,
+				C7B90000A1B2C3D4E5F60012 /* OverviewTests.swift in Sources */,
+				C7B70000A1B2C3D4E5F60012 /* HiddenAppsTests.swift in Sources */,
+				C7B50000A1B2C3D4E5F60012 /* UpdateStarterTests.swift in Sources */,
 				C7B20000A1B2C3D4E5F60012 /* CatalogHintTests.swift in Sources */,
 				C7A20000A1B2C3D4E5F60016 /* SelectiveUpdateTests.swift in Sources */,
 				B17B15FBAFBDAEAEDC699019 /* RedesignThemeTests.swift in Sources */,
@@ -1492,7 +1516,7 @@
 					"@executable_path/../Frameworks",
 					"@loader_path/Frameworks",
 				);
-				MARKETING_VERSION = 0.8;
+				MARKETING_VERSION = 0.9;
 				PRODUCT_BUNDLE_IDENTIFIER = "com.tnalbant.Tidemark";
 				PRODUCT_MODULE_NAME = Latest;
 				PRODUCT_NAME = Tidemark;
@@ -1521,7 +1545,7 @@
 					"@executable_path/../Frameworks",
 					"@loader_path/Frameworks",
 				);
-				MARKETING_VERSION = 0.8;
+				MARKETING_VERSION = 0.9;
 				PRODUCT_BUNDLE_IDENTIFIER = "com.tnalbant.Tidemark";
 				PRODUCT_MODULE_NAME = Latest;
 				PRODUCT_NAME = Tidemark;

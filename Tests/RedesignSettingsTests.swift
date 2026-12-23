@@ -8,11 +8,12 @@ import XCTest
 
 @MainActor
 final class RedesignSettingsTest: XCTestCase {
-	func testSettingsHaveThreeTabsInOrder() {
+	func testSettingsHaveTheirTabsInOrder() {
 		let tabs = SettingsWindowManager.makeTabController()
 		XCTAssertEqual(tabs.tabViewItems.map(\.label), [
 			SettingsStrings.table("JNL-bS-gzr.title", "General"),
 			NSLocalizedString("AutomationSettingsTab", value: "Automation", comment: ""),
+			NSLocalizedString("HiddenSettingsTab", value: "Hidden", comment: ""),
 			SettingsStrings.table("MRG-cS-c2g.title", "Locations")
 		])
 		XCTAssertEqual(tabs.tabStyle, .toolbar)

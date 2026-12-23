@@ -1,3 +1,16 @@
+# Tidemark 0.9
+
+- Update buttons say what they do: "Update" installs, the others open the App Store, the app itself or a web page.
+- "Update All" is a real button above the list, next to "Cancel All" while updates run.
+- Asks before an open app has to quit: quit and update it now, or update it when you quit it. Tidemark opens the app again afterwards.
+- Waiting updates and Homebrew downloads can be cancelled, and the row shows what an update is doing.
+- Quitting Tidemark while updates run asks first, and can wait until they are done.
+- Skipped versions stay in the list. A new settings tab lists skipped versions, snoozed updates and ignored apps, and brings them back.
+- An overview shows what can be done when no app is selected, and new users get a short introduction.
+- Automatic updates are tried again after a failure and when you quit an app, and a notification says what was updated.
+- Opened at login, Tidemark stays in the menu bar.
+- Settings for the menu bar and login moved to General.
+
 # Tidemark 0.8
 
 - New section "Probably Outdated": apps nothing can check are compared with the Homebrew catalog, whether Homebrew is installed or not. It is information only, Tidemark never installs anything because of it. Only the public list is downloaded, the names of your apps stay on your Mac.

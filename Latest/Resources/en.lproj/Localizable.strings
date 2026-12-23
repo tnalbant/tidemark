@@ -291,6 +291,135 @@
 
 /* Settings button that checks for a new version of Tidemark itself. */
 "SelfUpdateCheckNow" = "Check Now";
+
+/* Status of an app whose update starts once the user quits the app. Keep it short. */
+"WaitingForQuitStatus" = "Updates when you quit it";
+
+/* Update progress state of downloading an update whose size is not known */
+"DownloadingUnknownSizeStatus" = "Downloading";
+
+/* Short title of the button that opens an app's page in the App Store, where it is updated. */
+"AppStoreShortTitle" = "App Store";
+
+/* Short title of the button that opens the web page a new version can be downloaded from. */
+"ReleasePageShortTitle" = "Web Page";
+
+/* Note below the button for an app that the App Store updates. */
+"UpdatedInAppStoreNote" = "Updated in the App Store";
+
+/* Note below the button for an app whose new version has to be downloaded by hand. */
+"DownloadedFromPageNote" = "Download it from the release page";
+
+/* Note below the button for an app that brings its own updater. The placeholder is the app name. */
+"UpdatesItselfNote" = "%@ updates itself";
+
+/* Title of the alert shown when an app has to quit before it is updated. The placeholder is the app name. */
+"QuitToUpdateTitle" = "%@ is open";
+
+/* Title of the alert shown when several apps have to quit before they are updated. The placeholder is the number of apps. */
+"QuitToUpdateTitleSeveral" = "%d apps are open";
+
+/* Message of the alert shown when apps have to quit before they are updated. */
+"QuitToUpdateMessage" = "To be updated it has to quit. Tidemark opens it again afterwards. An app with unsaved changes asks you first.";
+
+/* Added to the message of the alert when some of the apps to update are not open. */
+"QuitToUpdateOthers" = "The other apps are updated right away.";
+
+/* Button that quits the open apps and updates them. */
+"QuitAndUpdateAction" = "Quit and Update";
+
+/* Button that updates the open apps as soon as the user quits them. */
+"UpdateWhenQuitAction" = "Update When I Quit";
+
+/* Button that cancels all running and waiting updates. */
+"CancelAllUpdatesAction" = "Cancel All";
+
+/* Tool tip of the button that cancels all updates. */
+"CancelAllUpdatesHelp" = "Stops all updates that are not being installed yet";
+
+/* Title of the alert shown when the user quits Tidemark while one update runs. */
+"QuitDuringUpdateTitle" = "An update is still running";
+
+/* Title of the alert shown when the user quits Tidemark while several updates run. The placeholder is their number. */
+"QuitDuringUpdatesTitle" = "%d updates are still running";
+
+/* Message of the alert shown when the user quits Tidemark while updates run. */
+"QuitDuringUpdateMessage" = "Quitting now can leave an app half updated. Tidemark can quit by itself when the updates are done.";
+
+/* Button that quits Tidemark once the running updates ended. */
+"QuitWhenDoneAction" = "Quit When Done";
+
+/* Button that quits Tidemark although updates are running. */
+"QuitNowAction" = "Quit Now";
+
+/* Shown next to the version of an app whose new version the user skipped. The placeholder is the skipped version. Keep it short. */
+"SkippedVersionNote" = "%@ skipped";
+
+/* Action that undoes skipping a version. */
+"UnskipAction" = "Offer Skipped Version Again";
+
+/* Settings tab title for skipped versions, snoozed updates and ignored apps. */
+"HiddenSettingsTab" = "Hidden";
+
+/* Settings section listing the versions the user skipped. */
+"HiddenSkippedSection" = "Skipped Versions";
+
+/* Settings section listing the updates the user snoozed. */
+"HiddenSnoozedSection" = "Snoozed Updates";
+
+/* Settings section listing the apps the user ignores. */
+"HiddenIgnoredSection" = "Ignored Apps";
+
+/* Title of the empty settings tab for skipped, snoozed and ignored apps. */
+"HiddenEmptyTitle" = "Nothing Hidden";
+
+/* Description of the empty settings tab for skipped, snoozed and ignored apps. */
+"HiddenEmptyDescription" = "Versions you skip, updates you snooze and apps you ignore are listed here.";
+
+/* Button that undoes skipping, snoozing or ignoring an app. */
+"BringBackAction" = "Bring Back";
+
+/* Accessibility label of the button that undoes skipping, snoozing or ignoring an app. The placeholder is the app name. */
+"BringBackAccessibilityLabel" = "Bring back %@";
+
+/* Title of the notification sent after one app was updated automatically. */
+"OneAppUpdatedNotification" = "1 app was updated";
+
+/* Title of the notification sent after several apps were updated automatically. The placeholder is the number of apps. */
+"AppsUpdatedNotification" = "%d apps were updated";
+
+/* Hint below the overview that is shown while no app is selected. */
+"OverviewHint" = "Select an app in the list to see its details and release notes.";
+
+/* Overview row: the number of updates Tidemark installs itself. */
+"OverviewUpdatable" = "Tidemark can install";
+
+/* Overview row: the number of updates the App Store installs. */
+"OverviewAppStore" = "Updated in the App Store";
+
+/* Overview row: the number of updates that the apps install themselves. */
+"OverviewOther" = "Update themselves when you open them";
+
+/* Overview row: the number of apps that are probably outdated. */
+"OverviewOutdated" = "Probably outdated";
+
+/* Overview row: the number of apps whose check failed. */
+"OverviewFailed" = "Could not be checked";
+
+/* Overview row: the number of apps nothing knows a newest version of. */
+"OverviewUnchecked" = "Not checked, because no source knows them";
+
+/* Title of the introduction shown to new users. */
+"WelcomeTitle" = "Welcome to Tidemark";
+
+/* Text of the introduction shown to new users. */
+"WelcomeText" = "Tidemark looks for new versions of the apps on your Mac: at the update address of each app, in the App Store and in Homebrew's public list. It installs nothing without being asked, and keeps a copy of the old version so you can go back.";
+
+/* Hint in the introduction shown to new users. */
+"WelcomeSettingsHint" = "You can change all of this in the settings.";
+
+/* Button that closes the introduction shown to new users. */
+"WelcomeDone" = "Got It";
 "MenuBarScanFailed" = "Tidemark — Update check failed";
 "MenuBarScanPartial" = "Tidemark — %d apps could not be checked";
 "GenericChangelogTitle" = "%@ changelog";

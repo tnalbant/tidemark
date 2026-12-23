@@ -205,6 +205,12 @@ class UpdateCheckCoordinator {
 	/// The data store updated apps should be passed to
 	private let dataStore = AppDataStore()
 	
+	/// All apps that were found, whatever the list shows.
+	var installedApps: [App] { Array(self.dataStore.apps) }
+	
+	/// Stops ignoring every app with the given bundle identifier, installed or not.
+	func stopIgnoring(_ bundleIdentifier: String) { self.dataStore.stopIgnoring(bundleIdentifier) }
+	
 	/// The number of apps that are probably outdated, although nothing checks them.
 	var probablyOutdatedCount: Int { self.dataStore.probablyOutdatedCount }
 	

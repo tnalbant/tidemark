@@ -42,7 +42,17 @@ class MainWindowController: NSWindowController, NSMenuItemValidation, NSMenuDele
 		UpdateCheckCoordinator.shared.progressDelegate = self
         self.window?.delegate = self
 
+		// The window opens before the app delegate starts the automation.
+		AutomationSettings.registerDefaults()
+		Welcome.prepare(hasCheckedBefore: AutomationSettings.lastCheckDate != nil)
 		self.listModel.onStatusChange = { [weak self] in self?.showScanStatus() }
+		self.detailModel.onOverviewAction = { [weak self] action in
+			switch action {
+			case .updateAll: DispatchQueue.main.async { self?.listModel.updateAll() }
+			case .openAppStore: self?.listModel.openAppStoreUpdates()
+			case .check: self?.listModel.checkForUpdates()
+			}
+		}
 		self.listModel.onSelectionChange = { [weak self] app in
 			self?.detailModel.show(app)
 		}
@@ -74,6 +84,7 @@ class MainWindowController: NSWindowController, NSMenuItemValidation, NSMenuDele
 	/// Shows the state of the update check in the title bar and on the Dock icon.
 	private func showScanStatus() {
 		self.window?.subtitle = self.listModel.statusText
+		self.detailModel.overview = self.listModel.overview
 		let count = UpdateCheckCoordinator.shared.appProvider.visibleUpdateCount
 		NSApplication.shared.dockTile.badgeLabel = count == 0 ? nil : NumberFormatter().string(from: count as NSNumber)
 	}

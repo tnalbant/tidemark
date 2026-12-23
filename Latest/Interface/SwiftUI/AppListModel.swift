@@ -31,10 +31,13 @@ struct AppRow: Identifiable, Equatable {
 		self.id = app.identifier
 		self.app = app
 		self.name = app.name
-		self.version = app.localizedVersionInformation?.compact(updateAvailable: app.updateAvailable) ?? ""
-		self.snoozedUntil = app.updateAvailable && !app.isIgnored ? app.snoozedUntil : nil
-		self.date = app.updateAvailable && self.snoozedUntil == nil ? app.displayDate : nil
-		self.updateAvailable = app.updateAvailable
+		let isSkipped = app.updateAvailable && app.isVersionSkipped
+		// A skipped version is no update for the row.
+		let updateAvailable = app.updateAvailable && !isSkipped
+		self.version = app.localizedVersionInformation?.compact(updateAvailable: updateAvailable) ?? ""
+		self.snoozedUntil = updateAvailable && !app.isIgnored ? app.snoozedUntil : nil
+		self.date = updateAvailable && self.snoozedUntil == nil ? app.displayDate : nil
+		self.updateAvailable = updateAvailable
 		self.isIgnored = app.isIgnored
 		self.source = app.source
 		self.checkFailed = app.checkFailed
@@ -43,7 +46,9 @@ struct AppRow: Identifiable, Equatable {
 		} else {
 			self.errorText = app.error?.localizedDescription
 		}
-		if app.checkFailed {
+		if isSkipped {
+			self.note = String(format: NSLocalizedString("SkippedVersionNote", value: "%@ skipped", comment: "Shown next to the version of an app whose new version the user skipped. The placeholder is the skipped version. Keep it short."), app.remoteVersion.map(UpdateLog.versionString(_:)) ?? "")
+		} else if app.checkFailed {
 			self.note = self.errorText
 		} else if let version = app.catalogVersion {
 			self.note = String(format: NSLocalizedString("CatalogVersionNote", value: "Catalog: %@", comment: "Shown next to the version of an app that is probably outdated. The placeholder is the version in the Homebrew catalog. Keep it short."), version)
@@ -131,10 +136,16 @@ final class AppListModel: NSObject, Observer {
 	private(set) var scanProgress: Double?
 	private(set) var summary: UpdateSummaryState = .neverChecked
 	private(set) var statusText = ""
+	/// The numbers behind the status, shown while no app is selected.
+	private(set) var overview = ListOverview()
 	private(set) var updatableCount = 0
+	/// How many apps have an update the user has not put aside, whoever installs it.
+	private(set) var pendingUpdateCount = 0
 	var canUpdateAll: Bool { self.updatableCount > 0 }
 	/// How many visible apps have an update that is installed in the App Store.
 	private(set) var appStoreUpdateCount = 0
+	/// How many updates are running or waiting for their turn.
+	private(set) var runningUpdateCount = 0
 	/// The selected apps "Update Selected" would update.
 	private(set) var selectedUpdatableApps: [App] = []
 	var selectedUpdatableCount: Int { self.selectedUpdatableApps.count }
@@ -157,10 +168,13 @@ final class AppListModel: NSObject, Observer {
 	@ObservationIgnored private let provider: AppProviding
 	@ObservationIgnored private let status: () -> ScanStatus
 	@ObservationIgnored private var apps: [App] = []
+	@ObservationIgnored private let starter: UpdateStarter
+	@ObservationIgnored private var queueObservation: NSKeyValueObservation?
 	@ObservationIgnored private var checkedApps = 0
 	@ObservationIgnored private var appsToCheck = 0
 
-	init(provider: AppProviding, status: @escaping () -> ScanStatus = { .current() }) {
+	init(provider: AppProviding, starter: UpdateStarter = .shared, status: @escaping () -> ScanStatus = { .current() }) {
+		self.starter = starter
 		self.provider = provider
 		self.status = status
 		var filter = AppListSettings.shared.listFilter
@@ -174,6 +188,12 @@ final class AppListModel: NSObject, Observer {
 		}
 		provider.addObserver(self) { [weak self] apps in
 			MainActor.assumeIsolated { self?.receive(apps) }
+		}
+		self.queueObservation = UpdateQueue.shared.observe(\.operationCount) { [weak self] _, _ in
+			DispatchQueue.main.async {
+				let count = UpdateQueue.shared.operationCount
+				if self?.runningUpdateCount != count { self?.runningUpdateCount = count }
+			}
 		}
 		self.rebuild()
 	}
@@ -228,7 +248,7 @@ final class AppListModel: NSObject, Observer {
 
 	/// Updates the app if it has an update, otherwise opens it.
 	func performPrimaryAction(on app: App) {
-		if app.updateAvailable && !app.isUpdating && !app.isSnoozed {
+		if app.updateAvailable && !app.isUpdating && !app.isSnoozed && !app.isVersionSkipped {
 			self.update(app)
 		} else {
 			self.open(app)
@@ -242,9 +262,16 @@ final class AppListModel: NSObject, Observer {
 	}
 
 	func updateAll() {
-		for app in self.provider.updatableApps where !app.isUpdating {
-			app.performUpdate(isBulkUpdate: true)
-		}
+		self.starter.update(self.provider.updatableApps)
+	}
+
+	/// Whether updates run or wait that can still be stopped.
+	var canCancelAll: Bool { self.runningUpdateCount + self.starter.waitingCount > 1 }
+
+	/// Stops every update that has not started to replace its app yet.
+	func cancelAll() {
+		self.starter.cancelAllWaiting()
+		UpdateQueue.shared.cancelCancellableUpdates()
 	}
 
 	/// Opens the App Store's updates page, where its apps are updated.
@@ -254,9 +281,7 @@ final class AppListModel: NSObject, Observer {
 
 	/// Updates the selected apps that have an update Tidemark can install.
 	func updateSelected() {
-		for app in self.selectedUpdatableApps {
-			app.performUpdate(isBulkUpdate: true)
-		}
+		self.starter.update(self.selectedUpdatableApps)
 	}
 
 	/// The apps among the identifiers that have an update Tidemark can install.
@@ -265,9 +290,7 @@ final class AppListModel: NSObject, Observer {
 	}
 
 	func update(_ identifiers: Set<App.Bundle.Identifier>) {
-		for app in self.updatableApps(in: identifiers) {
-			app.performUpdate(isBulkUpdate: true)
-		}
+		self.starter.update(self.updatableApps(in: identifiers))
 	}
 
 	func setIgnored(_ ignored: Bool, for identifiers: Set<App.Bundle.Identifier>) {
@@ -277,7 +300,8 @@ final class AppListModel: NSObject, Observer {
 	}
 
 	func update(_ app: App) {
-		DispatchQueue.main.async { app.performUpdate() }
+		// The question about an open app must not run inside the event that asked for the update.
+		DispatchQueue.main.async { self.starter.update(app) }
 	}
 
 	func setIgnored(_ ignored: Bool, for app: App) {
@@ -321,6 +345,12 @@ final class AppListModel: NSObject, Observer {
 
 	func skipVersion(of app: App) {
 		SkippedVersions.skip(app.remoteVersion, for: app.bundleIdentifier)
+		self.rebuild()
+	}
+
+	/// Offers the skipped version of the app again.
+	func unskipVersion(of app: App) {
+		SkippedVersions.reset(for: app.bundleIdentifier)
 		self.rebuild()
 	}
 
@@ -401,11 +431,29 @@ final class AppListModel: NSObject, Observer {
 		}
 		self.statusText = text
 		self.updatableCount = self.provider.updatableApps.count
+		self.pendingUpdateCount = self.provider.appsWithUpdates.count
 		self.appStoreUpdateCount = AppStoreAutoUpdate.appsWithUpdates(in: self.provider).count
 		self.refreshSelectedUpdatable()
+		self.rebuildOverview(status: status)
 		self.emptyState = sections.isEmpty ? self.resolveEmptyState(query: query, status: status) : nil
 		self.reportSelection()
 		self.onStatusChange?()
+	}
+
+	private func rebuildOverview(status: ScanStatus) {
+		var overview = ListOverview(headline: status.summary.text, isChecking: status.isChecking)
+		if let lastCheck = status.lastCheck, status.lastOutcome?.isFailed != true {
+			overview.lastCheck = ScanStatusFormatter.lastCheckedText(for: lastCheck)
+		}
+		overview.updatable = self.updatableCount
+		overview.appStore = self.appStoreUpdateCount
+		overview.other = max(0, self.pendingUpdateCount - self.updatableCount - self.appStoreUpdateCount)
+		for app in self.apps where !app.isIgnored {
+			if app.isProbablyOutdated { overview.probablyOutdated += 1 }
+			if app.checkFailed { overview.failed += 1 }
+			if app.isUnchecked { overview.unchecked += 1 }
+		}
+		if overview != self.overview { self.overview = overview }
 	}
 
 	private var rows: [AppRow] { self.sections.flatMap(\.rows) }

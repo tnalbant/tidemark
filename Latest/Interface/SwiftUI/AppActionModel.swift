@@ -11,17 +11,30 @@ enum AppActionState {
 	case update
 	case open
 	case progress(fraction: Double, status: String)
-	case indeterminate(status: String)
+	case indeterminate(status: String, canCancel: Bool)
+	/// The update starts once the user quit the app.
+	case waitingForQuit
 	case failed(Error)
+
+	/// What the state says about a running update. `nil` while none runs.
+	var status: String? {
+		switch self {
+		case .progress(_, let status), .indeterminate(let status, _): status
+		case .waitingForQuit: NSLocalizedString("WaitingForQuitStatus", value: "Updates when you quit it", comment: "Status of an app whose update starts once the user quits the app. Keep it short.")
+		case .update, .open, .failed: nil
+		}
+	}
 
 	static func make(_ progress: UpdateOperation.ProgressState, updateAvailable: Bool) -> AppActionState {
 		switch progress {
 		case .none:
 			return updateAvailable ? .update : .open
 		case .pending:
-			return .indeterminate(status: NSLocalizedString("WaitingUpdateStatus", comment: "Update progress state of waiting to start an update"))
+			return .indeterminate(status: NSLocalizedString("WaitingUpdateStatus", comment: "Update progress state of waiting to start an update"), canCancel: progress.isCancellable)
 		case .initializing:
-			return .indeterminate(status: NSLocalizedString("InitializingUpdateStatus", comment: "Update progress state of initializing an update"))
+			return .indeterminate(status: NSLocalizedString("InitializingUpdateStatus", comment: "Update progress state of initializing an update"), canCancel: progress.isCancellable)
+		case .downloading(0, 0):
+			return .indeterminate(status: NSLocalizedString("DownloadingUnknownSizeStatus", value: "Downloading", comment: "Update progress state of downloading an update whose size is not known"), canCancel: progress.isCancellable)
 		case .downloading(let loadedSize, let totalSize):
 			// Downloading fills three quarters of the ring, extracting the rest.
 			let fraction = totalSize > 0 ? Double(loadedSize) / Double(totalSize) : 0
@@ -33,12 +46,12 @@ enum AppActionState {
 		case .extracting(let progress):
 			return .progress(fraction: 0.75 + progress * 0.25, status: NSLocalizedString("ExtractingUpdateStatus", comment: "Update progress state of extracting the downloaded update"))
 		case .installing:
-			return .indeterminate(status: NSLocalizedString("InstallingUpdateStatus", comment: "Update progress state of installing an update"))
+			return .indeterminate(status: NSLocalizedString("InstallingUpdateStatus", comment: "Update progress state of installing an update"), canCancel: progress.isCancellable)
 		case .error(let error):
 			// With nothing left to update, an earlier failure no longer matters.
 			return updateAvailable ? .failed(error) : .open
 		case .cancelling:
-			return .indeterminate(status: NSLocalizedString("CancellingUpdateStatus", comment: "Update progress state of cancelling an update"))
+			return .indeterminate(status: NSLocalizedString("CancellingUpdateStatus", comment: "Update progress state of cancelling an update"), canCancel: progress.isCancellable)
 		}
 	}
 }
@@ -46,17 +59,26 @@ enum AppActionState {
 /// Follows the update queue for one app.
 @MainActor @Observable
 final class AppActionModel {
-	private(set) var state: AppActionState
+	/// What the queue says about the app. `state` adds whether its update waits for the app to quit.
+	private var queueState: AppActionState
 
+	var state: AppActionState {
+		self.starter.isWaiting(self.identifier) ? .waitingForQuit : self.queueState
+	}
+
+	private var identifier: App.Bundle.Identifier
+	@ObservationIgnored private let starter: UpdateStarter
 	@ObservationIgnored private var app: App
 	@ObservationIgnored private var progress: UpdateOperation.ProgressState = .none
 	/// The key under which the queue holds the handler. The queue retains its keys, so the model does not use itself.
 	@ObservationIgnored private let token = NSObject()
 	@ObservationIgnored private var isAttached = false
 
-	init(app: App) {
+	init(app: App, starter: UpdateStarter = .shared) {
+		self.starter = starter
 		self.app = app
-		self.state = .make(.none, updateAvailable: app.updateAvailable)
+		self.identifier = app.identifier
+		self.queueState = .make(.none, updateAvailable: app.updateAvailable)
 		self.attach()
 	}
 
@@ -68,7 +90,8 @@ final class AppActionModel {
 			self.progress = .none
 		}
 		self.app = app
-		self.state = .make(self.progress, updateAvailable: app.updateAvailable)
+		if isOtherApp { self.identifier = app.identifier }
+		self.queueState = .make(self.progress, updateAvailable: app.updateAvailable)
 		self.attach()
 	}
 
@@ -80,7 +103,7 @@ final class AppActionModel {
 			MainActor.assumeIsolated {
 				guard let self else { return }
 				self.progress = progress
-				self.state = .make(progress, updateAvailable: self.app.updateAvailable)
+				self.queueState = .make(progress, updateAvailable: self.app.updateAvailable)
 			}
 		}
 	}
@@ -97,18 +120,21 @@ final class AppActionModel {
 		self.refresh(app: latest)
 		switch self.state {
 		case .update:
-			self.app.performUpdate()
+			// The question about an open app must not run inside the click that asked for the update.
+			DispatchQueue.main.async { self.starter.update(self.app) }
 		case .open:
 			self.app.open()
-		case .progress:
-			self.app.cancelUpdate()
-		case .indeterminate, .failed:
+		case .progress, .indeterminate(_, canCancel: true):
+			UpdateQueue.shared.cancelUpdate(for: self.app.identifier)
+		case .waitingForQuit:
+			self.starter.cancelWaiting(self.app.identifier)
+		case .indeterminate(_, canCancel: false), .failed:
 			break
 		}
 	}
 
 	func retry(_ latest: App) {
 		self.refresh(app: latest)
-		self.app.performUpdate()
+		self.starter.update(self.app)
 	}
 }

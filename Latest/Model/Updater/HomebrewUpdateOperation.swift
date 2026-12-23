@@ -23,8 +23,21 @@ class HomebrewUpdateOperation: UpdateOperation, @unchecked Sendable {
 
 	override var logMethod: UpdateLogEntry.Method? { .homebrew }
 
-	/// Stops the running brew process on cancellation.
+	/// Stops the running brew process on cancellation, as long as nothing is installed yet.
 	private let cancellation = ProcessRunner.CancellationHandle()
+
+	/// Whether brew replaces the app right now. Stopping it then would leave the app half installed.
+	private var isInstalling = false
+	private let installLock = NSLock()
+
+	/// Marks the point after which the update cannot be cancelled any more. Returns `false` if it was cancelled before.
+	private func beginInstalling() -> Bool {
+		self.installLock.lock()
+		defer { self.installLock.unlock() }
+		guard !self.isCancelled else { return false }
+		self.isInstalling = true
+		return true
+	}
 
 	/// Opens the downloaded archive and reads the signature of the app inside. Tests replace it.
 	typealias ArchiveInspector = (_ archive: URL, _ bundleIdentifier: String) -> Result<CodeSignatureInfo, InspectionError>
@@ -152,19 +165,29 @@ class HomebrewUpdateOperation: UpdateOperation, @unchecked Sendable {
 		case stop(Error)
 	}
 
+	/// The error for a brew command that failed.
+	private func failure(of result: ProcessRunner.Result, _ what: String) -> Error {
+		if let launchError = result.launchError { return launchError }
+		let description = result.timedOut
+			? NSLocalizedString("HomebrewUpdateTimedOutError", value: "Homebrew took too long and was stopped.", comment: "Error description when brew did not finish in time.")
+			: String((result.outputString.isEmpty ? result.errorString : result.outputString).suffix(600))
+		Logger.update.error("brew \(what, privacy: .public) failed for \(self.caskToken, privacy: .public)")
+		return LatestError.custom(title: NSLocalizedString("HomebrewUpdateFailedError", value: "Homebrew could not update this app", comment: "Error title when updating an app through Homebrew failed."), description: description)
+	}
+
+	/// Downloads the new version without installing it. This is the long part, and it can be cancelled at any time.
+	private func fetch(brew: URL) -> Preparation {
+		let result = Self.runBrew(brew, arguments: ["fetch", "--cask", self.caskToken], timeout: self.timeout, cancellation: self.cancellation)
+		if self.isCancelled { return .stop(CancellationError()) }
+		guard result.succeeded else { return .stop(self.failure(of: result, "fetch")) }
+		return .proceed
+	}
+
 	/// Everything an automatic update needs before `brew upgrade`: download, signature comparison and backup.
 	/// Nothing is installed unless the developer matches the installed app and a backup exists.
 	private func prepareAutomaticInstall(brew: URL) -> Preparation {
 		let token = self.caskToken
 		let name = self.displayName
-		func failed(_ result: ProcessRunner.Result, _ what: String) -> Error {
-			if let launchError = result.launchError { return launchError }
-			let description = result.timedOut
-				? NSLocalizedString("HomebrewUpdateTimedOutError", value: "Homebrew took too long and was stopped.", comment: "Error description when brew did not finish in time.")
-				: String((result.outputString.isEmpty ? result.errorString : result.outputString).suffix(600))
-			Logger.update.error("brew \(what, privacy: .public) failed for \(token, privacy: .public)")
-			return LatestError.custom(title: NSLocalizedString("HomebrewUpdateFailedError", value: "Homebrew could not update this app", comment: "Error title when updating an app through Homebrew failed."), description: description)
-		}
 		func skipUnverified(_ reason: String) -> Preparation {
 			Logger.update.notice("Automatic update of \(token, privacy: .public) skipped: \(reason, privacy: .public)")
 			self.logAutomaticOutcome(.skippedUnverified)
@@ -172,14 +195,12 @@ class HomebrewUpdateOperation: UpdateOperation, @unchecked Sendable {
 		}
 
 		// 1. Download the new version without installing it.
-		let fetch = Self.runBrew(brew, arguments: ["fetch", "--cask", token], timeout: self.timeout, cancellation: self.cancellation)
-		if self.isCancelled { return .stop(CancellationError()) }
-		guard fetch.succeeded else { return .stop(failed(fetch, "fetch")) }
+		if case .stop(let error) = self.fetch(brew: brew) { return .stop(error) }
 
 		// 2. Find the downloaded file.
 		let cache = Self.runBrew(brew, arguments: ["--cache", "--cask", token], timeout: self.timeout, cancellation: self.cancellation, mergeOutput: false)
 		if self.isCancelled { return .stop(CancellationError()) }
-		guard cache.succeeded else { return .stop(failed(cache, "cache lookup")) }
+		guard cache.succeeded else { return .stop(self.failure(of: cache, "cache lookup")) }
 		let path = cache.outputString.trimmingCharacters(in: .whitespacesAndNewlines)
 		var isDirectory: ObjCBool = false
 		let archive = URL(fileURLWithPath: path)
@@ -227,10 +248,11 @@ class HomebrewUpdateOperation: UpdateOperation, @unchecked Sendable {
 			return
 		}
 
-		progressState = .installing
+		// Homebrew does not report how far the download is.
+		progressState = .downloading(loadedSize: 0, totalSize: 0)
 
-		if isAutomatic && !isCancelled {
-			switch prepareAutomaticInstall(brew: brew) {
+		if !isCancelled {
+			switch isAutomatic ? prepareAutomaticInstall(brew: brew) : fetch(brew: brew) {
 			case .proceed:
 				break
 			case .stop(let error):
@@ -245,11 +267,12 @@ class HomebrewUpdateOperation: UpdateOperation, @unchecked Sendable {
 
 		if !isCancelled { prepareBackup() }
 
-		if isCancelled {
+		guard beginInstalling() else {
 			finish()
 			return
 		}
-		let result = Self.runBrew(brew, arguments: arguments, timeout: timeout, cancellation: cancellation)
+		progressState = .installing
+		let result = Self.runBrew(brew, arguments: arguments, timeout: timeout, cancellation: .init())
 		if let launchError = result.launchError {
 			finish(with: launchError)
 			return
@@ -281,6 +304,9 @@ class HomebrewUpdateOperation: UpdateOperation, @unchecked Sendable {
 	}
 
 	override func cancel() {
+		self.installLock.lock()
+		defer { self.installLock.unlock() }
+		guard !self.isInstalling else { return }
 		super.cancel()
 		cancellation.cancel()
 	}

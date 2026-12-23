@@ -190,7 +190,7 @@
 "tXI-mr-wws.title" = "Tümünü Güncelle";
 
 /* Class = "NSMenuItem"; title = "Update"; ObjectID = "IAo-SY-fd9"; */
-"IAo-SY-fd9.title" = "Güncelleme";
+"IAo-SY-fd9.title" = "Güncelle";
 
 /* Class = "NSMenuItem"; title = "Show Ignored Apps"; ObjectID = "Rh5-N3-X6H"; */
 "Rh5-N3-X6H.title" = "Yoksayılmış Uygulamaları Göster";
@@ -223,7 +223,7 @@
 "PS4-wi-kF9.title" = "Yoksay";
 
 /* Class = "NSMenuItem"; title = "Don't Ignore"; ObjectID = "Ljr-hV-usc"; */
-"Ljr-hV-usc.title" = "Yoksayma";
+"Ljr-hV-usc.title" = "Yoksaymayı Bırak";
 
 /* Class = "NSMenuItem"; title = "Minimize"; ObjectID = "OY7-WF-poV"; */
 "OY7-WF-poV.title" = "Küçült";

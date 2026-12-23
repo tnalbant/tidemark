@@ -264,6 +264,135 @@
 
 /* Settings button that checks for a new version of Tidemark itself. */
 "SelfUpdateCheckNow" = "Şimdi Denetle";
+
+/* Status of an app whose update starts once the user quits the app. Keep it short. */
+"WaitingForQuitStatus" = "Kapanınca güncellenecek";
+
+/* Update progress state of downloading an update whose size is not known */
+"DownloadingUnknownSizeStatus" = "İndiriliyor";
+
+/* Short title of the button that opens an app's page in the App Store, where it is updated. */
+"AppStoreShortTitle" = "App Store";
+
+/* Short title of the button that opens the web page a new version can be downloaded from. */
+"ReleasePageShortTitle" = "Web Sayfası";
+
+/* Note below the button for an app that the App Store updates. */
+"UpdatedInAppStoreNote" = "App Store'da güncellenir";
+
+/* Note below the button for an app whose new version has to be downloaded by hand. */
+"DownloadedFromPageNote" = "Sürüm sayfasından indirin";
+
+/* Note below the button for an app that brings its own updater. The placeholder is the app name. */
+"UpdatesItselfNote" = "%@ kendini günceller";
+
+/* Title of the alert shown when an app has to quit before it is updated. The placeholder is the app name. */
+"QuitToUpdateTitle" = "%@ açık";
+
+/* Title of the alert shown when several apps have to quit before they are updated. The placeholder is the number of apps. */
+"QuitToUpdateTitleSeveral" = "%d uygulama açık";
+
+/* Message of the alert shown when apps have to quit before they are updated. */
+"QuitToUpdateMessage" = "Güncellenmesi için kapanması gerekiyor. Tidemark sonra yeniden açar. Kaydedilmemiş değişiklik varsa uygulama önce size sorar.";
+
+/* Added to the message of the alert when some of the apps to update are not open. */
+"QuitToUpdateOthers" = "Diğer uygulamalar hemen güncellenir.";
+
+/* Button that quits the open apps and updates them. */
+"QuitAndUpdateAction" = "Kapat ve Güncelle";
+
+/* Button that updates the open apps as soon as the user quits them. */
+"UpdateWhenQuitAction" = "Ben Kapatınca Güncelle";
+
+/* Button that cancels all running and waiting updates. */
+"CancelAllUpdatesAction" = "Tümünü İptal Et";
+
+/* Tool tip of the button that cancels all updates. */
+"CancelAllUpdatesHelp" = "Henüz kurulmaya başlamamış tüm güncellemeleri durdurur";
+
+/* Title of the alert shown when the user quits Tidemark while one update runs. */
+"QuitDuringUpdateTitle" = "Bir güncelleme sürüyor";
+
+/* Title of the alert shown when the user quits Tidemark while several updates run. The placeholder is their number. */
+"QuitDuringUpdatesTitle" = "%d güncelleme sürüyor";
+
+/* Message of the alert shown when the user quits Tidemark while updates run. */
+"QuitDuringUpdateMessage" = "Şimdi çıkarsanız bir uygulama yarım güncellenmiş kalabilir. Tidemark, güncellemeler bitince kendiliğinden kapanabilir.";
+
+/* Button that quits Tidemark once the running updates ended. */
+"QuitWhenDoneAction" = "Bitince Çık";
+
+/* Button that quits Tidemark although updates are running. */
+"QuitNowAction" = "Şimdi Çık";
+
+/* Shown next to the version of an app whose new version the user skipped. The placeholder is the skipped version. Keep it short. */
+"SkippedVersionNote" = "%@ atlandı";
+
+/* Action that undoes skipping a version. */
+"UnskipAction" = "Atlanan Sürümü Geri Getir";
+
+/* Settings tab title for skipped versions, snoozed updates and ignored apps. */
+"HiddenSettingsTab" = "Gizlenenler";
+
+/* Settings section listing the versions the user skipped. */
+"HiddenSkippedSection" = "Atlanan Sürümler";
+
+/* Settings section listing the updates the user snoozed. */
+"HiddenSnoozedSection" = "Bekletilen Güncellemeler";
+
+/* Settings section listing the apps the user ignores. */
+"HiddenIgnoredSection" = "Yoksayılan Uygulamalar";
+
+/* Title of the empty settings tab for skipped, snoozed and ignored apps. */
+"HiddenEmptyTitle" = "Gizlenen Yok";
+
+/* Description of the empty settings tab for skipped, snoozed and ignored apps. */
+"HiddenEmptyDescription" = "Atladığınız sürümler, beklettiğiniz güncellemeler ve yoksaydığınız uygulamalar burada listelenir.";
+
+/* Button that undoes skipping, snoozing or ignoring an app. */
+"BringBackAction" = "Geri Getir";
+
+/* Accessibility label of the button that undoes skipping, snoozing or ignoring an app. The placeholder is the app name. */
+"BringBackAccessibilityLabel" = "%@ için geri getir";
+
+/* Title of the notification sent after one app was updated automatically. */
+"OneAppUpdatedNotification" = "1 uygulama güncellendi";
+
+/* Title of the notification sent after several apps were updated automatically. The placeholder is the number of apps. */
+"AppsUpdatedNotification" = "%d uygulama güncellendi";
+
+/* Hint below the overview that is shown while no app is selected. */
+"OverviewHint" = "Ayrıntılarını ve sürüm notlarını görmek için listeden bir uygulama seçin.";
+
+/* Overview row: the number of updates Tidemark installs itself. */
+"OverviewUpdatable" = "Tidemark kurabilir";
+
+/* Overview row: the number of updates the App Store installs. */
+"OverviewAppStore" = "App Store'da güncellenir";
+
+/* Overview row: the number of updates that the apps install themselves. */
+"OverviewOther" = "Açınca kendini günceller";
+
+/* Overview row: the number of apps that are probably outdated. */
+"OverviewOutdated" = "Muhtemelen eski";
+
+/* Overview row: the number of apps whose check failed. */
+"OverviewFailed" = "Denetlenemedi";
+
+/* Overview row: the number of apps nothing knows a newest version of. */
+"OverviewUnchecked" = "Denetlenmiyor, çünkü hiçbir kaynak tanımıyor";
+
+/* Title of the introduction shown to new users. */
+"WelcomeTitle" = "Tidemark'a hoş geldiniz";
+
+/* Text of the introduction shown to new users. */
+"WelcomeText" = "Tidemark, Mac'inizdeki uygulamaların yeni sürümlerini arar: her uygulamanın kendi güncelleme adresinde, App Store'da ve Homebrew'in herkese açık listesinde. Siz istemeden hiçbir şey kurmaz ve geri dönebilmeniz için eski sürümün bir kopyasını saklar.";
+
+/* Hint in the introduction shown to new users. */
+"WelcomeSettingsHint" = "Bunların hepsini Ayarlar'dan değiştirebilirsiniz.";
+
+/* Button that closes the introduction shown to new users. */
+"WelcomeDone" = "Anladım";
 "MenuBarScanFailed" = "Tidemark — Güncelleme taraması başarısız";
 "MenuBarScanPartial" = "Tidemark — %d uygulama denetlenemedi";
 "GenericChangelogTitle" = "%@ changelog";
@@ -636,7 +765,7 @@
 "GitHubUnreachableError" = "GitHub'a ulaşılamadı";
 
 /* Explains that GitHub could not be reached. */
-"GitHubUnreachableErrorFailureReason" = "Ağ bağlantını kontrol et. Tidemark bir sonraki güncelleme kontrolünde yeniden deneyecek.";
+"GitHubUnreachableErrorFailureReason" = "Ağ bağlantınızı kontrol edin. Tidemark bir sonraki denetimde yeniden deneyecek.";
 
 /* Error title when the version of a GitHub release cannot be compared with the installed version. */
 "GitHubVersionUnusableError" = "Sürüm numarası karşılaştırılamıyor";
@@ -684,7 +813,7 @@
 "ManualSourceRemoveAccessibility" = "%@ GitHub kaynağını kaldır";
 
 /* Help text next to the button that adds a GitHub source. */
-"ManualSourceHelp" = "Bu uygulamanın sürümlerini denetlemek için bir GitHub deposu bağla.";
+"ManualSourceHelp" = "Bu uygulamanın sürümlerini denetlemek için bir GitHub deposu bağlayın.";
 
 /* Button that opens the sheet for attaching a GitHub repository to an app. */
 "ManualSourceAddAction" = "Kaynak Ekle…";

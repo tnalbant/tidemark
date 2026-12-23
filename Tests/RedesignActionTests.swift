@@ -34,7 +34,7 @@ final class RedesignActionStateTest: XCTestCase {
 			(.installing, "InstallingUpdateStatus"), (.cancelling, "CancellingUpdateStatus")
 		]
 		for (progress, key) in cases {
-			guard case .indeterminate(let text) = AppActionState.make(progress, updateAvailable: true) else { return XCTFail(key) }
+			guard case .indeterminate(let text, _) = AppActionState.make(progress, updateAvailable: true) else { return XCTFail(key) }
 			XCTAssertEqual(text, status(key))
 		}
 	}
@@ -58,7 +58,7 @@ final class RedesignActionStateTest: XCTestCase {
 		operation.progressState = .installing
 
 		let model = AppActionModel(app: app)
-		guard case .indeterminate(let text) = model.state else { return XCTFail("expected the running operation's state, got \(model.state)") }
+		guard case .indeterminate(let text, canCancel: false) = model.state else { return XCTFail("expected the running operation's state, got \(model.state)") }
 		XCTAssertEqual(text, status("InstallingUpdateStatus"))
 		model.detach()
 	}

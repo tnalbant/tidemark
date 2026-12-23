@@ -37,6 +37,13 @@ class UpdateQueue: OperationQueue, @unchecked Sendable {
 		operation.cancel()
 	}
 	
+	/// Cancels every update that can still be stopped safely. The others finish.
+	func cancelCancellableUpdates() {
+		for case let operation as UpdateOperation in self.operations where operation.progressState.isCancellable {
+			operation.cancel()
+		}
+	}
+	
 	/// Whether the queue contains an update operation for the given app.
 	func contains(_ identifier: App.Bundle.Identifier) -> Bool {
 		return self.operation(for: identifier) != nil

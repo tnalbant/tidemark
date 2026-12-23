@@ -78,18 +78,13 @@ struct AppListSnapshot {
 			case .all:
 				break
 			case .updates:
-				guard (app.updateAvailable || app.isProbablyOutdated) && !app.isIgnored else { return false }
+				guard ((app.updateAvailable && !app.isVersionSkipped) || app.isProbablyOutdated) && !app.isIgnored else { return false }
 			case .installed:
-				guard !app.updateAvailable && !app.isIgnored else { return false }
+				guard (!app.updateAvailable || app.isVersionSkipped) && !app.isIgnored else { return false }
 			}
 
 			// Apply filter query
 			if let filterQuery = filterQuery, !app.name.localizedCaseInsensitiveContains(filterQuery) {
-				return false
-			}
-
-			// Filter versions the user chose to skip
-			if app.isVersionSkipped {
 				return false
 			}
 
@@ -128,6 +123,9 @@ struct AppListSnapshot {
 		for app in sorted.map(\.app) {
 			if app.isIgnored {
 				ignoredUpdates.append(.app(app))
+			} else if app.isVersionSkipped {
+				// A skipped version is no update, but the app must not disappear.
+				installedUpdates.append(.app(app))
 			} else if app.updateAvailable && app.isSnoozed {
 				snoozedUpdates.append(.app(app))
 			} else if app.updateAvailable {

@@ -13,6 +13,26 @@ extension App {
 		}
 		return NSLocalizedString("UpdateAction", comment: "Action to update a given app.")
 	}
+
+	/// The short title of the update button. It says what the button does: only some updates are installed by Tidemark.
+	var shortUpdateTitle: String {
+		guard !self.usesBuiltInUpdater else { return NSLocalizedString("UpdateAction", comment: "Action to update a given app.") }
+		switch self.source {
+		case .appStore: return NSLocalizedString("AppStoreShortTitle", value: "App Store", comment: "Short title of the button that opens an app's page in the App Store, where it is updated.")
+		case .github: return NSLocalizedString("ReleasePageShortTitle", value: "Web Page", comment: "Short title of the button that opens the web page a new version can be downloaded from.")
+		case .none, .sparkle, .homebrew, .vendor: return NSLocalizedString("OpenAction", comment: "Action to open a given app.")
+		}
+	}
+
+	/// Who installs the update, if Tidemark does not. Shown next to the update button.
+	var externalUpdateNote: String? {
+		guard self.updateAvailable, !self.usesBuiltInUpdater else { return nil }
+		switch self.source {
+		case .appStore: return NSLocalizedString("UpdatedInAppStoreNote", value: "Updated in the App Store", comment: "Note below the button for an app that the App Store updates.")
+		case .github: return NSLocalizedString("DownloadedFromPageNote", value: "Download it from the release page", comment: "Note below the button for an app whose new version has to be downloaded by hand.")
+		case .none, .sparkle, .homebrew, .vendor: return String(format: NSLocalizedString("UpdatesItselfNote", value: "%@ updates itself", comment: "Note below the button for an app that brings its own updater. The placeholder is the app name."), self.name)
+		}
+	}
 }
 
 struct AppIconView: View {
@@ -71,9 +91,12 @@ struct AppRowView: View {
 					}
 				}
 				// The date gives way before the version numbers are cut off.
-				ViewThatFits(in: .horizontal) {
-					self.metadata(showingDate: true)
-					self.metadata(showingDate: false)
+				Group {
+					if self.row.updateAvailable {
+						UpdateStatusLine(app: self.row.app) { self.fittingMetadata }
+					} else {
+						self.fittingMetadata
+					}
 				}
 				.font(.system(size: 11.5))
 				.foregroundStyle(Color(nsColor: Theme.Color.secondaryText))
@@ -86,6 +109,13 @@ struct AppRowView: View {
 			}
 		}
 		.padding(.vertical, 3)
+	}
+
+	private var fittingMetadata: some View {
+		ViewThatFits(in: .horizontal) {
+			self.metadata(showingDate: true)
+			self.metadata(showingDate: false)
+		}
 	}
 
 	private func metadata(showingDate: Bool) -> some View {
@@ -161,5 +191,6 @@ enum SnoozeText {
 enum MenuTitle {
 	static var ignore: String { Bundle.main.localizedString(forKey: "PS4-wi-kF9.title", value: "Ignore", table: "Main") }
 	static var unignore: String { Bundle.main.localizedString(forKey: "Ljr-hV-usc.title", value: "Don't Ignore", table: "Main") }
+	static var unskip: String { NSLocalizedString("UnskipAction", value: "Offer Skipped Version Again", comment: "Action that undoes skipping a version.") }
 	static var skip: String { Bundle.main.localizedString(forKey: "Skp-v1-aBc.title", value: "Skip This Version", table: "Main") }
 }

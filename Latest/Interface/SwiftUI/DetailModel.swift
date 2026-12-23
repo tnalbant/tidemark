@@ -39,6 +39,12 @@ final class DetailModel {
 	/// The "Hand Over to Homebrew" card. `nil` where it is not offered.
 	let adoption: HomebrewAdoptModel?
 
+	/// What is shown while no app is selected.
+	var overview = ListOverview()
+
+	/// Performs a command of the overview. Set by the window controller.
+	@ObservationIgnored var onOverviewAction: ((ListOverview.Action) -> Void)?
+
 	/// Updates the selected apps. Set by the window controller.
 	@ObservationIgnored var onUpdateSelected: (() -> Void)?
 

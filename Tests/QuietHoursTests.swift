@@ -1,6 +1,16 @@
 import XCTest
 @testable import Latest
 
+final class AutomaticInstallNotificationTests: XCTestCase {
+	func testNotificationNamesTheUpdatedApps() {
+		XCTAssertNotEqual(UpdateNotifier.installedTitle(count: 1), UpdateNotifier.installedTitle(count: 2))
+		XCTAssertTrue(UpdateNotifier.installedTitle(count: 4).contains("4"))
+		let body = UpdateNotifier.nameList(for: ["A", "B", "C", "D"])
+		XCTAssertTrue(body.contains("A") && body.contains("C") && !body.contains("D"))
+		XCTAssertTrue(body.contains("1"))
+	}
+}
+
 final class QuietHoursTests: XCTestCase {
 
 	private var calendar: Calendar = {

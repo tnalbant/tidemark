@@ -251,6 +251,26 @@ final class AutoInstallTests: XCTestCase {
 		XCTAssertNil(installer.quietTimerDate)
 	}
 
+	/// A lost connection must not cost the update, and a real problem must not be repeated forever.
+	func testFailedVersionIsTriedAgainAFewTimesWithPauses() {
+		let start = Date(timeIntervalSinceReferenceDate: 0), hour: TimeInterval = 3600
+		func may(_ offset: TimeInterval, _ key: String = "2.0|") -> Bool { AutoInstallSettings.mayAttempt("com.a", versionKey: key, now: start.addingTimeInterval(offset)) }
+		XCTAssertTrue(may(0))
+		AutoInstallSettings.recordAttempt("com.a", versionKey: "2.0|", now: start)
+		XCTAssertFalse(may(hour - 1))
+		XCTAssertTrue(may(hour))
+		AutoInstallSettings.recordAttempt("com.a", versionKey: "2.0|", now: start.addingTimeInterval(hour))
+		XCTAssertFalse(may(2 * hour))
+		XCTAssertTrue(may(3 * hour))
+		AutoInstallSettings.recordAttempt("com.a", versionKey: "2.0|", now: start.addingTimeInterval(3 * hour))
+		XCTAssertFalse(may(1000 * hour), "Three attempts are enough")
+		XCTAssertTrue(may(0, "3.0|"), "A new version is a new chance")
+
+		AutoInstallSettings.recordAttempt("com.a", versionKey: "3.0|", now: start)
+		AutoInstallSettings.giveUp(on: "com.a")
+		XCTAssertFalse(may(1000 * hour, "3.0|"), "A blocked version stays blocked")
+	}
+
 	@MainActor
 	func testRunningAppIsLeftAloneAndTriedAgainAfterTheNextCheck() {
 		let target = app("running")
@@ -482,11 +502,11 @@ final class AutoInstallTests: XCTestCase {
 		XCTAssertEqual(fixture.log.entries.count, 1)
 	}
 
-	func testManualHomebrewDoesNotFetchAndKeepsFailuresUnlogged() throws {
+	func testManualHomebrewDownloadsFirstAndKeepsFailuresUnlogged() throws {
 		let fixture = try homebrew(automatic: false, candidate: signature("BBBBBBBBBB"))
 		fixture.operation.start()
 		XCTAssertNil(fixture.operation.error)
-		XCTAssertEqual(fixture.calls(), ["upgrade --cask --greedy target"])
+		XCTAssertEqual(fixture.calls(), ["fetch --cask target", "upgrade --cask --greedy target"])
 		let entry = try XCTUnwrap(fixture.log.entries.first)
 		XCTAssertNil(entry.isAutomatic, "A manual update is not marked automatic")
 	}

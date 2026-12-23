@@ -40,7 +40,9 @@ struct ActionButton: View {
 	}
 
 	private var state: AppActionState {
-		self.model?.state ?? .make(UpdateQueue.shared.displayState(for: self.app.identifier), updateAvailable: self.app.updateAvailable)
+		if let model = self.model { return model.state }
+		if UpdateStarter.shared.isWaiting(self.app.identifier) { return .waitingForQuit }
+		return .make(UpdateQueue.shared.displayState(for: self.app.identifier), updateAvailable: self.app.updateAvailable)
 	}
 
 	var body: some View {
@@ -59,27 +61,18 @@ struct ActionButton: View {
 	@ViewBuilder private var content: some View {
 		switch self.state {
 		case .update:
-			self.capsule(NSLocalizedString("UpdateAction", comment: "Action to update a given app."))
+			self.capsule(self.app.shortUpdateTitle)
 				.help(self.externalHint)
+				.accessibilityLabel(self.app.updateTitle)
 		case .open:
 			self.capsule(NSLocalizedString("OpenAction", comment: "Action to open a given app."))
 		case .progress(let fraction, let status):
-			let hint = NSLocalizedString("CancelUpdateHint", value: "Click to cancel the update", comment: "Tooltip hint and accessibility help on the progress button of a running update.")
-			Button { self.model?.perform(self.app) } label: {
-				ZStack {
-					ProgressRing(fraction: fraction)
-					Image(systemName: "stop.fill").font(.system(size: 8))
-				}
-				.frame(width: self.prominent ? 30 : 22, height: self.prominent ? 30 : 22)
-				.contentShape(.circle)
-			}
-			.buttonStyle(.plain)
-			.foregroundStyle(Color(nsColor: Theme.Color.accentText))
-			.help(status + "\n" + hint)
-			.accessibilityLabel(NSLocalizedString("CancelUpdateAccessibilityLabel", value: "Cancel update", comment: "Accessibility label of the progress button of a running update. Clicking it cancels the update."))
-			.accessibilityValue(fraction.formatted(.percent.precision(.fractionLength(0))))
-			.accessibilityHint(hint)
-		case .indeterminate(let status):
+			self.cancelButton(status: status, value: fraction.formatted(.percent.precision(.fractionLength(0)))) { ProgressRing(fraction: fraction) }
+		case .indeterminate(let status, canCancel: true):
+			self.cancelButton(status: status, value: status) { SpinningRing() }
+		case .waitingForQuit:
+			self.cancelButton(status: self.state.status ?? "", value: self.state.status ?? "") { Circle().stroke(style: StrokeStyle(lineWidth: 2, dash: [3, 3])) }
+		case .indeterminate(let status, canCancel: false):
 			ProgressView()
 				.controlSize(.small)
 				.help(status)
@@ -93,6 +86,25 @@ struct ActionButton: View {
 			.buttonStyle(.plain)
 			.accessibilityLabel(NSLocalizedString("ErrorButtonAccessibilityTitle", comment: "Description of button that opens an error dialogue."))
 		}
+	}
+
+	/// A ring around a stop symbol, which cancels the update.
+	private func cancelButton(status: String, value: String, @ViewBuilder ring: () -> some View) -> some View {
+		let hint = NSLocalizedString("CancelUpdateHint", value: "Click to cancel the update", comment: "Tooltip hint and accessibility help on the progress button of a running update.")
+		return Button { self.model?.perform(self.app) } label: {
+			ZStack {
+				ring()
+				Image(systemName: "stop.fill").font(.system(size: 8))
+			}
+			.frame(width: self.prominent ? 30 : 22, height: self.prominent ? 30 : 22)
+			.contentShape(.circle)
+		}
+		.buttonStyle(.plain)
+		.foregroundStyle(Color(nsColor: Theme.Color.accentText))
+		.help(status + "\n" + hint)
+		.accessibilityLabel(NSLocalizedString("CancelUpdateAccessibilityLabel", value: "Cancel update", comment: "Accessibility label of the progress button of a running update. Clicking it cancels the update."))
+		.accessibilityValue(value)
+		.accessibilityHint(hint)
 	}
 
 	@ViewBuilder private func capsule(_ title: String) -> some View {
@@ -125,6 +137,44 @@ struct ActionButton: View {
 		} else {
 			self.model = AppActionModel(app: self.app)
 		}
+	}
+}
+
+/// A quarter ring that turns while the progress is unknown. It stands still if the user reduced motion.
+private struct SpinningRing: View {
+	@Environment(\.accessibilityReduceMotion) private var reduceMotion
+
+	var body: some View {
+		TimelineView(.animation(minimumInterval: 1 / 30, paused: self.reduceMotion)) { context in
+			ZStack {
+				Circle().stroke(Color(nsColor: Theme.Color.accentSoft), lineWidth: 2.5)
+				Circle().trim(from: 0, to: 0.25)
+					.stroke(style: StrokeStyle(lineWidth: 2.5, lineCap: .round))
+					.rotationEffect(.degrees(self.reduceMotion ? -90 : context.date.timeIntervalSinceReferenceDate.truncatingRemainder(dividingBy: 1) * 360))
+			}
+		}
+	}
+}
+
+/// The second line of a row: what a running update does, or else the usual text.
+struct UpdateStatusLine<Idle: View>: View {
+	let app: App
+	@ViewBuilder let idle: Idle
+	@State private var model: AppActionModel?
+
+	var body: some View {
+		Group {
+			if let status = self.model?.state.status {
+				Text(status).monospacedDigit().lineLimit(1).truncationMode(.middle).help(status)
+			} else {
+				self.idle
+			}
+		}
+		.onAppear {
+			if let model = self.model { model.refresh(app: self.app) } else { self.model = AppActionModel(app: self.app) }
+		}
+		.onDisappear { self.model?.detach() }
+		.onChange(of: ActionButton.Inputs(self.app)) { self.model?.refresh(app: self.app) }
 	}
 }
 

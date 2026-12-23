@@ -31,6 +31,8 @@ Apps none of these can check are compared with the public Homebrew catalog, whet
 - Skip This Version, first-seen dates when no release date exists, and GitHub release notes matched to the shown version.
 - A SwiftUI interface with grouped cards, a glass sidebar, light and dark mode, better contrast and VoiceOver labels.
 - Installing App Store updates from inside the app and the privileged install helper were removed.
+- Asks before an open app has to quit, and can update it once you quit it yourself.
+- Skipped versions, snoozed updates and ignored apps are listed in the settings and can be brought back.
 - Updates itself, after verifying the signature of the download.
 - Over 500 unit tests.
 

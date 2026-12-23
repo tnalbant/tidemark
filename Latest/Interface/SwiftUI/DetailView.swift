@@ -60,11 +60,7 @@ struct DetailView: View {
 			} else if let multiple = self.model.multipleSelection {
 				self.multipleSelection(multiple)
 			} else {
-				ContentUnavailableView(
-					NSLocalizedString("NoAppSelectedTitle", comment: "Title of release notes empty state"),
-					systemImage: "square.stack",
-					description: Text(NSLocalizedString("NoAppSelectedDescription", comment: "Description of release notes empty state"))
-				)
+				OverviewView(overview: self.model.overview) { self.model.onOverviewAction?($0) }
 			}
 		}
 		.frame(maxWidth: .infinity, maxHeight: .infinity)
@@ -169,19 +165,26 @@ struct DetailView: View {
 				ActionButton(app: app, prominent: true)
 					.id(app.identifier)
 				self.snoozeControl(app)
-				if app.updateAvailable, let updater = app.externalUpdaterName {
-					Text(String(format: NSLocalizedString("ExternalUpdateActionWithAppName", comment: "An explanatory text indicating where the update will be performed. The placeholder will be filled with the name of the external updater (App Store, App Name). The text will appear below the Update button, so that it reads: \"Update in XY\""), updater))
-						.font(.system(size: 11))
-						.foregroundStyle(.secondary)
-						.multilineTextAlignment(.trailing)
-						.frame(maxWidth: 170, alignment: .trailing)
+				UpdateStatusLine(app: app) {
+					if let note = app.externalUpdateNote { Text(note) }
 				}
+				.id(app.identifier)
+				.font(.system(size: 11))
+				.foregroundStyle(.secondary)
+				.multilineTextAlignment(.trailing)
+				.frame(maxWidth: 200, alignment: .trailing)
 			}
 		}
 	}
 
 	/// The menu that snoozes a pending update, or the button that cancels a snooze.
 	@ViewBuilder private func snoozeControl(_ app: App) -> some View {
+		if app.updateAvailable, app.isVersionSkipped {
+			Button(MenuTitle.unskip) { SkippedVersions.reset(for: app.bundleIdentifier) }
+				.buttonStyle(.plain)
+				.font(.system(size: 12))
+				.foregroundStyle(Color(nsColor: Theme.Color.accentText))
+		}
 		if app.canSnooze {
 			Menu(SnoozeText.snooze) {
 				ForEach(SnoozedUpdates.Duration.allCases, id: \.self) { duration in

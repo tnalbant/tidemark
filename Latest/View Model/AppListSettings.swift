@@ -140,6 +140,19 @@ enum UpdateHistory {
 /// shows up again without any further user interaction.
 enum SkippedVersions {
 	
+	/// Posted after a version was skipped or a skip was undone.
+	static let didChange = Notification.Name("LatestSkippedVersionsDidChange")
+	
+	/// The skipped version per bundle identifier, as shown to the user.
+	static func all() -> [String: String] {
+		lock.lock()
+		defer { lock.unlock() }
+		return (self.stored() ?? [:]).mapValues { key in
+			let parts = key.split(separator: "|", omittingEmptySubsequences: false)
+			return String(parts.first { !$0.isEmpty } ?? "")
+		}
+	}
+	
 	/// Serializes read-modify-write cycles, as skips can come from several threads.
 	private static let lock = NSLock()
 
@@ -159,22 +172,23 @@ enum SkippedVersions {
 		guard let version else { return }
 		
 		lock.lock()
-		defer { lock.unlock() }
-
 		// Unreadable stored data is left alone instead of being replaced by a single entry.
-		guard var values = self.stored() else { return }
-		values[bundleIdentifier] = self.key(for: version)
-		cache.write(values)
+		if var values = self.stored() {
+			values[bundleIdentifier] = self.key(for: version)
+			cache.write(values)
+		}
+		lock.unlock()
+		NotificationCenter.default.post(name: self.didChange, object: nil)
 	}
 	
 	/// Removes a stored skip marker.
 	static func reset(for bundleIdentifier: String) {
 		lock.lock()
-		defer { lock.unlock() }
-
-		guard var values = self.stored() else { return }
-		values.removeValue(forKey: bundleIdentifier)
-		cache.write(values)
+		if var values = self.stored(), values.removeValue(forKey: bundleIdentifier) != nil {
+			cache.write(values)
+		}
+		lock.unlock()
+		NotificationCenter.default.post(name: self.didChange, object: nil)
 	}
 	
 	/// All stored skip markers, empty if there are none, or `nil` if the stored value has an unexpected type.

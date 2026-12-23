@@ -31,6 +31,8 @@ Bunların hiçbirinin denetleyemediği uygulamalar, Homebrew kullansanız da kul
 - "Bu Sürümü Atla", çıkış tarihi olmayan sürümler için ilk görülme tarihi ve gösterilen sürüme denk gelen GitHub sürüm notları.
 - Gruplanmış kartlar, cam görünümlü kenar çubuğu, açık ve koyu mod, daha iyi kontrast ve VoiceOver etiketleriyle SwiftUI arayüzü.
 - Uygulama içinden App Store güncellemesi kurma ve ayrıcalıklı kurulum yardımcısı kaldırıldı.
+- Açık bir uygulamanın kapanması gerekiyorsa önce sorar; isterseniz siz kapatınca günceller.
+- Atlanan sürümler, bekletilen güncellemeler ve yoksayılan uygulamalar Ayarlar'da listelenir ve geri getirilebilir.
 - İndirilen dosyanın imzasını doğruladıktan sonra kendini günceller.
 - 500'ü aşkın birim testi.
 

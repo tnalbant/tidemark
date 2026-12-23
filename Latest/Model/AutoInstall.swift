@@ -8,6 +8,7 @@ import os
 
 private let AutoInstallBundleIdentifiersKey = "AutoInstallBundleIdentifiersKey"
 private let AutoInstallAttemptsKey = "AutoInstallAttemptsKey"
+private let AutoInstallRetriesKey = "AutoInstallRetriesKey"
 private let AutoInstallModeKey = "AutoInstallModeKey"
 private let AutoInstallExcludedBundleIdentifiersKey = "AutoInstallExcludedBundleIdentifiersKey"
 
@@ -16,14 +17,17 @@ extension Notification.Name {
 	/// Posted on the main queue after automatic installs were switched on or off for an app.
 	static let autoInstallSettingsDidChange = Notification.Name("LatestAutoInstallSettingsDidChange")
 
+	/// Posted on the main queue after an update that Tidemark started by itself was installed. The object is the app's name.
+	static let automaticUpdateDidInstall = Notification.Name("LatestAutomaticUpdateDidInstall")
+
 }
 
 /// Stores which apps are updated automatically, and which version was already tried.
 ///
 /// One setting decides the scope: off, only the apps the user chose, or every eligible app except the ones
 /// the user left out. It is off until the user changes it; someone who chose apps before the setting existed
-/// keeps them. An update is tried automatically at most once per remote version, so a block or failure is not
-/// repeated after every check.
+/// keeps them. An update is tried automatically a few times per remote version, with growing pauses, so a lost
+/// connection does not cost the update and a real problem is not repeated after every check.
 enum AutoInstallSettings {
 
 	/// Which apps are updated automatically.
@@ -114,6 +118,7 @@ enum AutoInstallSettings {
 			if attempts.removeValue(forKey: bundleIdentifier) != nil {
 				defaults.set(attempts, forKey: AutoInstallAttemptsKey)
 			}
+			setRetries(nil, for: bundleIdentifier)
 		}
 		lock.unlock()
 		if changed { announceChange() }
@@ -140,13 +145,47 @@ enum AutoInstallSettings {
 		return attempts?[bundleIdentifier] == versionKey
 	}
 
+	/// The most times one version of an app is tried.
+	static let maximumAttempts = 3
+
+	/// The pause after the first failed attempt. It grows with every further one.
+	static let retryPause: TimeInterval = 60 * 60
+
+	/// Whether an automatic install may be tried now: this version is new, or an earlier attempt failed some time ago.
+	static func mayAttempt(_ bundleIdentifier: String, versionKey: String, now: Date = Date()) -> Bool {
+		guard hasAttempted(bundleIdentifier, versionKey: versionKey) else { return true }
+		lock.lock()
+		defer { lock.unlock() }
+		// Versions tried before there were retries, and versions that were blocked, have no entry and stay as they are.
+		guard let retries = (defaults.dictionary(forKey: AutoInstallRetriesKey) as? [String: [Double]])?[bundleIdentifier], retries.count == 2 else { return false }
+		let count = retries[0], last = Date(timeIntervalSinceReferenceDate: retries[1])
+		return Int(count) < maximumAttempts && now.timeIntervalSince(last) >= retryPause * count
+	}
+
 	/// Remembers that an automatic install was tried for this version of the app.
-	static func recordAttempt(_ bundleIdentifier: String, versionKey: String) {
+	static func recordAttempt(_ bundleIdentifier: String, versionKey: String, now: Date = Date()) {
 		lock.lock()
 		defer { lock.unlock() }
 		var attempts = defaults.dictionary(forKey: AutoInstallAttemptsKey) as? [String: String] ?? [:]
+		let earlier = attempts[bundleIdentifier] == versionKey ? (defaults.dictionary(forKey: AutoInstallRetriesKey) as? [String: [Double]])?[bundleIdentifier]?.first ?? 0 : 0
 		attempts[bundleIdentifier] = versionKey
 		defaults.set(attempts, forKey: AutoInstallAttemptsKey)
+		setRetries([earlier + 1, now.timeIntervalSinceReferenceDate], for: bundleIdentifier)
+	}
+
+	/// Keeps the version that was tried last from being tried again, because the result would be the same.
+	static func giveUp(on bundleIdentifier: String) {
+		lock.lock()
+		defer { lock.unlock() }
+		setRetries(nil, for: bundleIdentifier)
+	}
+
+	/// Stores how often and when the app was tried. Call it inside the lock.
+	private static func setRetries(_ value: [Double]?, for bundleIdentifier: String) {
+		var retries = defaults.dictionary(forKey: AutoInstallRetriesKey) as? [String: [Double]] ?? [:]
+		guard retries[bundleIdentifier] != value else { return }
+		retries[bundleIdentifier] = value
+		defaults.set(retries, forKey: AutoInstallRetriesKey)
 	}
 
 	private static func announceChange() {
@@ -170,6 +209,9 @@ final class AutoInstaller {
 
 	/// Seconds added after the quiet hours end, so the timer never fires just before them.
 	static let quietEndMargin: TimeInterval = 5
+
+	/// Seconds between an app quitting and its automatic update.
+	private static let quitMargin: TimeInterval = 10
 
 	/// Whether an update is started automatically. Every blocker alone is enough to say no.
 	nonisolated static func shouldAutoInstall(isEnabled: Bool, isPendingUpdate: Bool, isEligibleSource: Bool, isRunning: Bool, isUpdating: Bool, alreadyAttempted: Bool, inQuietHours: Bool) -> Bool {
@@ -256,6 +298,13 @@ final class AutoInstaller {
 			MainActor.assumeIsolated { self?.evaluate() }
 		}
 		self.observers.append((workspace, woke))
+		// An app that was left alone because it was open can be updated once the user quits it.
+		let quit = workspace.addObserver(forName: NSWorkspace.didTerminateApplicationNotification, object: nil, queue: .main) { _ in
+			guard AutoInstallSettings.mode != .off else { return }
+			// Apps that restart themselves are back by then, and what they do while quitting is done.
+			DispatchQueue.main.asyncAfter(deadline: .now() + Self.quitMargin) { [weak self] in self?.evaluate() }
+		}
+		self.observers.append((workspace, quit))
 		self.evaluate()
 	}
 
@@ -277,11 +326,11 @@ final class AutoInstaller {
 				isEligibleSource: Self.isEligibleSource(app),
 				isRunning: self.isRunning(app),
 				isUpdating: app.isUpdating,
-				alreadyAttempted: AutoInstallSettings.hasAttempted(bundleIdentifier, versionKey: key),
+				alreadyAttempted: !AutoInstallSettings.mayAttempt(bundleIdentifier, versionKey: key, now: now),
 				inQuietHours: false
 			) else { continue }
 
-			AutoInstallSettings.recordAttempt(bundleIdentifier, versionKey: key)
+			AutoInstallSettings.recordAttempt(bundleIdentifier, versionKey: key, now: now)
 			Logger.update.notice("Starting the automatic update of \(bundleIdentifier, privacy: .public)")
 			let toVersion = app.remoteVersion.map { UpdateLog.versionString($0) }
 			self.startUpdate(app, UpdateOperation.Options(isAutomatic: true, toVersion: toVersion))

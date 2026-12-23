@@ -20,6 +20,7 @@ struct SidebarView: View {
 			self.header
 			self.searchField
 			self.filterPicker
+			self.actionBar
 			if let state = self.model.emptyState {
 				EmptyListView(state: state) { self.model.performEmptyStateAction() }
 					.frame(maxWidth: .infinity, maxHeight: .infinity)
@@ -171,78 +172,52 @@ struct SidebarView: View {
 	}
 
 	private func header(of section: ListSection) -> some View {
-		// The buttons keep their full titles on the title's line when they fit, then on a line of their own
-		// below it. Only a very narrow sidebar gets short titles, and last the section title gives way.
-		ViewThatFits(in: .horizontal) {
-			self.headerRow(of: section, shortTitles: false, titleYields: false)
-			self.headerStack(of: section, shortTitles: false)
-			self.headerStack(of: section, shortTitles: true)
-			self.headerRow(of: section, shortTitles: true, titleYields: true)
+		HStack(spacing: 10) {
+			Text("\(section.title) · \(section.rows.count)")
+				.lineLimit(1)
+			Spacer(minLength: 4)
+			if section.isFailed {
+				Button(NSLocalizedString("RetryCheckAction", value: "Try Again", comment: "Button next to the apps that could not be checked. It checks for updates again.")) { self.model.checkForUpdates() }
+					.buttonStyle(.plain)
+					.foregroundStyle(Color(nsColor: Theme.Color.accentText))
+					.lineLimit(1)
+					.fixedSize()
+					.disabled(self.model.isChecking)
+			}
 		}
 		.font(.system(size: 11.5, weight: .semibold))
 	}
 
-	private func headerTitle(of section: ListSection) -> some View {
-		Text("\(section.title) · \(section.rows.count)")
-			.lineLimit(1)
-	}
+	// MARK: - Action bar
 
-	private func headerRow(of section: ListSection, shortTitles: Bool, titleYields: Bool) -> some View {
-		HStack(spacing: 10) {
-			self.headerTitle(of: section)
-				.layoutPriority(titleYields ? -1 : 0)
-			Spacer(minLength: 4)
-			self.headerButtons(of: section, shortTitles: shortTitles)
-		}
-	}
-
-	/// The title with the buttons on a line below it, for a sidebar too narrow for both on one line.
-	@ViewBuilder private func headerStack(of section: ListSection, shortTitles: Bool) -> some View {
-		if section.isUpdates && (self.model.canUpdateSelected || self.model.canUpdateAll || self.model.appStoreUpdateCount > 0) {
-			VStack(alignment: .leading, spacing: 4) {
-				self.headerTitle(of: section)
-				HStack(spacing: 10) {
-					Spacer(minLength: 0)
-					self.headerButtons(of: section, shortTitles: shortTitles)
-				}
+	/// The commands for several apps at once. It is only there when there is something to do.
+	@ViewBuilder private var actionBar: some View {
+		if self.model.canCancelAll || self.model.canUpdateSelected || self.model.canUpdateAll || self.model.appStoreUpdateCount > 0 {
+			ViewThatFits(in: .horizontal) {
+				self.actionButtons(shortTitles: false)
+				self.actionButtons(shortTitles: true)
 			}
-		} else {
-			self.headerRow(of: section, shortTitles: shortTitles, titleYields: false)
+			.padding(.horizontal, 14)
 		}
 	}
 
-	@ViewBuilder private func headerButtons(of section: ListSection, shortTitles: Bool) -> some View {
-		if section.isFailed {
-			Button(NSLocalizedString("RetryCheckAction", value: "Try Again", comment: "Button next to the apps that could not be checked. It checks for updates again.")) { self.model.checkForUpdates() }
-				.buttonStyle(.plain)
-				.foregroundStyle(Color(nsColor: Theme.Color.accentText))
-				.lineLimit(1)
-				.fixedSize()
-				.disabled(self.model.isChecking)
-		}
-		if section.isUpdates && self.model.canUpdateSelected {
-			Button(self.updateSelectedTitle(self.model.selectedUpdatableCount, short: shortTitles)) { self.model.updateSelected() }
-				.buttonStyle(.plain)
-				.foregroundStyle(Color(nsColor: Theme.Color.accentText))
-				.lineLimit(1)
-				.fixedSize()
-				.help(NSLocalizedString("UpdateSelectedToolTip", value: "Update only the selected apps", comment: "Tool tip of the button that updates only the selected apps."))
-		}
-		if section.isUpdates && self.model.canUpdateAll {
-			Button(shortTitles ? self.shortUpdateAllTitle : self.updateAllTitle(for: section)) { self.model.updateAll() }
-				.buttonStyle(.plain)
-				.foregroundStyle(Color(nsColor: Theme.Color.accentText))
-				.lineLimit(1)
-				.fixedSize()
-				.help(NSLocalizedString("UpdateAllToolbarItemToolTip", value: "Update all Apps", comment: "Tool tip of a toolbar button that performs updates for all apps with update available"))
-		}
-		if section.isUpdates && self.model.appStoreUpdateCount > 0 {
-			Button(self.appStoreUpdatesTitle(short: shortTitles)) { self.model.openAppStoreUpdates() }
-				.buttonStyle(.plain)
-				.foregroundStyle(Color(nsColor: Theme.Color.accentText))
-				.lineLimit(1)
-				.fixedSize()
-				.help(NSLocalizedString("AppStoreUpdatesToolTip", value: "Open the updates page of the App Store, where these apps are updated", comment: "Tool tip of the button that opens the App Store's updates page."))
+	private func actionButtons(shortTitles: Bool) -> some View {
+		HStack(spacing: 8) {
+			if self.model.canCancelAll {
+				BarButton(title: NSLocalizedString("CancelAllUpdatesAction", value: "Cancel All", comment: "Button that cancels all running and waiting updates."), isProminent: false) { self.model.cancelAll() }
+					.help(NSLocalizedString("CancelAllUpdatesHelp", value: "Stops all updates that are not being installed yet", comment: "Tool tip of the button that cancels all updates."))
+			}
+			if self.model.canUpdateSelected {
+				BarButton(title: self.updateSelectedTitle(self.model.selectedUpdatableCount, short: shortTitles), isProminent: true) { DispatchQueue.main.async { self.model.updateSelected() } }
+					.help(NSLocalizedString("UpdateSelectedToolTip", value: "Update only the selected apps", comment: "Tool tip of the button that updates only the selected apps."))
+			} else if self.model.canUpdateAll {
+				BarButton(title: shortTitles ? self.shortUpdateAllTitle : self.updateAllTitle, isProminent: true) { DispatchQueue.main.async { self.model.updateAll() } }
+					.help(NSLocalizedString("UpdateAllToolbarItemToolTip", value: "Update all Apps", comment: "Tool tip of a toolbar button that performs updates for all apps with update available"))
+			}
+			if self.model.appStoreUpdateCount > 0 {
+				BarButton(title: self.appStoreUpdatesTitle(short: true), isProminent: false) { self.model.openAppStoreUpdates() }
+					.help(NSLocalizedString("AppStoreUpdatesToolTip", value: "Open the updates page of the App Store, where these apps are updated", comment: "Tool tip of the button that opens the App Store's updates page."))
+			}
 		}
 	}
 
@@ -265,8 +240,8 @@ struct SidebarView: View {
 		return String(format: NSLocalizedString("UpdateSelectedCount", value: "Update Selected (%d)", comment: "Button that updates only the selected apps. The placeholder is the number of apps that can be updated."), count)
 	}
 
-	private func updateAllTitle(for section: ListSection) -> String {
-		if self.model.updatableCount >= section.rows.count {
+	private var updateAllTitle: String {
+		if self.model.updatableCount >= self.model.pendingUpdateCount {
 			return String(format: NSLocalizedString("MenuBarUpdateAllCount", value: "Update All (%d)", comment: "Menu bar action to update all apps. The placeholder is the number of apps."), self.model.updatableCount)
 		}
 		return String(format: NSLocalizedString("UpdateSomeAppsCount", value: "Update %d Apps", comment: "Toolbar button title shown when only some apps can be updated inside Latest. The placeholder is the number of apps."), self.model.updatableCount)
@@ -335,7 +310,9 @@ struct SidebarView: View {
 		} else {
 			Button(MenuTitle.ignore) { self.model.setIgnored(true, for: app) }
 		}
-		if app.updateAvailable {
+		if app.updateAvailable && app.isVersionSkipped {
+			Button(MenuTitle.unskip) { self.model.unskipVersion(of: app) }
+		} else if app.updateAvailable {
 			Button(MenuTitle.skip) { self.model.skipVersion(of: app) }
 		}
 		if app.canSnooze {
@@ -350,5 +327,28 @@ struct SidebarView: View {
 		Divider()
 		Button(NSLocalizedString("OpenAction", comment: "Action to open a given app.")) { self.model.open(app) }
 		Button(NSLocalizedString("RevealAction", comment: "Revea in Finder Row action")) { self.model.reveal(app) }
+	}
+}
+
+/// A capsule of the action bar. The bar's buttons share the width.
+private struct BarButton: View {
+	let title: String
+	let isProminent: Bool
+	let action: () -> Void
+
+	var body: some View {
+		Button(action: self.action) {
+			Text(self.title)
+				.font(.system(size: 12.5, weight: .semibold))
+				.lineLimit(1)
+				.fixedSize()
+				.foregroundStyle(Color(nsColor: self.isProminent ? Theme.Color.onAccent : Theme.Color.accentText))
+				.padding(.horizontal, 12)
+				.padding(.vertical, 6)
+				.frame(maxWidth: .infinity)
+				.background(Color(nsColor: self.isProminent ? Theme.Color.accent : Theme.Color.raisedSurface), in: .capsule)
+				.contentShape(.capsule)
+		}
+		.buttonStyle(.plain)
 	}
 }

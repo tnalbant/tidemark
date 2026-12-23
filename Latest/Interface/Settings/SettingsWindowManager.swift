@@ -6,11 +6,11 @@
 import AppKit
 import SwiftUI
 
-/// Owns the single settings window with its three SwiftUI tabs.
+/// Owns the single settings window with its SwiftUI tabs.
 final class SettingsWindowManager {
 	static let shared = SettingsWindowManager()
 
-	private static let contentSize = NSSize(width: 440, height: 400)
+	private static let contentSize = NSSize(width: 500, height: 480)
 	private var windowController: NSWindowController?
 
 	@MainActor
@@ -28,6 +28,7 @@ final class SettingsWindowManager {
 		}
 		add(GeneralSettingsView(), label: SettingsStrings.table("JNL-bS-gzr.title", "General"), symbol: "gearshape")
 		add(AutomationSettingsView(), label: NSLocalizedString("AutomationSettingsTab", value: "Automation", comment: "Settings tab title for background checks and the menu bar item."), symbol: "clock.arrow.circlepath")
+		add(HiddenAppsSettingsView(), label: NSLocalizedString("HiddenSettingsTab", value: "Hidden", comment: "Settings tab title for skipped versions, snoozed updates and ignored apps."), symbol: "eye.slash")
 		add(LocationsSettingsView(), label: SettingsStrings.table("MRG-cS-c2g.title", "Locations"), symbol: "externaldrive")
 		return tabs
 	}

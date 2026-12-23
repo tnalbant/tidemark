@@ -26,14 +26,26 @@ class AppDelegate: NSObject, NSApplicationDelegate {
 		alerts.start()
 		self.blockedUpdateAlerts = alerts
 
+		// Opened by macOS at login: the menu bar item is enough until the user asks for more.
+		if Self.wasOpenedAtLogin, AutomationSettings.showInMenuBar { mainWindowController?.window?.close() }
+
 		// Remove leftovers and expired backups of earlier runs.
 		DispatchQueue.global(qos: .utility).async { AppBackupStore.shared.prune(removeAllStaging: true) }
     }
 
-    func applicationWillTerminate(_ aNotification: Notification) {
-        // Insert code here to tear down your application
-    }
-	
+	/// Whether macOS opened the app as a login item. Only known while the app launches.
+	private static var wasOpenedAtLogin: Bool {
+		guard let event = NSAppleEventManager.shared().currentAppleEvent, event.eventID == AEEventID(kAEOpenApplication) else { return false }
+		return event.paramDescriptor(forKeyword: AEKeyword(keyAEPropData))?.enumCodeValue == OSType(keyAELaunchedAsLogInItem)
+	}
+
+	/// Quitting in the middle of an update could leave an app half replaced, so it is only done when the user insists.
+	@MainActor private lazy var quitGuard = QuitGuard()
+
+	func applicationShouldTerminate(_ sender: NSApplication) -> NSApplication.TerminateReply {
+		return self.quitGuard.allowsQuitting() ? .terminateNow : .terminateCancel
+	}
+
 	func applicationShouldTerminateAfterLastWindowClosed(_ sender: NSApplication) -> Bool {
 		// Keep running in the menu bar when the user enabled it.
 		return !AutomationSettings.showInMenuBar
@@ -55,6 +67,82 @@ class AppDelegate: NSObject, NSApplicationDelegate {
 		NSWorkspace.shared.open(URL(string: "https://github.com/tnalbant/tidemark#readme")!)
 	}
 
+}
+
+
+/// Decides whether Tidemark may quit while updates run.
+@MainActor
+final class QuitGuard {
+
+	enum Choice {
+		/// Quit once the running updates ended.
+		case whenDone
+		/// Quit now, whatever happens to the updates.
+		case now
+		case cancel
+	}
+
+	private let runningUpdates: () -> Int
+	private let ask: (Int) -> Choice
+	private let quit: () -> Void
+	private let interval: TimeInterval
+
+	/// Whether the user already said to quit now.
+	private var quitsNow = false
+	private var waitsForUpdates = false
+
+	init(
+		runningUpdates: @escaping () -> Int = { UpdateQueue.shared.operationCount },
+		ask: @escaping (Int) -> Choice = QuitGuard.askUser(runningUpdates:),
+		quit: @escaping () -> Void = { NSApp.terminate(nil) },
+		interval: TimeInterval = 1
+	) {
+		self.runningUpdates = runningUpdates
+		self.ask = ask
+		self.quit = quit
+		self.interval = interval
+	}
+
+	/// Whether the app may quit right now. Otherwise it stays open, and quits by itself later if the user chose that.
+	func allowsQuitting() -> Bool {
+		let count = self.runningUpdates()
+		guard count > 0, !self.quitsNow else { return true }
+
+		switch self.ask(count) {
+		case .now:
+			self.quitsNow = true
+			return true
+		case .cancel:
+			self.waitsForUpdates = false
+			return false
+		case .whenDone:
+			guard !self.waitsForUpdates else { return false }
+			self.waitsForUpdates = true
+			SelfUpdater.whenIdle(isBusy: { self.waitsForUpdates && self.runningUpdates() > 0 }, interval: self.interval) {
+				guard self.waitsForUpdates else { return }
+				self.waitsForUpdates = false
+				self.quit()
+			}
+			return false
+		}
+	}
+
+	static func askUser(runningUpdates count: Int) -> Choice {
+		let alert = NSAlert()
+		alert.messageText = count == 1
+			? NSLocalizedString("QuitDuringUpdateTitle", value: "An update is still running", comment: "Title of the alert shown when the user quits Tidemark while one update runs.")
+			: String(format: NSLocalizedString("QuitDuringUpdatesTitle", value: "%d updates are still running", comment: "Title of the alert shown when the user quits Tidemark while several updates run. The placeholder is their number."), count)
+		alert.informativeText = NSLocalizedString("QuitDuringUpdateMessage", value: "Quitting now can leave an app half updated. Tidemark can quit by itself when the updates are done.", comment: "Message of the alert shown when the user quits Tidemark while updates run.")
+		alert.addButton(withTitle: NSLocalizedString("QuitWhenDoneAction", value: "Quit When Done", comment: "Button that quits Tidemark once the running updates ended."))
+		alert.addButton(withTitle: NSLocalizedString("CancelAction", comment: "Cancel button in an update dialogue"))
+		alert.addButton(withTitle: NSLocalizedString("QuitNowAction", value: "Quit Now", comment: "Button that quits Tidemark although updates are running.")).hasDestructiveAction = true
+		NSApp.activate(ignoringOtherApps: true)
+		switch alert.runModal() {
+		case .alertFirstButtonReturn: return .whenDone
+		case .alertThirdButtonReturn: return .now
+		default: return .cancel
+		}
+	}
 }
 
 

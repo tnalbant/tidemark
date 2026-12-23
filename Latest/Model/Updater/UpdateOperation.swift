@@ -45,6 +45,14 @@ class UpdateOperation: StatefulOperation, @unchecked Sendable {
 		
 		/// The update is currently being cancelled.
 		case cancelling
+
+		/// Whether the update can still be stopped without leaving the app half replaced.
+		var isCancellable: Bool {
+			switch self {
+			case .pending, .initializing, .downloading, .extracting: true
+			case .none, .installing, .error, .cancelling: false
+			}
+		}
 	}
 	
 	/// How an update was started.
@@ -180,6 +188,8 @@ class UpdateOperation: StatefulOperation, @unchecked Sendable {
 		self.hasLoggedAutomaticOutcome = true
 		self.backupLock.unlock()
 		guard !alreadyLogged else { return }
+		// Another developer stays another developer. Everything else can go better the next time.
+		if outcome == .blocked { AutoInstallSettings.giveUp(on: self.bundleIdentifier) }
 
 		let name = self.installedInfoAtStart?.name ?? self.appIdentifier.deletingPathExtension().lastPathComponent
 		let from = self.installedInfoAtStart.map { UpdateLog.versionString($0.version) } ?? "?"
@@ -240,7 +250,11 @@ class UpdateOperation: StatefulOperation, @unchecked Sendable {
 					handedOverBackup = true
 					let pending = self.takePendingBackup()
 					let store = self.backupStore
+					let automaticName = self.isAutomatic ? self.displayName : nil
 					self.updateLog.recordIfInstalled(appURL: self.appIdentifier, bundleIdentifier: self.bundleIdentifier, method: method, before: before, backupID: pending?.id, isAutomatic: self.isAutomatic, reader: self.infoReader, retryDelays: self.recordRetryDelays) { recorded in
+						if recorded, let automaticName {
+							DispatchQueue.main.async { NotificationCenter.default.post(name: .automaticUpdateDidInstall, object: automaticName) }
+						}
 						guard let pending else { return }
 						if recorded { store.commit(pending) } else { store.discard(pending) }
 					}

@@ -166,7 +166,7 @@ extension App {
 	/// toolbar, dock, and menu bar always match the rows the user can actually see.
 	func isVisible(with settings: AppListSettings = .shared) -> Bool {
 		// Filter installed updates
-		if !settings.showInstalledUpdates && !(self.updateAvailable || self.isIgnored || self.isProbablyOutdated) {
+		if !settings.showInstalledUpdates && !((self.updateAvailable && !self.isVersionSkipped) || self.isIgnored || self.isProbablyOutdated) {
 			return false
 		}
 
@@ -214,7 +214,9 @@ extension App {
 	
 	/// The release date of the update
 	var latestUpdateDate : Date? {
-		return self.update?.date
+		// Some feeds name a date that is yet to come. Nobody released anything then. A day covers every time zone.
+		guard let date = self.update?.date, date < Date().addingTimeInterval(24 * 60 * 60) else { return nil }
+		return date
 	}
 	
 	/// The processor architectures the app supports.

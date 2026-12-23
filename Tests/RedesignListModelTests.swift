@@ -131,12 +131,23 @@ final class RedesignListModelTest: XCTestCase {
 		XCTAssertEqual(names(model), ["Alpha"])
 	}
 
-	func testSkippedVersionLeavesList() {
+	/// A skipped version is no update any more, but the app stays in the list and the skip can be undone.
+	func testSkippedVersionMovesToTheInstalledApps() throws {
 		let model = makeModel()
 		let alpha = app("Alpha", remote: "2.0")
 		model.receive([alpha, app("Beta")])
 		model.skipVersion(of: alpha)
-		XCTAssertEqual(names(model), ["Beta"])
+		XCTAssertEqual(model.sections.map { $0.rows.map(\.name) }, [["Alpha", "Beta"]])
+		XCTAssertFalse(model.sections[0].isUpdates)
+		let row = try XCTUnwrap(model.sections[0].rows.first)
+		XCTAssertFalse(row.updateAvailable)
+		XCTAssertEqual(row.version, "1.0")
+		XCTAssertEqual(row.note?.contains("2.0"), true)
+		model.filter = .updates
+		XCTAssertEqual(names(model), [])
+		model.filter = .all
+		model.unskipVersion(of: alpha)
+		XCTAssertEqual(model.sections.map { $0.rows.map(\.name) }, [["Alpha"], ["Beta"]])
 	}
 }
 

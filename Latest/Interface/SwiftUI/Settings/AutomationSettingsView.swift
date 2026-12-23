@@ -5,7 +5,6 @@
 
 import SwiftUI
 import Combine
-import ServiceManagement
 import UserNotifications
 
 struct AutomationSettingsView: View {
@@ -18,8 +17,6 @@ struct AutomationSettingsView: View {
 	@State private var weeklySummaryOn = false
 	@State private var summaryWeekday = 2
 	@State private var summaryHour = 10
-	@State private var showsInMenuBar = false
-	@State private var opensAtLogin = false
 	@State private var notificationStatus: UNAuthorizationStatus?
 	@State private var lastCheckText = ""
 	@State private var nextCheckText = ""
@@ -130,16 +127,6 @@ struct AutomationSettingsView: View {
 					self.note(AppStoreAutoUpdate.noteText(for: self.appStoreState, isManaged: self.appStoreIsManaged))
 					self.note(NSLocalizedString("AppStoreSectionNote", value: "Tidemark checks App Store apps for updates, but the App Store installs them.", comment: "Explanation below the Mac App Store settings section."))
 				}
-			}
-			Section {
-				Toggle(NSLocalizedString("ShowInMenuBar", value: "Show Tidemark in the menu bar", comment: "Settings checkbox for the menu bar item."), isOn: self.menuBarBinding)
-			} header: {
-				Text(NSLocalizedString("MenuBarSection", value: "Menu Bar", comment: "Settings section title."))
-			} footer: {
-				self.note(NSLocalizedString("MenuBarNote", value: "The menu bar item shows the number of available updates and stays available after the window is closed.", comment: "Explanation below the menu bar setting."))
-			}
-			Section(NSLocalizedString("StartupSection", value: "Startup", comment: "Settings section title.")) {
-				Toggle(NSLocalizedString("OpenAtLogin", value: "Open Tidemark at login", comment: "Settings checkbox for the login item."), isOn: self.loginBinding)
 			}
 			Section(NSLocalizedString("StatusSection", value: "Status", comment: "Settings section title.")) {
 				Text(self.lastCheckText).foregroundStyle(.secondary)
@@ -311,36 +298,6 @@ struct AutomationSettingsView: View {
 		return formatter.string(from: date)
 	}
 
-	private var menuBarBinding: Binding<Bool> {
-		Binding(get: { self.showsInMenuBar }, set: { value in
-			self.showsInMenuBar = value
-			AutomationSettings.showInMenuBar = value
-		})
-	}
-
-	private var loginBinding: Binding<Bool> {
-		Binding(get: { self.opensAtLogin }, set: { self.setOpensAtLogin($0) })
-	}
-
-	private func setOpensAtLogin(_ value: Bool) {
-		let service = SMAppService.mainApp
-		do {
-			if value {
-				try service.register()
-			} else {
-				try service.unregister()
-			}
-		} catch {
-			self.opensAtLogin = service.status == .enabled
-			self.presentLoginItemError(error)
-			return
-		}
-		self.opensAtLogin = value
-		if service.status == .requiresApproval {
-			self.presentApprovalNotice()
-		}
-	}
-
 	// MARK: - State
 
 	private func reloadState() {
@@ -349,7 +306,7 @@ struct AutomationSettingsView: View {
 		self.refreshScanStatus()
 	}
 
-	/// Reads the stored settings again; the login item can also change in System Settings.
+	/// Reads the stored settings again.
 	private func reloadSettings() {
 		self.checksAutomatically = AutomationSettings.automaticallyChecksForUpdates
 		self.interval = AutomationSettings.checkIntervalHours
@@ -360,8 +317,6 @@ struct AutomationSettingsView: View {
 		self.weeklySummaryOn = AutomationSettings.weeklySummaryEnabled
 		self.summaryWeekday = AutomationSettings.weeklySummaryWeekday
 		self.summaryHour = AutomationSettings.weeklySummaryHour
-		self.showsInMenuBar = AutomationSettings.showInMenuBar
-		self.opensAtLogin = SMAppService.mainApp.status == .enabled
 		self.autoInstallMode = AutoInstallSettings.mode
 		// Turned on in the App Store, which is read again when Tidemark becomes active.
 		self.appStoreState = AppStoreAutoUpdate.state
@@ -434,26 +389,6 @@ struct AutomationSettingsView: View {
 			return NSLocalizedString("CheckIntervalWeekly", value: "Every week", comment: "Automatic check interval.")
 		default:
 			return String(format: NSLocalizedString("CheckIntervalHours", value: "Every %d hours", comment: "Automatic check interval. The placeholder is the number of hours."), hours)
-		}
-	}
-
-	private func presentLoginItemError(_ error: Error) {
-		let alert = NSAlert()
-		alert.messageText = NSLocalizedString("LoginItemErrorTitle", value: "Could not change the login item", comment: "Alert title when registering or unregistering the login item fails.")
-		alert.informativeText = error.localizedDescription
-		alert.alertStyle = .warning
-		alert.runModal()
-	}
-
-	private func presentApprovalNotice() {
-		let alert = NSAlert()
-		alert.messageText = NSLocalizedString("LoginItemApprovalTitle", value: "Approval required", comment: "Alert title when macOS requires approval for the login item.")
-		alert.informativeText = NSLocalizedString("LoginItemApprovalMessage", value: "Allow Tidemark in System Settings › General › Login Items to open it at login.", comment: "Alert message explaining how to approve the login item.")
-		alert.addButton(withTitle: NSLocalizedString("OpenSystemSettings", value: "Open System Settings", comment: "Button opening the login items settings."))
-		alert.addButton(withTitle: NSLocalizedString("Later", value: "Later", comment: "Button dismissing the login item approval alert."))
-
-		if alert.runModal() == .alertFirstButtonReturn {
-			SMAppService.openSystemSettingsLoginItems()
 		}
 	}
 }

@@ -82,10 +82,9 @@ final class UpdateScheduler {
 	}
 
 	private func didFinishCheck() {
-		if isAutomaticCheckRunning {
-			isAutomaticCheckRunning = false
-			UpdateNotifier.shared.notifyIfNeeded()
-		}
+		isAutomaticCheckRunning = false
+		// Whoever started the check: nothing is sent while the user looks at the list, or about updates already announced.
+		UpdateNotifier.shared.notifyIfNeeded()
 		// A summary missed while the Mac was off is caught up after the next finished check.
 		UpdateNotifier.shared.deliverWeeklySummaryIfDue()
 
@@ -136,12 +135,44 @@ final class UpdateNotifier: NSObject, UNUserNotificationCenterDelegate {
 		observers.append(NotificationCenter.default.addObserver(forName: .automationSettingsDidChange, object: nil, queue: .main) { [weak self] _ in
 			self?.reevaluate()
 		})
+		observers.append(NotificationCenter.default.addObserver(forName: .automaticUpdateDidInstall, object: nil, queue: .main) { [weak self] notification in
+			guard let name = notification.object as? String else { return }
+			self?.automaticUpdateDidInstall(name)
+		})
 		reevaluate()
+	}
+
+	/// The apps updated automatically since the last notification about it.
+	private var installedNames = [String]()
+
+	/// Tells the user what was updated automatically, once for all updates of a round.
+	private func automaticUpdateDidInstall(_ name: String) {
+		installedNames.append(name)
+		guard installedNames.count == 1 else { return }
+		MainActor.assumeIsolated {
+			SelfUpdater.whenIdle(isBusy: { UpdateQueue.shared.operationCount > 0 }, interval: 3) { [weak self] in
+				guard let self else { return }
+				let names = self.installedNames
+				self.installedNames = []
+				guard AutomationSettings.notifyAboutUpdates, !self.isMainWindowInUse else { return }
+				let content = UNMutableNotificationContent()
+				content.title = Self.installedTitle(count: names.count)
+				content.body = Self.nameList(for: names)
+				self.add(UNNotificationRequest(identifier: "TidemarkAutomaticallyInstalled", content: content, trigger: nil)) { _ in }
+			}
+		}
+	}
+
+	static func installedTitle(count: Int) -> String {
+		count == 1
+			? NSLocalizedString("OneAppUpdatedNotification", value: "1 app was updated", comment: "Title of the notification sent after one app was updated automatically.")
+			: String(format: NSLocalizedString("AppsUpdatedNotification", value: "%d apps were updated", comment: "Title of the notification sent after several apps were updated automatically. The placeholder is the number of apps."), count)
 	}
 
 	/// Asks for permission the first time notifications are enabled.
 	func requestAuthorizationIfNeeded() {
-		guard AutomationSettings.notifyAboutUpdates || AutomationSettings.weeklySummaryEnabled else { return }
+		// New users first read what Tidemark is; the introduction asks when it is closed.
+		guard AutomationSettings.notifyAboutUpdates || AutomationSettings.weeklySummaryEnabled, !Welcome.isPending else { return }
 
 		let center = UNUserNotificationCenter.current()
 		center.getNotificationSettings { settings in
@@ -317,7 +348,11 @@ final class UpdateNotifier: NSObject, UNUserNotificationCenterDelegate {
 
 	/// The first three app names, followed by how many more there are.
 	private static func nameList(for apps: [App]) -> String {
-		var body = ListFormatter.localizedString(byJoining: apps.prefix(3).map { $0.bundle.name })
+		self.nameList(for: apps.map { $0.bundle.name })
+	}
+
+	static func nameList(for apps: [String]) -> String {
+		var body = ListFormatter.localizedString(byJoining: Array(apps.prefix(3)))
 		if apps.count > 3 {
 			body += " " + String(format: NSLocalizedString("AndMoreUpdates", value: "and %d more", comment: "Notification body suffix. The placeholder is the number of additional apps with updates."), apps.count - 3)
 		}
