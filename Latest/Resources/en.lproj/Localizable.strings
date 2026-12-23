@@ -252,6 +252,45 @@
 
 /* Label of the row explaining why an app could not be checked for updates. */
 "DetailCheckErrorLabel" = "Reason";
+
+/* Table Section Header for apps Tidemark cannot check, but whose version in the Homebrew catalog is newer */
+"OutdatedAppsSection" = "Probably Outdated";
+
+/* Status when no updates were found, but some apps are probably outdated. */
+"NoUpdatesFoundStatus" = "No updates found";
+
+/* Added to the status. The placeholder is the number of apps that are probably outdated, although Tidemark cannot check them. */
+"ProbablyOutdatedStatus" = "%d probably outdated";
+
+/* Shown next to the version of an app that is probably outdated. The placeholder is the version in the Homebrew catalog. Keep it short. */
+"CatalogVersionNote" = "Catalog: %@";
+
+/* Tool tip of apps that are probably outdated. */
+"CatalogExplanation" = "Tidemark cannot check this app itself. The Homebrew catalog lists a newer version.";
+
+/* Status of an app Tidemark cannot check, but whose version in the Homebrew catalog is newer. */
+"VersionProbablyOutdated" = "Probably outdated";
+
+/* Status of an app Tidemark cannot check, but whose version matches the Homebrew catalog. */
+"VersionCurrentInCatalog" = "Up to date according to the Homebrew catalog";
+
+/* Text of the card for an app that is probably outdated. The first placeholder is the version in the catalog, the second the installed version. */
+"CatalogCardText" = "The Homebrew catalog lists version %1$@, you have %2$@. Tidemark cannot check this app itself: open it and look for its own update, or get the new version from its website.";
+
+/* Button that opens the website of an app that is probably outdated. */
+"CatalogOpenWebsite" = "Open Website";
+
+/* Item of the app menu that checks for a new version of Tidemark itself. */
+"SelfUpdateMenuItem" = "Check for Tidemark Updates…";
+
+/* Settings toggle that lets Tidemark look for updates of itself. */
+"SelfUpdateToggle" = "Check for new versions of Tidemark";
+
+/* Label in the settings showing the installed version of Tidemark. */
+"SelfUpdateVersion" = "Version %@";
+
+/* Settings button that checks for a new version of Tidemark itself. */
+"SelfUpdateCheckNow" = "Check Now";
 "MenuBarScanFailed" = "Tidemark — Update check failed";
 "MenuBarScanPartial" = "Tidemark — %d apps could not be checked";
 "GenericChangelogTitle" = "%@ changelog";

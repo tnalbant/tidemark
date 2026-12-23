@@ -15,6 +15,7 @@ enum SettingsStrings {
 struct GeneralSettingsView: View {
 	@State private var includesLimited = false
 	@State private var includesUnsupported = false
+	@State private var checksForTidemark = false
 
 	var body: some View {
 		Form {
@@ -27,6 +28,16 @@ struct GeneralSettingsView: View {
 				Text(SettingsStrings.table("Mdn-MF-57Q.title", "Show apps without any available update information."))
 					.foregroundStyle(.secondary)
 			}
+			if SelfUpdater.shared.isAvailable {
+				Section {
+					Toggle(NSLocalizedString("SelfUpdateToggle", value: "Check for new versions of Tidemark", comment: "Settings toggle that lets Tidemark look for updates of itself."), isOn: self.$checksForTidemark)
+					LabeledContent(String(format: NSLocalizedString("SelfUpdateVersion", value: "Version %@", comment: "Label in the settings showing the installed version of Tidemark."), Bundle.main.object(forInfoDictionaryKey: "CFBundleShortVersionString") as? String ?? "")) {
+						Button(NSLocalizedString("SelfUpdateCheckNow", value: "Check Now", comment: "Settings button that checks for a new version of Tidemark itself.")) { SelfUpdater.shared.checkForUpdates() }
+					}
+				} header: {
+					Text(verbatim: "Tidemark")
+				}
+			}
 		}
 		.formStyle(.grouped)
 		.onAppear { self.reload() }
@@ -37,6 +48,9 @@ struct GeneralSettingsView: View {
 				AppListSettings.shared.includeAppsWithLimitedSupport = value
 			}
 		}
+		.onChange(of: self.checksForTidemark) { _, value in
+			if value != SelfUpdater.shared.checksAutomatically { SelfUpdater.shared.checksAutomatically = value }
+		}
 		.onChange(of: self.includesUnsupported) { _, value in
 			if value != AppListSettings.shared.includeUnsupportedApps {
 				AppListSettings.shared.includeUnsupportedApps = value
@@ -46,6 +60,7 @@ struct GeneralSettingsView: View {
 
 	private func reload() {
 		let settings = AppListSettings.shared
+		if self.checksForTidemark != SelfUpdater.shared.checksAutomatically { self.checksForTidemark = SelfUpdater.shared.checksAutomatically }
 		if self.includesLimited != settings.includeAppsWithLimitedSupport { self.includesLimited = settings.includeAppsWithLimitedSupport }
 		if self.includesUnsupported != settings.includeUnsupportedApps { self.includesUnsupported = settings.includeUnsupportedApps }
 	}

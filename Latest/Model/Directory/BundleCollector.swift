@@ -62,6 +62,9 @@ enum BundleCollector {
 		// Other parts of the app read the shared bundle, e.g. Sparkle. They should see the new version, too.
 		Bundle(url: url)?.flushCaches()
 
+		// Tidemark updates itself, see `SelfUpdater`
+		guard identifier != Bundle.main.bundleIdentifier else { return nil }
+
 		// Find update source
 		guard let source = UpdateCheckCoordinator.source(forAppAt: url) else {
 			return nil

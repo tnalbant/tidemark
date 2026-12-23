@@ -18,6 +18,8 @@ struct AppRow: Identifiable, Equatable {
 	let source: App.Source
 	let errorText: String?
 	let checkFailed: Bool
+	/// What the row says next to the version when there is no update: why a check failed, what the catalog has, or that nothing checks the app.
+	let note: String?
 	/// Versions and date behind the row, which the detail pane shows even when the row text stays the same.
 	let versionKey: String
 	let releaseDate: Date?
@@ -35,8 +37,21 @@ struct AppRow: Identifiable, Equatable {
 		self.updateAvailable = app.updateAvailable
 		self.isIgnored = app.isIgnored
 		self.source = app.source
-		self.errorText = app.error?.localizedDescription
 		self.checkFailed = app.checkFailed
+		if app.isUnchecked || app.catalogHint != nil {
+			self.errorText = nil
+		} else {
+			self.errorText = app.error?.localizedDescription
+		}
+		if app.checkFailed {
+			self.note = self.errorText
+		} else if let version = app.catalogVersion {
+			self.note = String(format: NSLocalizedString("CatalogVersionNote", value: "Catalog: %@", comment: "Shown next to the version of an app that is probably outdated. The placeholder is the version in the Homebrew catalog. Keep it short."), version)
+		} else if app.isUnchecked {
+			self.note = NSLocalizedString("VersionNotChecked", value: "Not checked", comment: "Note in the version card for apps Latest cannot check, e.g. Mac App Store apps.")
+		} else {
+			self.note = nil
+		}
 		self.versionKey = app.releaseNotesCacheKey
 		self.releaseDate = app.latestUpdateDate
 		self.isIntelOnly = app.isIntelOnly
@@ -45,7 +60,7 @@ struct AppRow: Identifiable, Equatable {
 	static func == (lhs: AppRow, rhs: AppRow) -> Bool {
 		lhs.id == rhs.id && lhs.name == rhs.name && lhs.version == rhs.version && lhs.date == rhs.date
 			&& lhs.updateAvailable == rhs.updateAvailable && lhs.isIgnored == rhs.isIgnored
-			&& lhs.source == rhs.source && lhs.errorText == rhs.errorText && lhs.checkFailed == rhs.checkFailed
+			&& lhs.source == rhs.source && lhs.errorText == rhs.errorText && lhs.checkFailed == rhs.checkFailed && lhs.note == rhs.note
 			&& lhs.versionKey == rhs.versionKey && lhs.releaseDate == rhs.releaseDate
 			&& lhs.isIntelOnly == rhs.isIntelOnly && lhs.snoozedUntil == rhs.snoozedUntil
 	}
@@ -375,6 +390,9 @@ final class AppListModel: NSObject, Observer {
 		self.isChecking = status.isChecking
 		self.summary = status.summary
 		var text = status.summary.text
+		if let note = status.summary.outdatedNote(for: self.apps.reduce(0) { $1.isProbablyOutdated && !$1.isIgnored ? $0 + 1 : $0 }) {
+			text += " · " + note
+		}
 		if let note = status.summary.failureNote(for: status.lastOutcome) {
 			text += " · " + note
 		}

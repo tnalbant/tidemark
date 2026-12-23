@@ -21,6 +21,9 @@ enum UpdateSummaryState: Equatable {
 	/// The last scan succeeded and no update exists, visible or hidden.
 	case upToDate
 
+	/// The last scan succeeded and found no update, but some apps nothing checks are probably outdated.
+	case noUpdates(probablyOutdated: Int)
+
 	/// Nothing is visible, but updates exist that the current list settings hide.
 	case hiddenUpdates(count: Int)
 
@@ -36,8 +39,8 @@ enum UpdateSummaryState: Equatable {
 	/// Derives the state.
 	///
 	/// "Up to date" is only reported after a successful scan, with no scan running and no update
-	/// found, visible or hidden.
-	static func make(isChecking: Bool, lastOutcome: UpdateCheckOutcome?, visibleUpdateCount: Int, hiddenUpdateCount: Int) -> UpdateSummaryState {
+	/// found, visible or hidden, and no app that is probably outdated.
+	static func make(isChecking: Bool, lastOutcome: UpdateCheckOutcome?, visibleUpdateCount: Int, hiddenUpdateCount: Int, probablyOutdatedCount: Int = 0) -> UpdateSummaryState {
 		if isChecking { return .checking }
 		if visibleUpdateCount > 0 { return .updatesAvailable(count: visibleUpdateCount) }
 		guard let lastOutcome else { return .neverChecked }
@@ -45,7 +48,7 @@ enum UpdateSummaryState: Equatable {
 
 		switch lastOutcome {
 		case .success:
-			return .upToDate
+			return probablyOutdatedCount > 0 ? .noUpdates(probablyOutdated: probablyOutdatedCount) : .upToDate
 		case .partial(let count):
 			return .partial(failedApps: count)
 		case .failed(let count):
@@ -76,6 +79,8 @@ extension UpdateSummaryState {
 			return String.localizedStringWithFormat(format, count)
 		case .upToDate:
 			return NSLocalizedString("EverythingCurrentHeadline", value: "Everything is up to date", comment: "Large sidebar headline when no updates are available.")
+		case .noUpdates(let count):
+			return NSLocalizedString("NoUpdatesFoundStatus", value: "No updates found", comment: "Status when no updates were found, but some apps are probably outdated.") + " · " + Self.outdatedText(count)
 		case .hiddenUpdates(let count):
 			let format = NSLocalizedString("HiddenUpdatesHeadline", value: "%d updates hidden by filters", comment: "Summary when updates exist that the current list settings hide. The placeholder is the number of updates.")
 			return String.localizedStringWithFormat(format, count)
@@ -89,6 +94,20 @@ extension UpdateSummaryState {
 		}
 	}
 
+	/// How many apps are probably outdated.
+	static func outdatedText(_ count: Int) -> String {
+		String.localizedStringWithFormat(NSLocalizedString("ProbablyOutdatedStatus", value: "%d probably outdated", comment: "Added to the status. The placeholder is the number of apps that are probably outdated, although Tidemark cannot check them."), count)
+	}
+
+	/// How many apps are probably outdated, when the state itself does not say it.
+	func outdatedNote(for count: Int) -> String? {
+		guard count > 0 else { return nil }
+		switch self {
+		case .updatesAvailable, .hiddenUpdates, .partial: return Self.outdatedText(count)
+		case .checking, .neverChecked, .upToDate, .noUpdates, .failed, .nothingToCheck: return nil
+		}
+	}
+
 	/// How many apps the last check could not check, when the state itself is about something else.
 	///
 	/// Found updates must not hide that the picture is incomplete.
@@ -97,7 +116,7 @@ extension UpdateSummaryState {
 		switch self {
 		case .updatesAvailable, .hiddenUpdates:
 			return UpdateSummaryState.partial(failedApps: outcome.failedAppCount).text
-		case .checking, .neverChecked, .upToDate, .partial, .failed, .nothingToCheck:
+		case .checking, .neverChecked, .upToDate, .noUpdates, .partial, .failed, .nothingToCheck:
 			return nil
 		}
 	}
@@ -114,7 +133,8 @@ extension UpdateCheckCoordinator {
 			isChecking: self.isChecking,
 			lastOutcome: self.lastOutcome,
 			visibleUpdateCount: visible,
-			hiddenUpdateCount: provider.hiddenUpdateCount
+			hiddenUpdateCount: provider.hiddenUpdateCount,
+			probablyOutdatedCount: self.probablyOutdatedCount
 		)
 	}
 

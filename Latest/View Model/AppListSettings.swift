@@ -216,8 +216,8 @@ struct AppListSettings: Observable {
 	var observers = [UUID : ObservationHandler]()
 
 	private init() {
-		// Show installed updates by default
-		UserDefaults.standard.register(defaults: [ShowInstalledUpdatesKey: true])
+		// Show everything by default. What Tidemark cannot do for an app is said next to it instead of leaving the app out.
+		UserDefaults.standard.register(defaults: [ShowInstalledUpdatesKey: true, IncludeUnsupportedAppsKey: true, IncludeAppsWithLimitedSupportKey: true])
 	}
 	
 	static var shared: AppListSettings = {

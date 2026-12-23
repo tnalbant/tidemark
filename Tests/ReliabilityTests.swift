@@ -180,6 +180,41 @@ final class ScanWatchdogTests: XCTestCase {
 	}
 }
 
+// MARK: - Self update
+
+@MainActor
+final class SelfUpdaterTests: XCTestCase {
+
+	private let key = Data(repeating: 7, count: 32).base64EncodedString()
+
+	func testNeedsASecureFeedAndASigningKey() {
+		func isConfigured(_ info: [String: Any]?) -> Bool { SelfUpdater.isConfigured(info: info, isRunningTests: false) }
+		XCTAssertTrue(isConfigured(["SUFeedURL": "https://example.com/appcast.xml", "SUPublicEDKey": key]))
+		XCTAssertFalse(isConfigured(["SUFeedURL": "https://example.com/appcast.xml"]), "Without a key nothing can be verified")
+		XCTAssertFalse(isConfigured(["SUFeedURL": "https://example.com/appcast.xml", "SUPublicEDKey": ""]))
+		XCTAssertFalse(isConfigured(["SUFeedURL": "https://example.com/appcast.xml", "SUPublicEDKey": "bm90IGEga2V5"]))
+		XCTAssertFalse(isConfigured(["SUFeedURL": "http://example.com/appcast.xml", "SUPublicEDKey": key]))
+		XCTAssertFalse(isConfigured(["SUPublicEDKey": key]))
+		XCTAssertFalse(isConfigured(nil))
+		XCTAssertFalse(SelfUpdater.shared.isAvailable, "Never in a test run")
+	}
+
+	func testWaitsForRunningUpdates() {
+		var remaining = 3
+		let done = expectation(description: "idle")
+		SelfUpdater.whenIdle(isBusy: { remaining -= 1; return remaining > 0 }, interval: 0.01) {
+			XCTAssertEqual(remaining, 0)
+			done.fulfill()
+		}
+		XCTAssertEqual(remaining, 2, "Must not run while busy")
+		wait(for: [done], timeout: 2)
+
+		var ran = false
+		SelfUpdater.whenIdle(isBusy: { false }) { ran = true }
+		XCTAssertTrue(ran, "Runs right away when nothing is going on")
+	}
+}
+
 // MARK: - Homebrew
 
 final class HomebrewReliabilityTests: XCTestCase {

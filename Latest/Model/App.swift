@@ -166,7 +166,7 @@ extension App {
 	/// toolbar, dock, and menu bar always match the rows the user can actually see.
 	func isVisible(with settings: AppListSettings = .shared) -> Bool {
 		// Filter installed updates
-		if !settings.showInstalledUpdates && !(self.updateAvailable || self.isIgnored) {
+		if !settings.showInstalledUpdates && !(self.updateAvailable || self.isIgnored || self.isProbablyOutdated) {
 			return false
 		}
 
@@ -175,8 +175,8 @@ extension App {
 			return false
 		}
 
-		// Filter unsupported apps
-		if !settings.includeUnsupportedApps && !self.supported {
+		// Filter unsupported apps, unless there is something to say about them
+		if !settings.includeUnsupportedApps && !self.supported && !self.isProbablyOutdated {
 			return false
 		}
 

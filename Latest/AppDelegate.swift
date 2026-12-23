@@ -20,6 +20,7 @@ class AppDelegate: NSObject, NSApplicationDelegate {
 			.windowController as? MainWindowController
 
 		AutomationController.shared.start(with: mainWindowController)
+		SelfUpdater.shared.start()
 
 		let alerts = BlockedUpdateAlertPresenter()
 		alerts.start()

@@ -134,6 +134,11 @@ final class DetailModel {
 
 	private func load(_ app: App, keepingNotes: Bool) {
 		self.cancel()
+		// Nothing knows this app, so there are no notes to show. That is no error.
+		if app.releaseNotes == nil, app.catalogHint != nil || app.error as? LatestError == .notManagedByHomebrew {
+			self.notes = .none
+			return
+		}
 		let request = self.request
 		if case .loading = self.notes {
 			// A spinner is already on screen: keep it instead of blanking the card.

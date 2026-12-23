@@ -16,6 +16,8 @@ Tidemark, Max Langer'ın [Latest][1] uygulamasına dayanır. Ayrıntılar aşağ
 - **Mac App Store uygulamaları** – Apple'ın herkese açık sorgu hizmetiyle karşılaştırılır. "Güncelle" uygulamanın App Store sayfasını açar; tek bir düğme de hepsi için App Store'un Güncellemeler sayfasını açar. Tidemark, App Store'un kendi otomatik güncellemelerinin açık olup olmadığını da gösterir.
 - **GitHub sürümleri** – diğer her uygulama bir GitHub deposuna bağlanabilir. Bir sürümde açıkça bu Mac'e uyan tek bir indirme varsa (disk görüntüsü, zip ya da tar arşivi) Tidemark onu yerinde kurar; yoksa sürüm sayfasını açar.
 
+Bunların hiçbirinin denetleyemediği uygulamalar, Homebrew kullansanız da kullanmasanız da herkese açık Homebrew kataloğuyla karşılaştırılır. Katalogda daha yeni bir sürüm varsa uygulama "Muhtemelen Eski" bölümünde görünür. Bu yalnız bir ipucudur: Tidemark buna dayanarak hiçbir şey kurmaz ve yalnız listeyi indirir, yani uygulamalarınızın adları Mac'inizden çıkmaz.
+
 ## Latest'ten farkları
 
 - VS Code, Cursor ve Electron uygulamaları için üretici güncelleme beslemeleri.
@@ -29,6 +31,7 @@ Tidemark, Max Langer'ın [Latest][1] uygulamasına dayanır. Ayrıntılar aşağ
 - "Bu Sürümü Atla", çıkış tarihi olmayan sürümler için ilk görülme tarihi ve gösterilen sürüme denk gelen GitHub sürüm notları.
 - Gruplanmış kartlar, cam görünümlü kenar çubuğu, açık ve koyu mod, daha iyi kontrast ve VoiceOver etiketleriyle SwiftUI arayüzü.
 - Uygulama içinden App Store güncellemesi kurma ve ayrıcalıklı kurulum yardımcısı kaldırıldı.
+- İndirilen dosyanın imzasını doğruladıktan sonra kendini günceller.
 - 500'ü aşkın birim testi.
 
 ## Kurulum

@@ -225,6 +225,45 @@
 
 /* Label of the row explaining why an app could not be checked for updates. */
 "DetailCheckErrorLabel" = "Neden";
+
+/* Table Section Header for apps Tidemark cannot check, but whose version in the Homebrew catalog is newer */
+"OutdatedAppsSection" = "Muhtemelen Eski";
+
+/* Status when no updates were found, but some apps are probably outdated. */
+"NoUpdatesFoundStatus" = "Güncelleme bulunamadı";
+
+/* Added to the status. The placeholder is the number of apps that are probably outdated, although Tidemark cannot check them. */
+"ProbablyOutdatedStatus" = "%d muhtemelen eski";
+
+/* Shown next to the version of an app that is probably outdated. The placeholder is the version in the Homebrew catalog. Keep it short. */
+"CatalogVersionNote" = "Katalogda %@";
+
+/* Tool tip of apps that are probably outdated. */
+"CatalogExplanation" = "Tidemark bu uygulamayı kendisi denetleyemiyor. Homebrew kataloğunda daha yeni bir sürümü var.";
+
+/* Status of an app Tidemark cannot check, but whose version in the Homebrew catalog is newer. */
+"VersionProbablyOutdated" = "Muhtemelen eski";
+
+/* Status of an app Tidemark cannot check, but whose version matches the Homebrew catalog. */
+"VersionCurrentInCatalog" = "Homebrew kataloğuna göre güncel";
+
+/* Text of the card for an app that is probably outdated. The first placeholder is the version in the catalog, the second the installed version. */
+"CatalogCardText" = "Homebrew kataloğunda %1$@ sürümü var, sizde %2$@ kurulu. Tidemark bu uygulamayı kendisi denetleyemiyor: uygulamayı açıp kendi güncellemesine bakın ya da yeni sürümü web sitesinden indirin.";
+
+/* Button that opens the website of an app that is probably outdated. */
+"CatalogOpenWebsite" = "Web Sitesini Aç";
+
+/* Item of the app menu that checks for a new version of Tidemark itself. */
+"SelfUpdateMenuItem" = "Tidemark Güncellemesini Denetle…";
+
+/* Settings toggle that lets Tidemark look for updates of itself. */
+"SelfUpdateToggle" = "Tidemark'ın yeni sürümlerini denetle";
+
+/* Label in the settings showing the installed version of Tidemark. */
+"SelfUpdateVersion" = "Sürüm %@";
+
+/* Settings button that checks for a new version of Tidemark itself. */
+"SelfUpdateCheckNow" = "Şimdi Denetle";
 "MenuBarScanFailed" = "Tidemark — Güncelleme taraması başarısız";
 "MenuBarScanPartial" = "Tidemark — %d uygulama denetlenemedi";
 "GenericChangelogTitle" = "%@ changelog";

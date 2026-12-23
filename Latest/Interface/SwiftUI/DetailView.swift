@@ -17,6 +17,14 @@ enum VersionStatus {
 		if let error = app.error, !UpdateCheckCoordinator.isExpectedNonResult(error) {
 			return NSLocalizedString("VersionCheckFailed", value: "Could not check", comment: "Note in the version card when the update check for the app failed.")
 		}
+		switch app.catalogHint?.comparison(with: app.version) {
+		case .outdated:
+			return NSLocalizedString("VersionProbablyOutdated", value: "Probably outdated", comment: "Status of an app Tidemark cannot check, but whose version in the Homebrew catalog is newer.")
+		case .current:
+			return NSLocalizedString("VersionCurrentInCatalog", value: "Up to date according to the Homebrew catalog", comment: "Status of an app Tidemark cannot check, but whose version matches the Homebrew catalog.")
+		case .unknown, nil:
+			break
+		}
 		return NSLocalizedString("VersionNotChecked", value: "Not checked", comment: "Note in the version card for apps Latest cannot check, e.g. Mac App Store apps.")
 	}
 }
@@ -31,6 +39,7 @@ struct DetailView: View {
 				ScrollView {
 					VStack(alignment: .leading, spacing: 20) {
 						self.header(app)
+						self.catalogCard(app)
 						self.information(app)
 						if AutoInstaller.isEligibleSource(app) {
 							AutoInstallToggle(bundleIdentifier: app.bundleIdentifier)
@@ -64,6 +73,28 @@ struct DetailView: View {
 	}
 
 	// MARK: - Homebrew
+
+	/// The card telling what the Homebrew catalog has, for an app that is probably outdated.
+	@ViewBuilder private func catalogCard(_ app: App) -> some View {
+		if let version = app.catalogVersion, let hint = app.catalogHint {
+			HStack(alignment: .center, spacing: 12) {
+				Text(String(format: NSLocalizedString("CatalogCardText", value: "The Homebrew catalog lists version %1$@, you have %2$@. Tidemark cannot check this app itself: open it and look for its own update, or get the new version from its website.", comment: "Text of the card for an app that is probably outdated. The first placeholder is the version in the catalog, the second the installed version."), version, app.version.versionNumber ?? app.version.buildNumber ?? ""))
+					.font(.system(size: 12))
+					.foregroundStyle(.secondary)
+					.fixedSize(horizontal: false, vertical: true)
+				Spacer(minLength: 8)
+				if let homepage = hint.homepage {
+					Button(NSLocalizedString("CatalogOpenWebsite", value: "Open Website", comment: "Button that opens the website of an app that is probably outdated.")) { NSWorkspace.shared.open(homepage) }
+						.buttonStyle(.glass)
+						.help(homepage.host() ?? homepage.absoluteString)
+				}
+			}
+			.padding(.horizontal, 16)
+			.padding(.vertical, 11)
+			.frame(maxWidth: .infinity, alignment: .leading)
+			.card()
+		}
+	}
 
 	/// The card offering to hand the app over to Homebrew.
 	@ViewBuilder private func adoptionCard(_ app: App) -> some View {

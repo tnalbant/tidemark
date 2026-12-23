@@ -125,8 +125,12 @@ class UpdateCheckCoordinator {
 
 	/// Whether an error describes an app that simply has nothing to check, rather than a failure.
 	static func isExpectedNonResult(_ error: Error) -> Bool {
-		guard let error = error as? LatestError else { return false }
-		return error == .notManagedByHomebrew || error == .versionSchemeMismatch
+		switch error as? LatestError {
+		case .notManagedByHomebrew, .onlyInCatalog, .versionSchemeMismatch:
+			return true
+		default:
+			return false
+		}
 	}
 
 	/// The outcome of the running scan. Operations that did not finish count as failed.
@@ -201,6 +205,9 @@ class UpdateCheckCoordinator {
 	/// The data store updated apps should be passed to
 	private let dataStore = AppDataStore()
 	
+	/// The number of apps that are probably outdated, although nothing checks them.
+	var probablyOutdatedCount: Int { self.dataStore.probablyOutdatedCount }
+	
 	/// Creates the queue for the checks of one scan. Every scan has its own, so operations that hang in an ended scan never block the next one.
 	private func makeScanQueue() -> OperationQueue {
 		let operationQueue = OperationQueue()
@@ -265,8 +272,8 @@ class UpdateCheckCoordinator {
 		// product.json and app-update.yml (done by the operations' initializers) is disk work that must not block the
 		// main thread. The initializers only read files, so they are safe to run off the main thread.
 		self.scanSetupQueue.async {
-			// The cask list is about 20 MB and only matters for apps that Homebrew manages.
-			let repository = HomebrewCheckerOperation.installedCaskTokens().isEmpty ? nil : UpdateRepository.newRepository()
+			// The cask list is about 20 MB and only matters for apps that nothing else checks. Homebrew itself is not needed.
+			let repository = bundles.contains { $0.source == .none } ? UpdateRepository.newRepository() : nil
 			let operations = bundles.compactMap { bundle in
 				return Self.operation(forChecking: bundle, repository: repository) { result in
 					self.didCheck(bundle, result, generation: generation)

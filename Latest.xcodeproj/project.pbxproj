@@ -121,8 +121,11 @@
 		50FEB8812B1D2402006FB75D /* ExcludedAppIdentifiers.plist in Resources */ = {isa = PBXBuildFile; fileRef = 50FEB8802B1D2402006FB75D /* ExcludedAppIdentifiers.plist */; };
 		C7A80000A1B2C3D4E5F60002 /* ProcessRunner.swift in Sources */ = {isa = PBXBuildFile; fileRef = C7A80000A1B2C3D4E5F60001 /* ProcessRunner.swift */; };
 		C7A80000A1B2C3D4E5F60012 /* UpdateSignatureCheck.swift in Sources */ = {isa = PBXBuildFile; fileRef = C7A80000A1B2C3D4E5F60011 /* UpdateSignatureCheck.swift */; };
+		C7B30000A1B2C3D4E5F60012 /* SelfUpdater.swift in Sources */ = {isa = PBXBuildFile; fileRef = C7B30000A1B2C3D4E5F60011 /* SelfUpdater.swift */; };
+		C7B10000A1B2C3D4E5F60012 /* CatalogHint.swift in Sources */ = {isa = PBXBuildFile; fileRef = C7B10000A1B2C3D4E5F60011 /* CatalogHint.swift */; };
 		C7A80000A1B2C3D4E5F60022 /* UpdateArchiveInspector.swift in Sources */ = {isa = PBXBuildFile; fileRef = C7A80000A1B2C3D4E5F60021 /* UpdateArchiveInspector.swift */; };
 		C7A80000A1B2C3D4E5F60032 /* UpdateSignatureCheckTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = C7A80000A1B2C3D4E5F60031 /* UpdateSignatureCheckTests.swift */; };
+		C7B20000A1B2C3D4E5F60012 /* CatalogHintTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = C7B20000A1B2C3D4E5F60011 /* CatalogHintTests.swift */; };
 /* End PBXBuildFile section */
 
 /* Begin PBXContainerItemProxy section */
@@ -400,8 +403,11 @@
 		50FEB8802B1D2402006FB75D /* ExcludedAppIdentifiers.plist */ = {isa = PBXFileReference; lastKnownFileType = text.plist.xml; path = ExcludedAppIdentifiers.plist; sourceTree = "<group>"; };
 		C7A80000A1B2C3D4E5F60001 /* ProcessRunner.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ProcessRunner.swift; sourceTree = "<group>"; };
 		C7A80000A1B2C3D4E5F60011 /* UpdateSignatureCheck.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = UpdateSignatureCheck.swift; sourceTree = "<group>"; };
+		C7B30000A1B2C3D4E5F60011 /* SelfUpdater.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SelfUpdater.swift; sourceTree = "<group>"; };
+		C7B10000A1B2C3D4E5F60011 /* CatalogHint.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CatalogHint.swift; sourceTree = "<group>"; };
 		C7A80000A1B2C3D4E5F60021 /* UpdateArchiveInspector.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = UpdateArchiveInspector.swift; sourceTree = "<group>"; };
 		C7A80000A1B2C3D4E5F60031 /* UpdateSignatureCheckTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = UpdateSignatureCheckTests.swift; sourceTree = "<group>"; };
+		C7B20000A1B2C3D4E5F60011 /* CatalogHintTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CatalogHintTests.swift; sourceTree = "<group>"; };
 /* End PBXFileReference section */
 
 /* Begin PBXFrameworksBuildPhase section */
@@ -659,6 +665,8 @@
 				C7A30000A1B2C3D4E5F60001 /* CodeSignature.swift */,
 				C7A80000A1B2C3D4E5F60021 /* UpdateArchiveInspector.swift */,
 				C7A80000A1B2C3D4E5F60011 /* UpdateSignatureCheck.swift */,
+				C7B30000A1B2C3D4E5F60011 /* SelfUpdater.swift */,
+				C7B10000A1B2C3D4E5F60011 /* CatalogHint.swift */,
 				C7A80000A1B2C3D4E5F60001 /* ProcessRunner.swift */,
 				50C8573E2B25CF6100F5BF0B /* Update Repository */,
 				50366E5127DFD14100D4E247 /* Source.swift */,
@@ -770,6 +778,7 @@
 				C7B00000A1B2C3D4E5F60003 /* AutoInstallTests.swift */,
 				C7A60000A1B2C3D4E5F60003 /* AppBackupTests.swift */,
 				C7A80000A1B2C3D4E5F60031 /* UpdateSignatureCheckTests.swift */,
+				C7B20000A1B2C3D4E5F60011 /* CatalogHintTests.swift */,
 				C7A20000A1B2C3D4E5F60015 /* SelectiveUpdateTests.swift */,
 				B156CDB1F116CD3A155CCBA6 /* RedesignThemeTests.swift */,
 				A10000000000000000000029 /* AutomationSettingsTest.swift */,
@@ -1073,6 +1082,8 @@
 				C7A30000A1B2C3D4E5F60002 /* CodeSignature.swift in Sources */,
 				C7A80000A1B2C3D4E5F60022 /* UpdateArchiveInspector.swift in Sources */,
 				C7A80000A1B2C3D4E5F60012 /* UpdateSignatureCheck.swift in Sources */,
+				C7B30000A1B2C3D4E5F60012 /* SelfUpdater.swift in Sources */,
+				C7B10000A1B2C3D4E5F60012 /* CatalogHint.swift in Sources */,
 				C7A80000A1B2C3D4E5F60002 /* ProcessRunner.swift in Sources */,
 				5073753F278998A300F371D8 /* AppLibrary.swift in Sources */,
 				506DF77621248F6200D792FC /* AppDataStore.swift in Sources */,
@@ -1147,6 +1158,7 @@
 				C7B00000A1B2C3D4E5F60004 /* AutoInstallTests.swift in Sources */,
 				C7A60000A1B2C3D4E5F60004 /* AppBackupTests.swift in Sources */,
 				C7A80000A1B2C3D4E5F60032 /* UpdateSignatureCheckTests.swift in Sources */,
+				C7B20000A1B2C3D4E5F60012 /* CatalogHintTests.swift in Sources */,
 				C7A20000A1B2C3D4E5F60016 /* SelectiveUpdateTests.swift in Sources */,
 				B17B15FBAFBDAEAEDC699019 /* RedesignThemeTests.swift in Sources */,
 				A10000000000000000000019 /* AutomationSettingsTest.swift in Sources */,
@@ -1480,7 +1492,7 @@
 					"@executable_path/../Frameworks",
 					"@loader_path/Frameworks",
 				);
-				MARKETING_VERSION = 0.7.1;
+				MARKETING_VERSION = 0.8;
 				PRODUCT_BUNDLE_IDENTIFIER = "com.tnalbant.Tidemark";
 				PRODUCT_MODULE_NAME = Latest;
 				PRODUCT_NAME = Tidemark;
@@ -1509,7 +1521,7 @@
 					"@executable_path/../Frameworks",
 					"@loader_path/Frameworks",
 				);
-				MARKETING_VERSION = 0.7.1;
+				MARKETING_VERSION = 0.8;
 				PRODUCT_BUNDLE_IDENTIFIER = "com.tnalbant.Tidemark";
 				PRODUCT_MODULE_NAME = Latest;
 				PRODUCT_NAME = Tidemark;

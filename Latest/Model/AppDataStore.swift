@@ -143,6 +143,13 @@ class AppDataStore: AppProviding {
 		}
 	}
 	
+	/// The number of apps that are probably outdated, although nothing checks them.
+	var probablyOutdatedCount: Int {
+		updateQueue.sync {
+			return self.apps.reduce(0) { $1.isProbablyOutdated && !$1.isIgnored ? $0 + 1 : $0 }
+		}
+	}
+	
 	/// Updates the store with the given set of app bundles.
 	///
 	/// It returns a set with matching app objects, containing the given bundles with their associated updates.

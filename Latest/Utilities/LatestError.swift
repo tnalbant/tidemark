@@ -17,6 +17,9 @@ enum LatestError: LocalizedError, Equatable {
 	/// The app is not managed by Homebrew, so no update check applies.
 	case notManagedByHomebrew
 
+	/// Nothing checks the app, but the Homebrew catalog lists it. Carries what the catalog says.
+	case onlyInCatalog(CatalogHint)
+
 	/// The app and the Homebrew cask number their releases differently (e.g. a release year versus a
 	/// version), so they cannot be compared and no update is reported.
 	case versionSchemeMismatch
@@ -47,7 +50,7 @@ enum LatestError: LocalizedError, Equatable {
 			case .updateInfoUnavailable:
 				return NSLocalizedString("UpdateInfoUnavailableError", comment: "Short description of error stating that update info could not be retrieved for a given app.")
 
-			case .notManagedByHomebrew:
+			case .notManagedByHomebrew, .onlyInCatalog:
 				return NSLocalizedString("NotManagedByHomebrewError", value: "Not managed by Homebrew", comment: "Internal result for apps that have no Homebrew cask.")
 				
 			case .versionSchemeMismatch:
@@ -82,7 +85,7 @@ enum LatestError: LocalizedError, Equatable {
 		case .updateInfoUnavailable:
 			return NSLocalizedString("UpdateInfoUnavailableErrorFailureReason", comment: "Error message stating that update info could not be retrieved for a given app.")
 			
-		case .notManagedByHomebrew:
+		case .notManagedByHomebrew, .onlyInCatalog:
 			return nil
 			
 		case .versionSchemeMismatch:
@@ -116,7 +119,7 @@ enum LatestError: LocalizedError, Equatable {
 		case .updateInfoUnavailable:
 			return nil
 			
-		case .notManagedByHomebrew, .versionSchemeMismatch:
+		case .notManagedByHomebrew, .onlyInCatalog, .versionSchemeMismatch:
 			return nil
 
 		case .githubRateLimited, .githubNoRelease, .githubUnreachable, .githubVersionUnusable:

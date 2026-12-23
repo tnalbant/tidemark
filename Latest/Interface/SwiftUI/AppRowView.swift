@@ -99,11 +99,11 @@ struct AppRowView: View {
 				Text(Self.dateFormatter.string(from: date))
 					.help(self.dateHint)
 			}
-			if self.row.checkFailed, let error = self.row.errorText {
+			if let note = self.row.note {
 				Text("·")
-				Text(error)
+				Text(note)
 					.truncationMode(.tail)
-					.help(error)
+					.help(self.row.app.isProbablyOutdated ? CatalogText.explanation : note)
 			}
 			if let until = self.row.snoozedUntil {
 				Text("·")
@@ -134,6 +134,11 @@ struct AppRowView: View {
 		}
 		return NSLocalizedString("FirstSeenDateTooltip", value: "Tidemark first saw this version on this date", comment: "Tooltip of the date column, shown when the update source does not provide a release date and the date therefore marks when the update was first seen.")
 	}
+}
+
+/// Texts about apps that are only known from the Homebrew catalog.
+enum CatalogText {
+	static var explanation: String { NSLocalizedString("CatalogExplanation", value: "Tidemark cannot check this app itself. The Homebrew catalog lists a newer version.", comment: "Tool tip of apps that are probably outdated.") }
 }
 
 /// Texts of the snooze commands and status.

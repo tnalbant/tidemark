@@ -9,7 +9,8 @@
 /// Describes the contents of the app list.
 ///
 /// This structure supports the following states:
-/// - All apps with updates available, followed by those whose update is snoozed and those that could not be checked
+/// - All apps with updates available, followed by those whose update is snoozed, those that are probably outdated
+///   and those that could not be checked
 /// - All installed apps, separated from the ones with updates through sections
 /// - A filtered list of apps based on a given filter string
 struct AppListSnapshot {
@@ -77,7 +78,7 @@ struct AppListSnapshot {
 			case .all:
 				break
 			case .updates:
-				guard app.updateAvailable && !app.isIgnored else { return false }
+				guard (app.updateAvailable || app.isProbablyOutdated) && !app.isIgnored else { return false }
 			case .installed:
 				guard !app.updateAvailable && !app.isIgnored else { return false }
 			}
@@ -121,6 +122,7 @@ struct AppListSnapshot {
 		var availableUpdates = [Entry]()
 		var installedUpdates = [Entry]()
 		var snoozedUpdates = [Entry]()
+		var outdatedApps = [Entry]()
 		var failedChecks = [Entry]()
 		var ignoredUpdates = [Entry]()
 		for app in sorted.map(\.app) {
@@ -130,6 +132,8 @@ struct AppListSnapshot {
 				snoozedUpdates.append(.app(app))
 			} else if app.updateAvailable {
 				availableUpdates.append(.app(app))
+			} else if app.isProbablyOutdated {
+				outdatedApps.append(.app(app))
 			} else if app.checkFailed {
 				failedChecks.append(.app(app))
 			} else {
@@ -143,6 +147,9 @@ struct AppListSnapshot {
 		if !snoozedUpdates.isEmpty {
 			snoozedUpdates.insert(.section(Self.snoozedAppsSection(withCount: snoozedUpdates.count)), at: 0)
 		}
+		if !outdatedApps.isEmpty {
+			outdatedApps.insert(.section(Self.outdatedAppsSection(withCount: outdatedApps.count)), at: 0)
+		}
 		if !failedChecks.isEmpty {
 			failedChecks.insert(.section(Self.failedAppsSection(withCount: failedChecks.count)), at: 0)
 		}
@@ -153,7 +160,7 @@ struct AppListSnapshot {
 			ignoredUpdates.insert(.section(Self.ignoredAppsSection(withCount: ignoredUpdates.count)), at: 0)
 		}
 		
-		return availableUpdates + snoozedUpdates + failedChecks + installedUpdates + ignoredUpdates
+		return availableUpdates + snoozedUpdates + outdatedApps + failedChecks + installedUpdates + ignoredUpdates
 	}
 	
 
@@ -204,6 +211,11 @@ struct AppListSnapshot {
 		let title = NSLocalizedString("SnoozedAppsSection", value: "Snoozed", comment: "Table Section Header for apps whose update is snoozed")
 		let shortTitle = NSLocalizedString("SnoozedSection", value: "Snoozed", comment: "Touch Bar section title for apps whose update is snoozed")
 		return Section(title: title, shortTitle: shortTitle, numberOfApps: numberOfApps)
+	}
+
+	private static func outdatedAppsSection(withCount numberOfApps: Int) -> Section {
+		let title = NSLocalizedString("OutdatedAppsSection", value: "Probably Outdated", comment: "Table Section Header for apps Tidemark cannot check, but whose version in the Homebrew catalog is newer")
+		return Section(title: title, shortTitle: title, numberOfApps: numberOfApps)
 	}
 
 	private static func failedAppsSection(withCount numberOfApps: Int) -> Section {

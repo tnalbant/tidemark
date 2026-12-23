@@ -189,7 +189,7 @@ final class MenuBarController: NSObject, NSMenuDelegate {
 			headerItem.title = count == 1
 				? NSLocalizedString("MenuBarOneUpdate", value: "Tidemark — 1 update available", comment: "Menu bar status when one update is available.")
 				: String(format: NSLocalizedString("MenuBarUpdatesAvailable", value: "Tidemark — %d updates available", comment: "Menu bar status. The placeholder is the number of available updates."), count)
-		case .neverChecked, .hiddenUpdates, .nothingToCheck:
+		case .neverChecked, .hiddenUpdates, .noUpdates, .nothingToCheck:
 			headerItem.title = "Tidemark — " + coordinator.summaryState.text
 		}
 

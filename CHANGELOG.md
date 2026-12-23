@@ -1,5 +1,9 @@
-# Tidemark 0.7.1
+# Tidemark 0.8
 
+- New section "Probably Outdated": apps nothing can check are compared with the Homebrew catalog, whether Homebrew is installed or not. It is information only, Tidemark never installs anything because of it. Only the public list is downloaded, the names of your apps stay on your Mac.
+- Apps that nobody checks are marked "Not checked", and "Up to date" is no longer claimed while apps are probably outdated.
+- Tidemark can update itself. It looks for a new version once a day, which can be turned off in the settings, and waits for running updates before it restarts.
+- All installed apps are shown by default.
 - Stricter check of downloaded updates: the developer has to be confirmed by a certificate from Apple, and all code inside the app is checked. Automatic updates from GitHub also have to be notarized by Apple.
 - Homebrew updates no longer do nothing silently: Homebrew's list is refreshed first, and Tidemark says so when Homebrew did not change anything.
 - Finds updates it used to miss, for example 1.0.1 for 1.0 (1), dates as versions, and releases that follow a beta. No more permanent update for casks whose second number is not a build number.

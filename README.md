@@ -16,6 +16,8 @@ Tidemark is based on [Latest][1] by Max Langer. See [Credits](#credits) below.
 - **Mac App Store apps** – compared with Apple's public lookup service; "Update" opens the app's App Store page, and one button opens the App Store's updates page for all of them. Tidemark also shows whether the App Store's own automatic updates are on.
 - **GitHub releases** – any other app can be linked to a GitHub repository. When a release has one clear Mac download (a disk image, zip or tar archive), Tidemark installs it in place; otherwise it opens the release page.
 
+Apps none of these can check are compared with the public Homebrew catalog, whether you use Homebrew or not. If the catalog has a newer version, the app appears under "Probably Outdated". That is only a hint: Tidemark never installs anything because of it, and it only downloads the list, so the names of your apps never leave your Mac.
+
 ## What is different from Latest
 
 - Vendor update feeds for VS Code, Cursor and Electron apps.
@@ -29,6 +31,7 @@ Tidemark is based on [Latest][1] by Max Langer. See [Credits](#credits) below.
 - Skip This Version, first-seen dates when no release date exists, and GitHub release notes matched to the shown version.
 - A SwiftUI interface with grouped cards, a glass sidebar, light and dark mode, better contrast and VoiceOver labels.
 - Installing App Store updates from inside the app and the privileged install helper were removed.
+- Updates itself, after verifying the signature of the download.
 - Over 500 unit tests.
 
 ## Installation

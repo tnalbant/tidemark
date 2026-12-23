@@ -49,14 +49,11 @@ class HomebrewCheckerOperation: StatefulOperation, UpdateCheckerOperation, @unch
 	/// Returns the casks Homebrew manages. Replaced in tests.
 	nonisolated(unsafe) static var installedCaskTokens: () -> Set<String> = { HomebrewUpdateOperation.installedCaskTokens() }
 
+	/// Returns whether Homebrew manages the cask. Replaced in tests.
+	nonisolated(unsafe) static var isCaskInstalled: (String) -> Bool = { HomebrewUpdateOperation.isInstalled(caskToken: $0) }
+
 	override func execute() {
 		let installedTokens = Self.installedCaskTokens()
-
-		// Without any Homebrew casks no app can be updated through Homebrew, whatever the repository says.
-		guard !installedTokens.isEmpty else {
-			self.finish(with: LatestError.notManagedByHomebrew)
-			return
-		}
 
 		guard let repository else {
 			self.finish(with: Self.repositoryUnavailableError(for: bundle, installedTokens: installedTokens))
@@ -72,10 +69,14 @@ class HomebrewCheckerOperation: StatefulOperation, UpdateCheckerOperation, @unch
 			// A cask with the same name may exist for an app that was installed manually. Its version
 			// can belong to a different release channel (for example, a newer build that the app's own
 			// updater does not offer yet), so it must not be reported as an update. Only casks that
-			// Homebrew actually manages are a valid update source.
-			guard HomebrewUpdateOperation.isInstalled(caskToken: token) else {
-				Logger.update.notice("Ignoring update for \(bundle.name, privacy: .public): cask \(token, privacy: .public) is not installed through Homebrew")
-				self.finish(with: LatestError.notManagedByHomebrew)
+			// Homebrew actually manages are a valid update source. For the others the version is a hint,
+			// and only if the cask is certain to be the same app.
+			guard Self.isCaskInstalled(token) else {
+				if repository.adoptionEntry(for: bundle)?.token == token {
+					self.finish(with: LatestError.onlyInCatalog(CatalogHint(token: token, version: version, minimumOSVersion: minimumOSVersion, homepage: homepage)))
+				} else {
+					self.finish(with: LatestError.notManagedByHomebrew)
+				}
 				return
 			}
 			
