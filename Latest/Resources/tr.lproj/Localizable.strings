@@ -223,9 +223,6 @@
 /* Button next to the apps that could not be checked. It checks for updates again. */
 "RetryCheckAction" = "Yeniden Dene";
 
-/* Label of the row explaining why an app could not be checked for updates. */
-"DetailCheckErrorLabel" = "Neden";
-
 /* Table Section Header for apps Tidemark cannot check, but whose version in the Homebrew catalog is newer */
 "OutdatedAppsSection" = "Muhtemelen Eski";
 
@@ -455,12 +452,6 @@
 /* Title above the release notes. */
 "WhatsNewTitle" = "Yenilikler";
 
-/* Label of the version row. */
-"DetailVersionLabel" = "Sürüm";
-
-/* Label of the update status row. */
-"DetailStatusLabel" = "Durum";
-
 /* Label of the support status row. */
 "DetailSupportLabel" = "Destek durumu";
 
@@ -636,12 +627,6 @@
 /* Tool tip and detail text for a snoozed update. The placeholder is a date. */
 "SnoozedUntilLong" = "%@ tarihine kadar beklemede";
 
-/* Tool tip of the Snooze menu in the detail column. */
-"SnoozeHelp" = "Bu güncellemeyi bir süre gizle. Süre dolunca kendiliğinden geri gelir.";
-
-/* Label of the row showing when a snoozed update comes back. */
-"DetailSnoozedUntilLabel" = "Bekleme bitişi";
-
 /* Button in the update history that restores the version before an update. */
 "UndoUpdateAction" = "Geri Al";
 
@@ -715,7 +700,7 @@
 "UpdateLogBlocked" = "Kurulmadı";
 
 /* Handing an app over to Homebrew */
-"HomebrewAdoptCardText" = "Bu uygulamanın Homebrew'de bir cask'ı var (“%@”). Tidemark'ın Homebrew üzerinden güncelleyebilmesi için Homebrew'e devredin.";
+"HomebrewAdoptCardText" = "Homebrew bu uygulamayı tanıyor. Devrederseniz Tidemark bundan sonra güncellemelerini kendisi kurabilir.";
 "HomebrewAdoptAction" = "Homebrew'e Devret…";
 "HomebrewAdoptConfirmTitle" = "%@ Homebrew'e devredilsin mi?";
 "HomebrewAdoptConfirmMessage" = "Bundan sonra %1$@ uygulamasını Homebrew yönetecek. Homebrew kurulu uygulamayı korur, yerine başkasını koymaz. Kurulu sürüm cask'takinden farklıysa Homebrew reddedebilir; o zaman hiçbir şey değişmez.\n\nKomut: brew install --cask --adopt %2$@";
@@ -726,7 +711,7 @@
 "HomebrewNotFoundError" = "Homebrew kurulu değil.";
 "OKAction" = "Tamam";
 "AutoInstallToggle" = "Güncellemeleri otomatik kur";
-"AutoInstallNote" = "Yalnız geliştirici imzası kurulu uygulamayla eşleşiyorsa ve yedek alındıysa. Sessiz saatlerde ve uygulama açıkken yapılmaz.";
+"AutoInstallNote" = "Uygulama kapalıyken, yedek alındıktan sonra ve yalnız geliştirici imzası eşleşiyorsa.";
 "AutoInstallNeedsChecks" = "Bunun çalışması için Ayarlar'da otomatik güncelleme denetimini açın.";
 "UpdateLogAutomatic" = "Otomatik";
 "UpdateLogSkippedUnverified" = "Kurulmadı: geliştirici doğrulanamadı";
@@ -879,7 +864,7 @@
 "AppStoreSectionNote" = "Tidemark App Store uygulamalarının güncellemelerini denetler; kurulumu App Store yapar.";
 
 /* Note below the disabled automatic install toggle when automatic installs are off for all apps. */
-"AutoInstallModeOffNote" = "Otomatik kurulum kapalı. Hangi uygulamaların otomatik güncelleneceğini Ayarlar > Otomasyon'dan seçin.";
+"AutoInstallModeOffNote" = "Otomatik kurulum tüm uygulamalar için kapalı.";
 
 /* Note below the automatic install toggle when every eligible app is updated automatically. */
 "AutoInstallModeAllNote" = "Tüm uygun uygulamalar otomatik güncelleniyor. Bu uygulamayı hariç tutmak için kapatın.";
@@ -925,3 +910,57 @@
 
 /* Accessibility hint of the support status button in the details. It opens an explanation. */
 "DetailSupportHint" = "Tidemark'ın bu uygulama için neler yapabildiğini gösterir";
+
+/* Note in the version card of an app the user ignores. */
+"IgnoredAppNote" = "Bu uygulamayı yoksayıyorsunuz";
+
+/* Summary of an app whose code signature is damaged. */
+"TrustInvalid" = "İmza geçersiz";
+
+/* Summary of an app signed without a developer certificate. */
+"TrustAdHoc" = "Geliştirici sertifikası yok";
+
+/* Summary of an app that is signed and notarized. */
+"TrustNotarized" = "İmza geçerli, Apple onaylı";
+
+/* Summary of a signed app whose notarization could not be checked. */
+"TrustNotarizationUnknown" = "İmza geçerli, Apple onayı doğrulanamadı";
+
+/* Summary of an app that is signed, but not by a developer Apple knows. */
+"TrustSigned" = "İmza geçerli";
+
+/* Button that shows the rest of long release notes. */
+"ShowMoreAction" = "Devamını Göster";
+
+/* Button that shortens long release notes again. */
+"ShowLessAction" = "Daha Az Göster";
+
+/* Tool tip and accessibility label of the menu with further commands for the shown app. */
+"MoreActionsMenu" = "Diğer İşlemler";
+
+/* Menu command that opens the sheet for attaching a GitHub repository to an app. */
+"ManualSourceMenuAction" = "GitHub Kaynağı Ekle…";
+
+/* Label above the installed version in the version card. */
+"InstalledVersionLabel" = "Yüklü";
+
+/* Label above the available version in the version card. */
+"NewVersionLabel" = "Yeni";
+
+/* Label above the release date in the version card. */
+"ReleasedLabel" = "Yayımlandı";
+
+/* Label above the date Tidemark first saw the new version, shown in the version card when the release date is not known. */
+"FirstSeenLabel" = "İlk görülme";
+
+/* Title of the technical details of an app when nothing is known about its signature. */
+"TechnicalDetailsTitle" = "Teknik bilgiler";
+
+/* Opens the technical details of an app. */
+"ShowDetailsAction" = "Ayrıntılar";
+
+/* Closes the technical details of an app. */
+"HideDetailsAction" = "Ayrıntıları Gizle";
+
+/* Button that opens the settings for automatic installs. */
+"AutoInstallOpenSettings" = "Ayarları Aç…";

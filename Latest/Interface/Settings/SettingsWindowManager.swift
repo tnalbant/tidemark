@@ -10,6 +10,11 @@ import SwiftUI
 final class SettingsWindowManager {
 	static let shared = SettingsWindowManager()
 
+	/// The tabs in their order.
+	enum Tab: Int {
+		case general, automation, hidden, locations
+	}
+
 	private static let contentSize = NSSize(width: 500, height: 480)
 	private var windowController: NSWindowController?
 
@@ -34,12 +39,12 @@ final class SettingsWindowManager {
 	}
 
 	/// Called from menu actions, which always arrive on the main thread.
-	func show() {
-		MainActor.assumeIsolated { self.present() }
+	func show(_ tab: Tab? = nil) {
+		MainActor.assumeIsolated { self.present(tab) }
 	}
 
 	@MainActor
-	private func present() {
+	private func present(_ tab: Tab?) {
 		if self.windowController == nil {
 			let window = NSWindow(contentViewController: Self.makeTabController())
 			window.styleMask = [.titled, .closable]
@@ -48,6 +53,9 @@ final class SettingsWindowManager {
 			window.setContentSize(Self.contentSize)
 			window.center()
 			self.windowController = NSWindowController(window: window)
+		}
+		if let tab, let tabs = self.windowController?.contentViewController as? NSTabViewController {
+			tabs.selectedTabViewItemIndex = tab.rawValue
 		}
 		self.windowController?.showWindow(nil)
 		self.windowController?.window?.makeKeyAndOrderFront(nil)

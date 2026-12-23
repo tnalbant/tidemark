@@ -36,11 +36,18 @@ struct SidebarView: View {
 
 	private var header: some View {
 		HStack(spacing: 8) {
-			Text(NSLocalizedString("SidebarTitle", value: "Updates", comment: "Large title above the app list."))
-				.font(.system(size: 26, weight: .bold))
-				.lineLimit(1)
-				.minimumScaleFactor(0.7)
-				.accessibilityAddTraits(.isHeader)
+			VStack(alignment: .leading, spacing: 1) {
+				Text(NSLocalizedString("SidebarTitle", value: "Updates", comment: "Large title above the app list."))
+					.font(.system(size: 26, weight: .bold))
+					.lineLimit(1)
+					.minimumScaleFactor(0.7)
+					.accessibilityAddTraits(.isHeader)
+				Text(self.model.overview.isChecking ? self.model.overview.headline : self.model.overview.lastCheck ?? self.model.overview.headline)
+					.font(.system(size: 11.5))
+					.foregroundStyle(.secondary)
+					.lineLimit(1)
+					.help(self.model.statusText)
+			}
 			Spacer(minLength: 4)
 			if self.model.isChecking {
 				Group {
@@ -304,29 +311,9 @@ struct SidebarView: View {
 	@ViewBuilder private func menu(for app: App) -> some View {
 		if app.updateAvailable && !app.isUpdating {
 			Button(app.updateTitle) { self.model.update(app) }
+			Divider()
 		}
-		if app.isIgnored {
-			Button(MenuTitle.unignore) { self.model.setIgnored(false, for: app) }
-		} else {
-			Button(MenuTitle.ignore) { self.model.setIgnored(true, for: app) }
-		}
-		if app.updateAvailable && app.isVersionSkipped {
-			Button(MenuTitle.unskip) { self.model.unskipVersion(of: app) }
-		} else if app.updateAvailable {
-			Button(MenuTitle.skip) { self.model.skipVersion(of: app) }
-		}
-		if app.canSnooze {
-			Menu(SnoozeText.snooze) {
-				ForEach(SnoozedUpdates.Duration.allCases, id: \.self) { duration in
-					Button(duration.title) { self.model.snooze(app, for: duration) }
-				}
-			}
-		} else if app.isSnoozed && app.updateAvailable && !app.isIgnored {
-			Button(SnoozeText.cancel) { self.model.cancelSnooze(for: app) }
-		}
-		Divider()
-		Button(NSLocalizedString("OpenAction", comment: "Action to open a given app.")) { self.model.open(app) }
-		Button(NSLocalizedString("RevealAction", comment: "Revea in Finder Row action")) { self.model.reveal(app) }
+		appCommands(for: app, model: self.model)
 	}
 }
 

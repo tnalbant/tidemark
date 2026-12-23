@@ -56,4 +56,21 @@ final class RedesignThemeTest: XCTestCase {
 			}
 		}
 	}
+
+	/// The cards of the detail column use the accent, warnings and plain text in small sizes.
+	func testTextIsReadableOnTheDetailCards() {
+		func channels(_ value: UInt32) -> [Double] { [16, 8, 0].map { Double((value >> $0) & 0xff) / 255 } }
+		func luminance(_ c: [Double]) -> Double {
+			let l = c.map { $0 <= 0.04045 ? $0 / 12.92 : pow(($0 + 0.055) / 1.055, 2.4) }
+			return 0.2126 * l[0] + 0.7152 * l[1] + 0.0722 * l[2]
+		}
+		for appearance in [NSAppearance.Name.aqua, .darkAqua] {
+			for background in [Theme.Color.card, Theme.Color.windowBackground] {
+				for color in [Theme.Color.text, Theme.Color.secondaryText, Theme.Color.accentText, Theme.Color.warningText] {
+					let pair = [luminance(channels(hex(color, appearance))), luminance(channels(hex(background, appearance)))].sorted()
+					XCTAssertGreaterThanOrEqual((pair[1] + 0.05) / (pair[0] + 0.05), 4.5, appearance.rawValue)
+				}
+			}
+		}
+	}
 }

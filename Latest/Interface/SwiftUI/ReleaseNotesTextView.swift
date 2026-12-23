@@ -8,6 +8,10 @@ import SwiftUI
 /// Selectable release notes which take the height their text needs, so the whole detail column scrolls.
 struct ReleaseNotesTextView: NSViewRepresentable {
 	let text: NSAttributedString
+	/// The height to show for the height the whole text needs.
+	var shownHeight: (CGFloat) -> CGFloat = { $0 }
+	/// Reports the height the whole text needs.
+	var onFullHeight: ((CGFloat) -> Void)?
 
 	static func makeTextView() -> NSTextView {
 		let view = NSTextView(usingTextLayoutManager: false)
@@ -19,6 +23,8 @@ struct ReleaseNotesTextView: NSViewRepresentable {
 		view.textContainer?.widthTracksTextView = true
 		view.isVerticallyResizable = false
 		view.isHorizontallyResizable = false
+		// Text beyond the shown height must not be drawn, and not take clicks meant for what follows.
+		view.clipsToBounds = true
 		view.linkTextAttributes = [.cursor: NSCursor.pointingHand]
 		return view
 	}
@@ -27,6 +33,7 @@ struct ReleaseNotesTextView: NSViewRepresentable {
 	final class Coordinator {
 		var text: NSAttributedString?
 		var width: CGFloat = 0
+		var reportedHeight: CGFloat?
 	}
 
 	/// Shows the text in the view at the given width and returns the size it needs.
@@ -89,6 +96,12 @@ struct ReleaseNotesTextView: NSViewRepresentable {
 
 	func sizeThatFits(_ proposal: ProposedViewSize, nsView: NSTextView, context: Context) -> CGSize? {
 		guard let width = proposal.width, width > 0, width.isFinite else { return nil }
-		return Self.fit(nsView, to: self.text, width: width, shown: context.coordinator)
+		let size = Self.fit(nsView, to: self.text, width: width, shown: context.coordinator)
+		if let onFullHeight, context.coordinator.reportedHeight != size.height {
+			context.coordinator.reportedHeight = size.height
+			// The views must not change their state while they are laid out.
+			DispatchQueue.main.async { onFullHeight(size.height) }
+		}
+		return CGSize(width: size.width, height: self.shownHeight(size.height))
 	}
 }

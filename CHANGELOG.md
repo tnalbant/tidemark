@@ -6,6 +6,7 @@
 - Waiting updates and Homebrew downloads can be cancelled, and the row shows what an update is doing.
 - Quitting Tidemark while updates run asks first, and can wait until they are done.
 - Skipped versions stay in the list. A new settings tab lists skipped versions, snoozed updates and ignored apps, and brings them back.
+- A calmer detail view: the versions and what is new come first, the app and its button stay in place while scrolling, and everything technical is behind one line that says whether the signature is fine. Rare commands moved to a menu.
 - An overview shows what can be done when no app is selected, and new users get a short introduction.
 - Automatic updates are tried again after a failure and when you quit an app, and a notification says what was updated.
 - Opened at login, Tidemark stays in the menu bar.

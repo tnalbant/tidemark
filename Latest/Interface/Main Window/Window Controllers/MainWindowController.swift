@@ -28,7 +28,8 @@ class MainWindowController: NSWindowController, NSMenuItemValidation, NSMenuDele
         super.windowDidLoad()
 
 		self.window?.titlebarAppearsTransparent = true
-		self.window?.titleVisibility = .visible
+		// The sidebar has the title and the status. Text in the title bar would lie on top of the scrolled content.
+		self.window?.titleVisibility = .hidden
 		self.window?.title = Bundle.main.localizedInfoDictionary?[kCFBundleNameKey as String] as! String
 		self.window?.backgroundColor = Theme.Color.windowBackground
 		self.window?.styleMask.insert(.fullSizeContentView)
@@ -46,6 +47,7 @@ class MainWindowController: NSWindowController, NSMenuItemValidation, NSMenuDele
 		AutomationSettings.registerDefaults()
 		Welcome.prepare(hasCheckedBefore: AutomationSettings.lastCheckDate != nil)
 		self.listModel.onStatusChange = { [weak self] in self?.showScanStatus() }
+		self.detailModel.list = self.listModel
 		self.detailModel.onOverviewAction = { [weak self] action in
 			switch action {
 			case .updateAll: DispatchQueue.main.async { self?.listModel.updateAll() }

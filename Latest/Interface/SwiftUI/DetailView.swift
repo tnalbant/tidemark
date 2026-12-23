@@ -32,31 +32,15 @@ enum VersionStatus {
 struct DetailView: View {
 	let model: DetailModel
 	@State private var showsSupportInfo = false
+	@State private var showsSourceSheet = false
+	@State private var manualSourcesRevision = 0
+	/// Whether the technical details are open. The choice holds for every app.
+	@AppStorage("DetailShowsDetailsKey") private var showsDetails = false
 
 	var body: some View {
 		Group {
 			if let app = self.model.app {
-				ScrollView {
-					VStack(alignment: .leading, spacing: 20) {
-						self.header(app)
-						self.catalogCard(app)
-						self.information(app)
-						if AutoInstaller.isEligibleSource(app) {
-							AutoInstallToggle(bundleIdentifier: app.bundleIdentifier)
-								.id(app.bundleIdentifier)
-						}
-						if app.source == .appStore {
-							AppStoreAutoUpdateCard()
-						}
-						self.adoptionCard(app)
-						self.notes(for: app)
-						self.releaseNotes
-					}
-					.padding(24)
-					.frame(maxWidth: 760, alignment: .leading)
-					.frame(maxWidth: .infinity)
-				}
-				.id(app.identifier)
+				self.page(app)
 			} else if let multiple = self.model.multipleSelection {
 				self.multipleSelection(multiple)
 			} else {
@@ -66,6 +50,49 @@ struct DetailView: View {
 		.frame(maxWidth: .infinity, maxHeight: .infinity)
 		.background(Color(nsColor: Theme.Color.windowBackground))
 		.tint(Color(nsColor: Theme.Color.accent))
+	}
+
+	/// What the user came for is at the top: the versions and what is new. Everything technical follows below.
+	private func page(_ app: App) -> some View {
+		ScrollView {
+			VStack(alignment: .leading, spacing: 14) {
+				self.versionCard(app)
+				self.catalogCard(app)
+				self.sourceSuggestion(app)
+				self.releaseNotes
+				self.notes(for: app)
+				if AutoInstaller.isEligibleSource(app) {
+					AutoInstallToggle(bundleIdentifier: app.bundleIdentifier)
+						.id(app.bundleIdentifier)
+				}
+				if app.source == .appStore {
+					AppStoreAutoUpdateCard()
+				}
+				self.adoptionCard(app)
+				self.details(app)
+			}
+			.padding(.horizontal, 24)
+			.padding(.top, 10)
+			.padding(.bottom, 24)
+			.frame(maxWidth: 760, alignment: .leading)
+			.frame(maxWidth: .infinity)
+		}
+		// The app and its button stay in place while the notes scroll below them.
+		.safeAreaBar(edge: .top, spacing: 0) { self.header(app) }
+		.id(app.identifier)
+		.modifier(HomebrewAdoptAlerts(model: self.model.adoption, appName: app.name))
+		.sheet(isPresented: self.$showsSourceSheet) { ManualSourceSheet(bundleIdentifier: app.bundleIdentifier) }
+		.onReceive(NotificationCenter.default.publisher(for: .manualSourcesDidChange)) { _ in self.manualSourcesRevision += 1 }
+	}
+
+	/// The GitHub repository the user attached to the app.
+	private func manualSource(of app: App) -> GitHubRepository? {
+		_ = self.manualSourcesRevision
+		return ManualSources.repository(for: app.bundleIdentifier)
+	}
+
+	private func canAddSource(to app: App) -> Bool {
+		return ManualSources.canAddSource(for: app.bundle.source) && self.manualSource(of: app) == nil
 	}
 
 	// MARK: - Homebrew
@@ -92,11 +119,34 @@ struct DetailView: View {
 		}
 	}
 
-	/// The card offering to hand the app over to Homebrew.
+	/// The card of the hand over to Homebrew. Apps Tidemark can check have the offer in the menu only.
 	@ViewBuilder private func adoptionCard(_ app: App) -> some View {
 		if let adoption = self.model.adoption {
-			HomebrewAdoptCard(model: adoption, appName: app.name)
+			HomebrewAdoptCard(model: adoption, showsOffer: app.catalogHint != nil)
 		}
+	}
+
+	/// Offers to attach a repository to an app nothing knows.
+	@ViewBuilder private func sourceSuggestion(_ app: App) -> some View {
+		if app.isUnchecked, self.canAddSource(to: app) {
+			HStack(alignment: .center, spacing: 12) {
+				Text(NSLocalizedString("ManualSourceHelp", value: "Link a GitHub repository to check its releases for this app.", comment: "Help text next to the button that adds a GitHub source."))
+					.font(.system(size: 12))
+					.foregroundStyle(.secondary)
+					.fixedSize(horizontal: false, vertical: true)
+				Spacer(minLength: 8)
+				self.addSourceButton(app).buttonStyle(.glass)
+			}
+			.padding(.horizontal, 16)
+			.padding(.vertical, 11)
+			.frame(maxWidth: .infinity, alignment: .leading)
+			.card()
+		}
+	}
+
+	private func addSourceButton(_ app: App) -> some View {
+		Button(NSLocalizedString("ManualSourceAddAction", value: "Add Source…", comment: "Button that opens the sheet for attaching a GitHub repository to an app.")) { self.showsSourceSheet = true }
+			.accessibilityLabel(String(format: NSLocalizedString("ManualSourceAddAccessibility", value: "Add a GitHub source for %@", comment: "Accessibility label of the button that adds a GitHub source. The placeholder is the app name."), app.name))
 	}
 
 	// MARK: - Multiple selection
@@ -141,148 +191,273 @@ struct DetailView: View {
 
 	private func header(_ app: App) -> some View {
 		HStack(alignment: .center, spacing: 16) {
-			AppIconView(app: app, size: 80)
-			VStack(alignment: .leading, spacing: 6) {
+			AppIconView(app: app, size: 60)
+			VStack(alignment: .leading, spacing: 3) {
 				Text(app.name)
-					.font(.system(size: 28, weight: .bold))
-					.lineLimit(2)
+					.font(.system(size: 24, weight: .bold))
+					.lineLimit(1)
+					.minimumScaleFactor(0.75)
 					.truncationMode(.middle)
 					.textSelection(.enabled)
 					.help(app.name)
 					.accessibilityAddTraits(.isHeader)
-				if app.source != .vendor, let name = app.source.badgeName {
-					Text(name)
-						.font(.system(size: 11, weight: .medium))
-						.foregroundStyle(.secondary)
-						.padding(.horizontal, 9)
-						.padding(.vertical, 3)
-						.background(.quaternary.opacity(0.6), in: .capsule)
-						.fixedSize()
-				}
-			}
-			.frame(maxWidth: .infinity, alignment: .leading)
-			VStack(alignment: .trailing, spacing: 5) {
-				ActionButton(app: app, prominent: true)
-					.id(app.identifier)
-				self.snoozeControl(app)
 				UpdateStatusLine(app: app) {
-					if let note = app.externalUpdateNote { Text(note) }
+					// The line keeps its place while the developer is read from the signature.
+					Text(self.subtitle(app) ?? "\u{00A0}").lineLimit(1).truncationMode(.tail).help(self.subtitle(app) ?? "")
 				}
 				.id(app.identifier)
-				.font(.system(size: 11))
+				.font(.system(size: 12.5))
+				.foregroundStyle(.secondary)
+			}
+			.frame(maxWidth: .infinity, alignment: .leading)
+			ActionButton(app: app, prominent: true)
+				.id(app.identifier)
+			self.commandsMenu(app)
+		}
+		.padding(.horizontal, 24)
+		.padding(.bottom, 14)
+		.frame(maxWidth: 760)
+		.frame(maxWidth: .infinity)
+	}
+
+	/// Who updates the app if Tidemark does not, or else who made it.
+	private func subtitle(_ app: App) -> String? {
+		if let note = app.externalUpdateNote { return note }
+		// Anybody can write any name into a signature. Only a name Apple confirms belongs next to the app's name.
+		guard let signature = self.model.signature, signature.status == .valid, signature.isTeamVerified || signature.kind == .apple || signature.kind == .appStore else { return nil }
+		return signature.developerName
+	}
+
+	/// Everything that is needed now and then.
+	@ViewBuilder private func commandsMenu(_ app: App) -> some View {
+		if let list = self.model.list {
+			let title = NSLocalizedString("MoreActionsMenu", value: "More Actions", comment: "Tool tip and accessibility label of the menu with further commands for the shown app.")
+			Menu {
+				appCommands(for: app, model: list)
+				if self.canAddSource(to: app) || self.model.adoption?.token != nil {
+					Divider()
+				}
+				if self.canAddSource(to: app) {
+					Button(NSLocalizedString("ManualSourceMenuAction", value: "Add GitHub Source…", comment: "Menu command that opens the sheet for attaching a GitHub repository to an app.")) { self.showsSourceSheet = true }
+				}
+				if let adoption = self.model.adoption, adoption.token != nil {
+					Button(NSLocalizedString("HomebrewAdoptAction", value: "Hand Over to Homebrew…", comment: "Button that hands an app over to Homebrew.")) { adoption.requestHandOver() }
+						.disabled(adoption.isRunning || adoption.isBusy)
+				}
+			} label: {
+				Image(systemName: "ellipsis")
+					.font(.system(size: 14, weight: .semibold))
+					.frame(width: 20, height: 20)
+			}
+			.menuStyle(.button)
+			.buttonStyle(.glass)
+			.buttonBorderShape(.circle)
+			.menuIndicator(.hidden)
+			.fixedSize()
+			.help(title)
+			.accessibilityLabel(title)
+		}
+	}
+
+	// MARK: - Version
+
+	private static let dateFormatter: DateFormatter = {
+		let formatter = DateFormatter()
+		formatter.timeStyle = .none
+		formatter.dateStyle = .medium
+		formatter.doesRelativeDateFormatting = true
+		return formatter
+	}()
+
+	/// The installed version and, if there is one, the version that replaces it.
+	private func versionCard(_ app: App) -> some View {
+		let information = app.localizedVersionInformation
+		let installed = NSLocalizedString("InstalledVersionLabel", value: "Installed", comment: "Label above the installed version in the version card.")
+		return VStack(alignment: .leading, spacing: 0) {
+			HStack(spacing: 16) {
+				if app.updateAvailable, let information, let new = information.rawNew, new != information.rawCurrent {
+					self.labeled(installed) { Text(information.rawCurrent).foregroundStyle(.secondary) }
+					Image(systemName: "arrow.right")
+						.font(.system(size: 14, weight: .semibold))
+						.foregroundStyle(.secondary)
+						.accessibilityHidden(true)
+					self.labeled(NSLocalizedString("NewVersionLabel", value: "New", comment: "Label above the available version in the version card.")) {
+						Text(new).foregroundStyle(Color(nsColor: Theme.Color.accentText))
+					}
+					Spacer(minLength: 0)
+					self.releaseDate(app)
+				} else {
+					self.labeled(installed) { Text(information?.rawCurrent ?? "—") }
+					Spacer(minLength: 0)
+					self.status(app)
+				}
+			}
+			.padding(16)
+			if let failure = self.failure(app) {
+				Divider().padding(.horizontal, 16)
+				VStack(alignment: .leading, spacing: 2) {
+					if let title = failure.title { Text(title).fontWeight(.medium) }
+					Text(failure.reason).foregroundStyle(.secondary)
+				}
+				.font(.system(size: 12))
+				.textSelection(.enabled)
+				.fixedSize(horizontal: false, vertical: true)
+				.padding(.horizontal, 16)
+				.padding(.vertical, 11)
+			}
+			if let putAside = PutAside(app), let list = self.model.list {
+				Divider().padding(.horizontal, 16)
+				HStack(spacing: 12) {
+					Text(putAside.text).foregroundStyle(.secondary)
+					Spacer(minLength: 8)
+					Button(putAside.undoTitle) { putAside.undo(for: app, model: list) }
+						.buttonStyle(.glass)
+				}
+				.font(.system(size: 12))
+				.padding(.horizontal, 16)
+				.padding(.vertical, 9)
+			}
+		}
+		.frame(maxWidth: .infinity, alignment: .leading)
+		.card()
+	}
+
+	private func labeled(_ label: String, alignment: HorizontalAlignment = .leading, @ViewBuilder value: () -> some View) -> some View {
+		VStack(alignment: alignment, spacing: 2) {
+			Text(label)
+				.font(.system(size: 11.5))
+				.foregroundStyle(.secondary)
+			value()
+				.font(.system(size: 17, weight: .semibold))
+				.monospacedDigit()
+				.lineLimit(1)
+				.minimumScaleFactor(0.65)
+				.textSelection(.enabled)
+		}
+		.accessibilityElement(children: .combine)
+	}
+
+	/// When the new version was released, or when Tidemark first saw it.
+	@ViewBuilder private func releaseDate(_ app: App) -> some View {
+		if let date = app.displayDate {
+			let label = app.latestUpdateDate != nil
+				? NSLocalizedString("ReleasedLabel", value: "Released", comment: "Label above the release date in the version card.")
+				: NSLocalizedString("FirstSeenLabel", value: "First seen", comment: "Label above the date Tidemark first saw the new version, shown in the version card when the release date is not known.")
+			VStack(alignment: .trailing, spacing: 2) {
+				Text(label).font(.system(size: 11.5)).foregroundStyle(.secondary)
+				Text(Self.dateFormatter.string(from: date)).font(.system(size: 13)).lineLimit(1)
+			}
+			.fixedSize()
+			.accessibilityElement(children: .combine)
+			.help(app.latestUpdateDate == nil ? NSLocalizedString("FirstSeenDateTooltip", value: "Tidemark first saw this version on this date", comment: "Tooltip of the date column, shown when the update source does not provide a release date and the date therefore marks when the update was first seen.") : "")
+		}
+	}
+
+	/// What the last check said about an app without an update.
+	private func status(_ app: App) -> some View {
+		HStack(spacing: 6) {
+			if app.checkFailed || app.isProbablyOutdated {
+				Image(systemName: "exclamationmark.triangle.fill").foregroundStyle(Color(nsColor: Theme.Color.warningText)).accessibilityHidden(true)
+			} else if app.remoteVersion != nil {
+				Image(systemName: "checkmark.circle.fill").foregroundStyle(Color(nsColor: Theme.Color.accentText)).accessibilityHidden(true)
+			}
+			Text(VersionStatus.note(for: app))
 				.foregroundStyle(.secondary)
 				.multilineTextAlignment(.trailing)
-				.frame(maxWidth: 200, alignment: .trailing)
-			}
+				.fixedSize(horizontal: false, vertical: true)
 		}
+		.help(app.error?.localizedDescription ?? "")
 	}
 
-	/// The menu that snoozes a pending update, or the button that cancels a snooze.
-	@ViewBuilder private func snoozeControl(_ app: App) -> some View {
-		if app.updateAvailable, app.isVersionSkipped {
-			Button(MenuTitle.unskip) { SkippedVersions.reset(for: app.bundleIdentifier) }
-				.buttonStyle(.plain)
-				.font(.system(size: 12))
-				.foregroundStyle(Color(nsColor: Theme.Color.accentText))
+	/// Why the app could not be checked.
+	private func failure(_ app: App) -> (title: String?, reason: String)? {
+		if let error = app.error as? LatestError, error.isGitHubError, let reason = error.failureReason {
+			return (error.localizedDescription, reason)
 		}
-		if app.canSnooze {
-			Menu(SnoozeText.snooze) {
-				ForEach(SnoozedUpdates.Duration.allCases, id: \.self) { duration in
-					Button(duration.title) { SnoozedUpdates.snooze(app.bundleIdentifier, until: duration.end()) }
-				}
-			}
-			.menuStyle(.borderlessButton)
-			.fixedSize()
-			.font(.system(size: 12))
-			.help(NSLocalizedString("SnoozeHelp", value: "Hide this update for a while. It comes back by itself.", comment: "Tool tip of the Snooze menu in the detail column."))
-		} else if app.updateAvailable, !app.isIgnored, app.isSnoozed {
-			Button(SnoozeText.cancel) { SnoozedUpdates.cancel(app.bundleIdentifier) }
-				.buttonStyle(.plain)
-				.font(.system(size: 12))
-				.foregroundStyle(Color(nsColor: Theme.Color.accentText))
-		}
+		guard app.checkFailed, let error = app.error else { return nil }
+		return (nil, (error as? LatestError)?.failureReason ?? error.localizedDescription)
 	}
 
-	// MARK: - Information
+	// MARK: - Details
 
-	private func information(_ app: App) -> some View {
-		let settings = AppListSettings.shared
+	/// The technical facts, closed behind one line that says whether anything is wrong with the app.
+	private func details(_ app: App) -> some View {
+		let trust = TrustSummary(self.model.signature, isLoading: self.model.isLoadingSignature)
 		return VStack(spacing: 0) {
-			if let version = app.localizedVersionInformation?.compact(updateAvailable: app.updateAvailable) {
-				self.informationRow(NSLocalizedString("DetailVersionLabel", value: "Version", comment: "Label of the version row.")) {
-					Text(version).monospacedDigit().textSelection(.enabled)
-				}
-				Divider().padding(.leading, 16)
-			}
-			self.informationRow(NSLocalizedString("DetailStatusLabel", value: "Status", comment: "Label of the update status row.")) {
-				Text(VersionStatus.note(for: app))
-					.foregroundStyle(app.updateAvailable ? Color(nsColor: Theme.Color.accentText) : .secondary)
-					.help(app.error?.localizedDescription ?? "")
-			}
-			if let error = app.error as? LatestError, error.isGitHubError, let reason = error.failureReason {
-				Divider().padding(.leading, 16)
-				self.informationRow(error.localizedDescription) {
-					Text(reason).textSelection(.enabled).fixedSize(horizontal: false, vertical: true)
-				}
-			} else if app.checkFailed, let error = app.error {
-				Divider().padding(.leading, 16)
-				self.informationRow(NSLocalizedString("DetailCheckErrorLabel", value: "Reason", comment: "Label of the row explaining why an app could not be checked for updates.")) {
-					Text((error as? LatestError)?.failureReason ?? error.localizedDescription).textSelection(.enabled).fixedSize(horizontal: false, vertical: true)
-				}
-			}
-			if app.updateAvailable, !app.isIgnored, let until = app.snoozedUntil {
-				Divider().padding(.leading, 16)
-				self.informationRow(NSLocalizedString("DetailSnoozedUntilLabel", value: "Snoozed until", comment: "Label of the row showing when a snoozed update comes back.")) {
-					Text(until.formatted(date: .long, time: .omitted))
-				}
-			}
-			if let date = app.latestUpdateDate {
-				Divider().padding(.leading, 16)
-				self.informationRow(NSLocalizedString("ReleaseDateTooltip", value: "Release date", comment: "Tooltip for a date supplied by the update source.")) {
-					Text(date.formatted(date: .long, time: .omitted))
-				}
-			}
-			if let entry = self.model.lastUpdate {
-				Divider().padding(.leading, 16)
-				self.informationRow(NSLocalizedString("DetailLastUpdateLabel", value: "Last update", comment: "Label of the row showing the last update Tidemark installed for the app.")) {
-					Text("\(entry.compactVersions) · \(entry.method.title) · \(entry.date.formatted(date: .abbreviated, time: .omitted))")
-						.monospacedDigit()
-						.textSelection(.enabled)
-				}
-			}
-			if app.architecture != .unknown {
-				Divider().padding(.leading, 16)
-				self.informationRow(NSLocalizedString("DetailArchitectureLabel", value: "Architecture", comment: "Label of the row showing which processors the app supports.")) {
-					self.architectureValue(app.architecture)
-				}
-			}
-			self.signatureRows
-			if settings.includeUnsupportedApps || settings.includeAppsWithLimitedSupport {
-				Divider().padding(.leading, 16)
-				self.informationRow(NSLocalizedString("DetailSupportLabel", value: "Support", comment: "Label of the support status row.")) {
-					Button { self.showsSupportInfo = true } label: {
-						HStack(spacing: 5) {
-							Image(nsImage: app.source.supportState.statusImage).accessibilityHidden(true)
-							Text(app.source.supportState.compactLabel)
-							Image(systemName: "info.circle").accessibilityHidden(true)
-						}
+			Button { withAnimation(.snappy(duration: 0.2)) { self.showsDetails.toggle() } } label: {
+				HStack(spacing: 9) {
+					TrustSymbol(trust: trust)
+					Text(trust?.text ?? NSLocalizedString("TechnicalDetailsTitle", value: "Technical details", comment: "Title of the technical details of an app when nothing is known about its signature."))
+						.fontWeight(.medium)
+					Spacer(minLength: 8)
+					Text(self.showsDetails ? NSLocalizedString("HideDetailsAction", value: "Hide Details", comment: "Closes the technical details of an app.") : NSLocalizedString("ShowDetailsAction", value: "Details", comment: "Opens the technical details of an app."))
 						.foregroundStyle(.secondary)
-						.contentShape(.rect)
-					}
-					.buttonStyle(.plain)
-					.accessibilityHint(NSLocalizedString("DetailSupportHint", value: "Shows what Tidemark can do for this app", comment: "Accessibility hint of the support status button in the details. It opens an explanation."))
-					.popover(isPresented: self.$showsSupportInfo, arrowEdge: .bottom) {
-						SupportInfoView(state: app.source.supportState)
-					}
+					Image(systemName: "chevron.right")
+						.font(.system(size: 11, weight: .semibold))
+						.foregroundStyle(.secondary)
+						.rotationEffect(.degrees(self.showsDetails ? 90 : 0))
+						.accessibilityHidden(true)
 				}
+				.padding(.horizontal, 16)
+				.padding(.vertical, 13)
+				.contentShape(.rect)
 			}
-			if ManualSources.canAddSource(for: app.bundle.source) {
-				Divider().padding(.leading, 16)
-				ManualSourceRow(app: app)
-					.id(app.bundleIdentifier)
+			.buttonStyle(.plain)
+			if self.showsDetails {
+				self.detailRows(app)
 			}
 		}
 		.card()
+	}
+
+	@ViewBuilder private func detailRows(_ app: App) -> some View {
+		let settings = AppListSettings.shared
+		if let repository = self.manualSource(of: app) {
+			Divider().padding(.leading, 16)
+			ManualSourceRow(bundleIdentifier: app.bundleIdentifier, repository: repository)
+		} else if app.source != .vendor, let name = app.source.badgeName {
+			Divider().padding(.leading, 16)
+			self.informationRow(NSLocalizedString("ManualSourceLabel", value: "Source", comment: "Label of the row showing the GitHub repository attached to an app.")) { Text(name) }
+		}
+		self.signatureRows
+		if app.architecture != .unknown {
+			Divider().padding(.leading, 16)
+			self.informationRow(NSLocalizedString("DetailArchitectureLabel", value: "Architecture", comment: "Label of the row showing which processors the app supports.")) {
+				self.architectureValue(app.architecture)
+			}
+		}
+		if !app.updateAvailable, let date = app.latestUpdateDate {
+			Divider().padding(.leading, 16)
+			self.informationRow(NSLocalizedString("ReleaseDateTooltip", value: "Release date", comment: "Tooltip for a date supplied by the update source.")) {
+				Text(date.formatted(date: .long, time: .omitted))
+			}
+		}
+		if let entry = self.model.lastUpdate {
+			Divider().padding(.leading, 16)
+			self.informationRow(NSLocalizedString("DetailLastUpdateLabel", value: "Last update", comment: "Label of the row showing the last update Tidemark installed for the app.")) {
+				Text("\(entry.compactVersions) · \(entry.method.title) · \(entry.date.formatted(date: .abbreviated, time: .omitted))")
+					.monospacedDigit()
+					.textSelection(.enabled)
+			}
+		}
+		if settings.includeUnsupportedApps || settings.includeAppsWithLimitedSupport {
+			Divider().padding(.leading, 16)
+			self.informationRow(NSLocalizedString("DetailSupportLabel", value: "Support", comment: "Label of the support status row.")) {
+				Button { self.showsSupportInfo = true } label: {
+					HStack(spacing: 5) {
+						Text(app.source.supportState.compactLabel)
+						Image(systemName: "info.circle").accessibilityHidden(true)
+					}
+					.foregroundStyle(.secondary)
+					.contentShape(.rect)
+				}
+				.buttonStyle(.plain)
+				.accessibilityHint(NSLocalizedString("DetailSupportHint", value: "Shows what Tidemark can do for this app", comment: "Accessibility hint of the support status button in the details. It opens an explanation."))
+				.popover(isPresented: self.$showsSupportInfo, arrowEdge: .bottom) {
+					SupportInfoView(state: app.source.supportState)
+				}
+			}
+		}
 	}
 
 	/// The developer, signature and notarization rows.
@@ -331,9 +506,9 @@ struct DetailView: View {
 	private func developerValue(_ signature: CodeSignatureInfo) -> some View {
 		HStack(spacing: 4) {
 			if let name = signature.developerName {
-				Text(name).textSelection(.enabled)
+				Text(name).textSelection(.enabled).fixedSize(horizontal: false, vertical: true).layoutPriority(1)
 				if let team = signature.teamIdentifier {
-					Text("(\(team))").font(.system(size: 11)).monospacedDigit().foregroundStyle(.tertiary).textSelection(.enabled)
+					Text("(\(team))").font(.system(size: 11)).monospacedDigit().foregroundStyle(.secondary).textSelection(.enabled).fixedSize()
 				}
 			} else if let team = signature.teamIdentifier {
 				Text(team).monospacedDigit().textSelection(.enabled)
@@ -440,6 +615,7 @@ struct DetailView: View {
 			value()
 				.foregroundStyle(.secondary)
 				.multilineTextAlignment(.trailing)
+				.layoutPriority(1)
 		}
 		.padding(.horizontal, 16)
 		.padding(.vertical, 11)
@@ -447,21 +623,31 @@ struct DetailView: View {
 
 	// MARK: - Release Notes
 
+	private var notesTitle: some View {
+		Text(NSLocalizedString("WhatsNewTitle", value: "What’s New", comment: "Title above the release notes."))
+			.font(.system(size: 17, weight: .bold))
+			.padding(.horizontal, 4)
+			.accessibilityAddTraits(.isHeader)
+	}
+
 	@ViewBuilder private var releaseNotes: some View {
 		switch self.model.notes {
 		case .none:
 			EmptyView()
 		case .loading:
-			ProgressView(Bundle.main.localizedString(forKey: "iLi-Yb-UfX.title", value: "Loading Release Notes", table: "Main"))
-				.controlSize(.small)
-				.frame(maxWidth: .infinity)
-				.padding(.vertical, 32)
+			VStack(alignment: .leading, spacing: 10) {
+				self.notesTitle
+				ProgressView()
+					.controlSize(.small)
+					.accessibilityLabel(Bundle.main.localizedString(forKey: "iLi-Yb-UfX.title", value: "Loading Release Notes", table: "Main"))
+					.frame(maxWidth: .infinity, minHeight: 120)
+					.card()
+			}
+			.padding(.top, 8)
 		case .notes(let text, let isGeneric):
 			VStack(alignment: .leading, spacing: 10) {
 				HStack {
-					Text(NSLocalizedString("WhatsNewTitle", value: "What’s New", comment: "Title above the release notes."))
-						.font(.system(size: 19, weight: .bold))
-						.accessibilityAddTraits(.isHeader)
+					self.notesTitle
 					Spacer()
 					if isGeneric {
 						Text(NSLocalizedString("GeneralChangelogBadge", value: "General changelog", comment: "Badge shown when release notes come from a general changelog."))
@@ -472,31 +658,30 @@ struct DetailView: View {
 							.background(Color(nsColor: Theme.Color.accentSoft), in: .capsule)
 					}
 				}
-				.padding(.horizontal, 4)
-				ReleaseNotesTextView(text: text)
-					.padding(16)
-					.clipped()
-					.card()
+				ReleaseNotesCard(text: text)
 			}
+			.padding(.top, 8)
 		case .failed(let error, let url):
-			VStack(spacing: 8) {
-				let localized = error as? LocalizedError
-				Text(localized?.failureReason != nil ? error.localizedDescription : Bundle.main.localizedString(forKey: "Cm3-IX-Kw4.title", value: "Failed to load the release notes!", table: "Main"))
-					.font(.system(size: 15, weight: .semibold))
-				Text(localized?.failureReason ?? error.localizedDescription)
-					.foregroundStyle(.secondary)
+			let localized = error as? LocalizedError
+			HStack(alignment: .center, spacing: 12) {
+				VStack(alignment: .leading, spacing: 2) {
+					Text(localized?.failureReason != nil ? error.localizedDescription : Bundle.main.localizedString(forKey: "Cm3-IX-Kw4.title", value: "Failed to load the release notes!", table: "Main"))
+						.fontWeight(.medium)
+					Text(localized?.failureReason ?? error.localizedDescription)
+						.font(.system(size: 12))
+						.foregroundStyle(.secondary)
+				}
+				.fixedSize(horizontal: false, vertical: true)
+				Spacer(minLength: 8)
 				if let url {
-					HStack {
-						Button(NSLocalizedString("RetryScanAction", value: "Try Again", comment: "Button that retries a failed or partial update check.")) { self.model.retry() }
-						Button(NSLocalizedString("OpenInBrowserAction", value: "Open in Browser", comment: "Button that opens the release notes page in the default browser.")) { NSWorkspace.shared.open(url) }
-					}
-					.buttonStyle(.glass)
-					.padding(.top, 6)
+					Button(NSLocalizedString("RetryScanAction", value: "Try Again", comment: "Button that retries a failed or partial update check.")) { self.model.retry() }
+						.buttonStyle(.glass)
+					Button(NSLocalizedString("OpenInBrowserAction", value: "Open in Browser", comment: "Button that opens the release notes page in the default browser.")) { NSWorkspace.shared.open(url) }
+						.buttonStyle(.glass)
 				}
 			}
-			.multilineTextAlignment(.center)
-			.padding(24)
-			.frame(maxWidth: .infinity)
+			.padding(16)
+			.frame(maxWidth: .infinity, alignment: .leading)
 			.card()
 		}
 	}
@@ -505,7 +690,7 @@ struct DetailView: View {
 extension View {
 	/// The grouped card surface.
 	func card() -> some View {
-		self.background(Color(nsColor: Theme.Color.surface), in: .rect(cornerRadius: Theme.Radius.card))
+		self.background(Color(nsColor: Theme.Color.card), in: .rect(cornerRadius: Theme.Radius.card))
 	}
 }
 
@@ -542,12 +727,13 @@ struct SupportInfoView: View {
 
 /// Offers to hand an app over to Homebrew, and shows how that goes.
 private struct HomebrewAdoptCard: View {
-	@Bindable var model: HomebrewAdoptModel
-	let appName: String
+	let model: HomebrewAdoptModel
+	/// Whether to offer the hand over. Otherwise only a hand over started from the menu is shown.
+	let showsOffer: Bool
 
 	var body: some View {
 		Group {
-			if let token = self.model.token {
+			if self.model.token != nil, self.showsOffer || self.model.isRunning {
 				HStack(alignment: .center, spacing: 12) {
 					if self.model.isRunning {
 						ProgressView().controlSize(.small)
@@ -556,16 +742,17 @@ private struct HomebrewAdoptCard: View {
 							.foregroundStyle(.secondary)
 						Spacer(minLength: 0)
 					} else {
-						Text(String(format: NSLocalizedString("HomebrewAdoptCardText", value: "Homebrew has a cask for this app (“%@”). Hand it over to let Tidemark update it through Homebrew.", comment: "Text of the card offering to hand an app over to Homebrew. The placeholder is the cask token."), token))
+						Text(NSLocalizedString("HomebrewAdoptCardText", value: "Homebrew knows this app. If you hand it over, Tidemark can install its updates from then on.", comment: "Text of the card offering to hand an app over to Homebrew."))
 							.font(.system(size: 12))
 							.foregroundStyle(.secondary)
 							.fixedSize(horizontal: false, vertical: true)
 						Spacer(minLength: 8)
 					}
-					Button(NSLocalizedString("HomebrewAdoptAction", value: "Hand Over to Homebrew…", comment: "Button that hands an app over to Homebrew.")) { self.model.requestHandOver() }
-						.buttonStyle(.glass)
-						.disabled(self.model.isRunning || self.model.isBusy)
-						.accessibilityLabel(String(format: NSLocalizedString("HomebrewAdoptConfirmTitle", value: "Hand over %@ to Homebrew?", comment: "Title of the alert asking whether to hand an app over to Homebrew. The placeholder is the app name."), self.appName))
+					if self.showsOffer {
+						Button(NSLocalizedString("HomebrewAdoptAction", value: "Hand Over to Homebrew…", comment: "Button that hands an app over to Homebrew.")) { self.model.requestHandOver() }
+							.buttonStyle(.glass)
+							.disabled(self.model.isRunning || self.model.isBusy)
+					}
 				}
 				.padding(.horizontal, 16)
 				.padding(.vertical, 11)
@@ -578,21 +765,35 @@ private struct HomebrewAdoptCard: View {
 					.padding(.horizontal, 4)
 			}
 		}
-		.alert(String(format: NSLocalizedString("HomebrewAdoptConfirmTitle", value: "Hand over %@ to Homebrew?", comment: "Title of the alert asking whether to hand an app over to Homebrew. The placeholder is the app name."), self.appName), isPresented: self.$model.showsConfirmation) {
-			Button(NSLocalizedString("HomebrewAdoptConfirmButton", value: "Hand Over", comment: "Confirm button of the alert asking whether to hand an app over to Homebrew.")) { self.model.confirm() }
-			Button(NSLocalizedString("CancelAction", comment: "Cancel button in an update dialogue"), role: .cancel) {}
-		} message: {
-			Text(String(format: NSLocalizedString("HomebrewAdoptConfirmMessage", value: "Homebrew will manage %1$@ from now on. It keeps the installed app and never replaces it. If the installed version differs from the cask, Homebrew may refuse and nothing changes.\n\nCommand: brew install --cask --adopt %2$@", comment: "Message of the alert asking whether to hand an app over to Homebrew. %1$@ is the app name, %2$@ the cask token."), self.appName, self.model.token ?? ""))
-		}
-		.alert(self.failureTitle, isPresented: Binding(get: { self.model.failure != nil }, set: { if !$0 { self.model.failure = nil } })) {
-			Button(NSLocalizedString("OKAction", value: "OK", comment: "Button that dismisses an alert."), role: .cancel) {}
-		} message: {
-			Text((self.model.failure as? LocalizedError)?.failureReason ?? "")
+	}
+}
+
+/// The questions and failures of a hand over to Homebrew. They belong to the page, because the card is not always there.
+private struct HomebrewAdoptAlerts: ViewModifier {
+	let model: HomebrewAdoptModel?
+	let appName: String
+
+	func body(content: Content) -> some View {
+		if let model = self.model {
+			content
+				.alert(String(format: NSLocalizedString("HomebrewAdoptConfirmTitle", value: "Hand over %@ to Homebrew?", comment: "Title of the alert asking whether to hand an app over to Homebrew. The placeholder is the app name."), self.appName), isPresented: Binding(get: { model.showsConfirmation }, set: { model.showsConfirmation = $0 })) {
+					Button(NSLocalizedString("HomebrewAdoptConfirmButton", value: "Hand Over", comment: "Confirm button of the alert asking whether to hand an app over to Homebrew.")) { model.confirm() }
+					Button(NSLocalizedString("CancelAction", comment: "Cancel button in an update dialogue"), role: .cancel) {}
+				} message: {
+					Text(String(format: NSLocalizedString("HomebrewAdoptConfirmMessage", value: "Homebrew will manage %1$@ from now on. It keeps the installed app and never replaces it. If the installed version differs from the cask, Homebrew may refuse and nothing changes.\n\nCommand: brew install --cask --adopt %2$@", comment: "Message of the alert asking whether to hand an app over to Homebrew. %1$@ is the app name, %2$@ the cask token."), self.appName, model.token ?? ""))
+				}
+				.alert(self.failureTitle, isPresented: Binding(get: { model.failure != nil }, set: { if !$0 { model.failure = nil } })) {
+					Button(NSLocalizedString("OKAction", value: "OK", comment: "Button that dismisses an alert."), role: .cancel) {}
+				} message: {
+					Text((model.failure as? LocalizedError)?.failureReason ?? "")
+				}
+		} else {
+			content
 		}
 	}
 
 	private var failureTitle: String {
-		self.model.failure?.localizedDescription ?? NSLocalizedString("HomebrewAdoptFailedError", value: "Homebrew could not take over this app", comment: "Error title when handing an app over to Homebrew failed.")
+		self.model?.failure?.localizedDescription ?? NSLocalizedString("HomebrewAdoptFailedError", value: "Homebrew could not take over this app", comment: "Error title when handing an app over to Homebrew failed.")
 	}
 }
 
@@ -604,31 +805,35 @@ private struct AutoInstallToggle: View {
 	@State private var mode = AutoInstallSettings.Mode.off
 
 	var body: some View {
-		VStack(alignment: .leading, spacing: 6) {
-			Toggle(NSLocalizedString("AutoInstallToggle", value: "Install updates automatically", comment: "Toggle in the detail view that lets Tidemark install updates of this app by itself."), isOn: Binding(
-				get: { self.isOn },
-				set: { value in
-					self.isOn = value
-					AutoInstallSettings.setEnabled(value, for: self.bundleIdentifier)
-				}
-			))
-			.disabled(self.mode == .off)
-			if self.mode == .off {
-				Text(NSLocalizedString("AutoInstallModeOffNote", value: "Automatic installs are off. Choose which apps are updated automatically in Settings > Automation.", comment: "Note below the disabled automatic install toggle when automatic installs are off for all apps."))
-					.font(.caption)
-					.foregroundStyle(Color(nsColor: Theme.Color.warningText))
-			} else if self.mode == .all {
-				Text(NSLocalizedString("AutoInstallModeAllNote", value: "All eligible apps are updated automatically. Turn this off to leave this app out.", comment: "Note below the automatic install toggle when every eligible app is updated automatically."))
-					.font(.caption)
+		HStack(alignment: .center, spacing: 12) {
+			VStack(alignment: .leading, spacing: 2) {
+				Text(Self.title).fontWeight(.medium)
+				Text(self.note)
+					.font(.system(size: 12))
 					.foregroundStyle(.secondary)
+					.fixedSize(horizontal: false, vertical: true)
+				if !self.checksAutomatically && self.mode != .off {
+					Text(NSLocalizedString("AutoInstallNeedsChecks", value: "Turn on automatic update checks in Settings for this to work.", comment: "Added below the automatic install toggle when automatic update checks are off."))
+						.font(.system(size: 12))
+						.foregroundStyle(Color(nsColor: Theme.Color.warningText))
+						.fixedSize(horizontal: false, vertical: true)
+				}
 			}
-			Text(NSLocalizedString("AutoInstallNote", value: "Only when the developer's signature matches the installed app and a backup was made. Not during quiet hours or while the app is open.", comment: "Explanation below the automatic install toggle."))
-				.font(.caption)
-				.foregroundStyle(.secondary)
-			if !self.checksAutomatically && self.mode != .off {
-				Text(NSLocalizedString("AutoInstallNeedsChecks", value: "Turn on automatic update checks in Settings for this to work.", comment: "Added below the automatic install toggle when automatic update checks are off."))
-					.font(.caption)
-					.foregroundStyle(Color(nsColor: Theme.Color.warningText))
+			Spacer(minLength: 8)
+			if self.mode == .off {
+				// A switch that cannot be used would only be in the way.
+				Button(NSLocalizedString("AutoInstallOpenSettings", value: "Open Settings…", comment: "Button that opens the settings for automatic installs.")) { SettingsWindowManager.shared.show(.automation) }
+					.buttonStyle(.glass)
+			} else {
+				Toggle(Self.title, isOn: Binding(
+					get: { self.isOn },
+					set: { value in
+						self.isOn = value
+						AutoInstallSettings.setEnabled(value, for: self.bundleIdentifier)
+					}
+				))
+				.labelsHidden()
+				.toggleStyle(.switch)
 			}
 		}
 		.padding(16)
@@ -637,6 +842,16 @@ private struct AutoInstallToggle: View {
 		.onAppear { self.reload() }
 		.onReceive(NotificationCenter.default.publisher(for: .autoInstallSettingsDidChange)) { _ in self.reload() }
 		.onReceive(NotificationCenter.default.publisher(for: .automationSettingsDidChange)) { _ in self.reload() }
+	}
+
+	private static var title: String { NSLocalizedString("AutoInstallToggle", value: "Install updates automatically", comment: "Toggle in the detail view that lets Tidemark install updates of this app by itself.") }
+
+	private var note: String {
+		switch self.mode {
+		case .off: NSLocalizedString("AutoInstallModeOffNote", value: "Automatic installs are off for all apps.", comment: "Note in the automatic install card when automatic installs are off for all apps.")
+		case .all: NSLocalizedString("AutoInstallModeAllNote", value: "All eligible apps are updated automatically. Turn this off to leave this app out.", comment: "Note below the automatic install toggle when every eligible app is updated automatically.")
+		case .chosen: NSLocalizedString("AutoInstallNote", value: "While the app is closed, after a backup, and only if the developer's signature matches.", comment: "Explanation below the automatic install toggle.")
+		}
 	}
 
 	private func reload() {
@@ -652,21 +867,22 @@ private struct AppStoreAutoUpdateCard: View {
 	@State private var isManaged = false
 
 	var body: some View {
-		VStack(alignment: .leading, spacing: 6) {
-			HStack(alignment: .firstTextBaseline) {
-				Text(AppStoreAutoUpdate.title)
-				Spacer(minLength: 8)
-				Text(AppStoreAutoUpdate.valueText(for: self.state))
-					.foregroundStyle(self.state == .on ? .secondary : Color(nsColor: Theme.Color.warningText))
+		HStack(alignment: .center, spacing: 12) {
+			VStack(alignment: .leading, spacing: 2) {
+				HStack(alignment: .firstTextBaseline, spacing: 6) {
+					Text(AppStoreAutoUpdate.title).fontWeight(.medium)
+					Text(AppStoreAutoUpdate.valueText(for: self.state))
+						.foregroundStyle(self.state == .on ? .secondary : Color(nsColor: Theme.Color.warningText))
+				}
+				Text(AppStoreAutoUpdate.noteText(for: self.state, isManaged: self.isManaged))
+					.font(.system(size: 12))
+					.foregroundStyle(.secondary)
+					.fixedSize(horizontal: false, vertical: true)
 			}
-			Text(AppStoreAutoUpdate.noteText(for: self.state, isManaged: self.isManaged))
-				.font(.caption)
-				.foregroundStyle(.secondary)
-				.fixedSize(horizontal: false, vertical: true)
+			Spacer(minLength: 8)
 			if AppStoreAutoUpdate.offersToOpenAppStore(for: self.state, isManaged: self.isManaged) {
 				Button(AppStoreAutoUpdate.openAppStoreTitle) { AppStoreAutoUpdate.openAppStore() }
-					.controlSize(.small)
-					.padding(.top, 2)
+					.buttonStyle(.glass)
 			}
 		}
 		.padding(16)
@@ -694,49 +910,26 @@ extension LatestError {
 	}
 }
 
-/// The row that attaches a GitHub repository to an app, or shows and removes the one that is attached.
+/// The row that shows and removes the GitHub repository attached to an app.
 private struct ManualSourceRow: View {
-	let app: App
-	@State private var repository: GitHubRepository?
-	@State private var showsSheet = false
+	let bundleIdentifier: String
+	let repository: GitHubRepository
 
 	var body: some View {
-		VStack(alignment: .leading, spacing: 4) {
-			HStack(alignment: .firstTextBaseline, spacing: 12) {
-				if let repository = self.repository {
-					Text(NSLocalizedString("ManualSourceLabel", value: "Source", comment: "Label of the row showing the GitHub repository attached to an app."))
-					Spacer(minLength: 8)
-					Link("\(App.Source.github.badgeName ?? "GitHub") · \(repository.slug)", destination: repository.pageURL)
-						.textSelection(.enabled)
-						.help(repository.pageURL.absoluteString)
-					Button(NSLocalizedString("ManualSourceRemoveAction", value: "Remove Source", comment: "Button that removes the GitHub repository attached to an app.")) {
-						ManualSources.set(nil, for: self.app.bundleIdentifier)
-					}
-					.buttonStyle(.glass)
-					.accessibilityLabel(String(format: NSLocalizedString("ManualSourceRemoveAccessibility", value: "Remove GitHub source %@", comment: "Accessibility label of the button that removes the GitHub source. The placeholder is the repository as owner/repo."), repository.slug))
-				} else {
-					Text(NSLocalizedString("ManualSourceHelp", value: "Link a GitHub repository to check its releases for this app.", comment: "Help text next to the button that adds a GitHub source."))
-						.font(.system(size: 12))
-						.foregroundStyle(.secondary)
-						.fixedSize(horizontal: false, vertical: true)
-					Spacer(minLength: 8)
-					Button(NSLocalizedString("ManualSourceAddAction", value: "Add Source…", comment: "Button that opens the sheet for attaching a GitHub repository to an app.")) { self.showsSheet = true }
-						.buttonStyle(.glass)
-						.accessibilityLabel(String(format: NSLocalizedString("ManualSourceAddAccessibility", value: "Add a GitHub source for %@", comment: "Accessibility label of the button that adds a GitHub source. The placeholder is the app name."), self.app.name))
-				}
+		HStack(alignment: .firstTextBaseline, spacing: 12) {
+			Text(NSLocalizedString("ManualSourceLabel", value: "Source", comment: "Label of the row showing the GitHub repository attached to an app."))
+			Spacer(minLength: 8)
+			Link("\(App.Source.github.badgeName ?? "GitHub") · \(self.repository.slug)", destination: self.repository.pageURL)
+				.textSelection(.enabled)
+				.help(self.repository.pageURL.absoluteString)
+			Button(NSLocalizedString("ManualSourceRemoveAction", value: "Remove Source", comment: "Button that removes the GitHub repository attached to an app.")) {
+				ManualSources.set(nil, for: self.bundleIdentifier)
 			}
+			.buttonStyle(.glass)
+			.accessibilityLabel(String(format: NSLocalizedString("ManualSourceRemoveAccessibility", value: "Remove GitHub source %@", comment: "Accessibility label of the button that removes the GitHub source. The placeholder is the repository as owner/repo."), self.repository.slug))
 		}
 		.padding(.horizontal, 16)
 		.padding(.vertical, 11)
-		.onAppear { self.reload() }
-		.onReceive(NotificationCenter.default.publisher(for: .manualSourcesDidChange)) { _ in self.reload() }
-		.sheet(isPresented: self.$showsSheet) {
-			ManualSourceSheet(bundleIdentifier: self.app.bundleIdentifier)
-		}
-	}
-
-	private func reload() {
-		self.repository = ManualSources.repository(for: self.app.bundleIdentifier)
 	}
 }
 

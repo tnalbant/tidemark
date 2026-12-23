@@ -42,6 +42,9 @@ final class DetailModel {
 	/// What is shown while no app is selected.
 	var overview = ListOverview()
 
+	/// Performs the commands for the shown app. Set by the window controller.
+	@ObservationIgnored weak var list: AppListModel?
+
 	/// Performs a command of the overview. Set by the window controller.
 	@ObservationIgnored var onOverviewAction: ((ListOverview.Action) -> Void)?
 
@@ -140,8 +143,9 @@ final class DetailModel {
 
 	private func load(_ app: App, keepingNotes: Bool) {
 		self.cancel()
-		// Nothing knows this app, so there are no notes to show. That is no error.
-		if app.releaseNotes == nil, app.catalogHint != nil || app.error as? LatestError == .notManagedByHomebrew {
+		// Nothing knows this app, so there are no notes to show. That is no error. And if the check itself failed,
+		// the version card says why; the notes would only repeat it.
+		if app.releaseNotes == nil, app.catalogHint != nil || app.checkFailed || app.error as? LatestError == .notManagedByHomebrew {
 			self.notes = .none
 			return
 		}

@@ -17,6 +17,8 @@ final class RedesignSettingsTest: XCTestCase {
 			SettingsStrings.table("MRG-cS-c2g.title", "Locations")
 		])
 		XCTAssertEqual(tabs.tabStyle, .toolbar)
+		// The details open the automation tab by its position.
+		XCTAssertEqual(tabs.tabViewItems[SettingsWindowManager.Tab.automation.rawValue].label, NSLocalizedString("AutomationSettingsTab", value: "Automation", comment: ""))
 	}
 
 	func testApplicationFoldersHaveFriendlyNames() {

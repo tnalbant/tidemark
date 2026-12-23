@@ -59,7 +59,10 @@ enum Theme {
 		static var secondaryText: NSColor { palette(dark: 0xAEAEB2, light: 0x55555A) }
 
 		static var sidebar: NSColor { palette(dark: 0x1C1C1E, light: 0xF2F2F7) }
-		static var windowBackground: NSColor { palette(dark: 0x000000, light: 0xF2F2F7) }
+		/// The background of the detail column. It is the calm, lightest layer; the sidebar and the cards stand out from it.
+		static var windowBackground: NSColor { palette(dark: 0x1E1E20, light: 0xFFFFFF) }
+		/// The cards of the detail column.
+		static var card: NSColor { palette(dark: 0x2A2A2D, light: 0xF4F4F6) }
 		static var surface: NSColor { palette(dark: 0x1C1C1E, light: 0xFFFFFF) }
 		static var raisedSurface: NSColor { palette(dark: 0x2C2C2E, light: 0xE9E9EE) }
 		static var border: NSColor { palette(dark: 0x38383A, light: 0xDCDCE1) }
