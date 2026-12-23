@@ -51,25 +51,28 @@ final class OverviewTests: XCTestCase {
 		return App(bundle: bundle, update: update, isIgnored: isIgnored)
 	}
 
-	func testCountsWhatCanBeDone() {
-		let store = AppDataStore()
+	/// The overview names the groups that are easily overlooked, with the numbers of the list.
+	func testGroupsMatchTheList() {
 		let new = Version(versionNumber: "2.0", buildNumber: nil)
-		let hint = CatalogHint(token: "x", version: new)
 		let apps = [
-			app("A", .success(new)), app("B", .success(new)), app("C", .success(new), builtIn: false, source: .appStore), app("D", .success(new), builtIn: false, source: .vendor),
-			app("E", .failure(.onlyInCatalog(hint))), app("F", .failure(.updateInfoUnavailable)), app("G", .failure(.notManagedByHomebrew)), app("H", .failure(.notManagedByHomebrew), isIgnored: true), app("I", .success(Version(versionNumber: "1.0", buildNumber: nil)))
+			app("A", .success(new)), app("C", .success(new), builtIn: false, source: .appStore),
+			app("E", .failure(.onlyInCatalog(CatalogHint(token: "x", version: new)))), app("F", .failure(.updateInfoUnavailable)),
+			app("G", .failure(.notManagedByHomebrew)), app("H", .failure(.notManagedByHomebrew), isIgnored: true), app("I", .success(Version(versionNumber: "1.0", buildNumber: nil)))
 		]
-		_ = store.set(appBundles: Set(apps.map(\.bundle)))
-		for app in apps {
-			_ = store.set(app.error.map { .failure($0) } ?? .success(App.Update(app: app.bundle, remoteVersion: app.remoteVersion!, minimumOSVersion: nil, source: app.source, date: nil, releaseNotes: nil, updateAction: app.usesBuiltInUpdater ? .builtIn(block: { _, _ in }) : .external(label: app.name, block: { _ in }))), for: app.bundle)
-		}
-		let model = AppListModel(provider: store, status: { .init(isChecking: false, lastOutcome: .success, lastCheck: nil, summary: .updatesAvailable(count: 4)) })
+		let model = AppListModel(provider: AppDataStore(), status: { .init(isChecking: false, lastOutcome: .success, lastCheck: nil, summary: .updatesAvailable(count: 2)) })
 		model.receive(apps)
-		let overview = model.overview
-		XCTAssertEqual([overview.updatable, overview.appStore, overview.other], [2, 1, 1])
-		XCTAssertEqual([overview.probablyOutdated, overview.failed, overview.unchecked], [1, 1, 1], "Ignored apps do not count")
-		XCTAssertEqual(overview.headline, UpdateSummaryState.updatesAvailable(count: 4).text)
-		XCTAssertNil(overview.lastCheck)
+		XCTAssertEqual(model.overview.groups.map(\.kind), [.outdated, .failed, .unchecked], "Updates are counted by the list, ignored and current apps need no look")
+		for group in model.overview.groups {
+			XCTAssertEqual(model.sections.first { $0.kind == group.kind }?.rows.count, group.count, group.id)
+			XCTAssertFalse(OverviewText.explanation(of: group.kind).isEmpty, group.id)
+		}
+		model.query = "nothing has this name"
+		XCTAssertEqual(model.overview.groups.count, 3, "A search does not change the overview")
+	}
+
+	func testNothingToLookAt() {
+		XCTAssertTrue(ListOverview().groups.isEmpty)
+		XCTAssertTrue(ListOverview(apps: [app("A", .success(Version(versionNumber: "2.0", buildNumber: nil))), app("B", nil)]).groups.isEmpty)
 	}
 
 	/// The button says what it does, because only some updates are installed by Tidemark.

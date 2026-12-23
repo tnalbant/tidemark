@@ -185,6 +185,27 @@ final class UpdateLogTests: XCTestCase {
 		XCTAssertTrue(model.entries.isEmpty)
 	}
 
+	/// The overview lists what is installed now: one line per app, nothing that was undone or never installed.
+	@MainActor func testRecentInstalls() {
+		let log = UpdateLog(fileURL: self.fileURL)
+		func add(_ name: String, to: String, outcome: UpdateLogEntry.Outcome? = nil) {
+			var entry = self.entry(name, bundle: "com.example.\(name)", to: to)
+			entry.outcome = outcome
+			log.append(entry)
+		}
+		add("Undone", to: "2")
+		add("Undone", to: "1", outcome: .restored)
+		add("Twice", to: "2")
+		add("Failed", to: "2")
+		add("Never", to: "2", outcome: .blocked)
+		add("Twice", to: "3")
+		add("Failed", to: "3", outcome: .failed)
+		let model = UpdateLogModel(log: log)
+		XCTAssertEqual(model.recentInstalls(limit: 5).map { "\($0.appName) \($0.toVersion)" }, ["Twice 3", "Failed 2"])
+		XCTAssertEqual(model.recentInstalls(limit: 1).map(\.appName), ["Twice"])
+		XCTAssertTrue(model.recentInstalls(limit: 0).isEmpty)
+	}
+
 	func testBuildOnlyChangeIsRecordedWithBuildNumbers() {
 		let old = Version(versionNumber: "1.3", buildNumber: "100")
 		let new = Version(versionNumber: "1.3", buildNumber: "101")

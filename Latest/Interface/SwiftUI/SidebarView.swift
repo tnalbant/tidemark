@@ -9,7 +9,6 @@ struct SidebarView: View {
 	@Bindable var model: AppListModel
 	@FocusState private var focus: Field?
 	@State private var didFocusList = false
-	@State private var showsUpdateLog = false
 
 	private enum Field {
 		case search, list
@@ -61,16 +60,16 @@ struct SidebarView: View {
 				.controlSize(.small)
 				.accessibilityLabel(self.model.summary.text)
 			}
-			Button { self.showsUpdateLog = true } label: {
-				Image(systemName: "clock.arrow.circlepath")
+			Button { self.model.showOverview() } label: {
+				Image(systemName: "house")
 					.font(.system(size: 13, weight: .semibold))
 					.frame(width: 18, height: 18)
 			}
 			.buttonStyle(.glass)
 			.buttonBorderShape(.circle)
-			.help(NSLocalizedString("UpdateHistoryButton", value: "Update History", comment: "Tool tip and accessibility label of the button that opens the update history."))
-			.accessibilityLabel(NSLocalizedString("UpdateHistoryButton", value: "Update History", comment: "Tool tip and accessibility label of the button that opens the update history."))
-			.sheet(isPresented: self.$showsUpdateLog) { UpdateLogView() }
+			.disabled(self.model.selectedIDs.isEmpty)
+			.help(OverviewText.title)
+			.accessibilityLabel(OverviewText.title)
 			Button { self.model.checkForUpdates() } label: {
 				Image(systemName: "arrow.clockwise")
 					.font(.system(size: 13, weight: .semibold))
@@ -147,6 +146,11 @@ struct SidebarView: View {
 				self.model.performPrimaryAction(on: app)
 				return .handled
 			}
+			.onKeyPress(.escape) {
+				guard !self.model.selectedIDs.isEmpty else { return .ignored }
+				self.model.showOverview()
+				return .handled
+			}
 			.contextMenu(forSelectionType: App.Bundle.Identifier.self) { identifiers in
 				if identifiers.count > 1 {
 					self.menu(forSeveral: identifiers)
@@ -164,6 +168,11 @@ struct SidebarView: View {
 				if self.model.selectedCount == 1, let selection = self.model.selection {
 					proxy.scrollTo(selection)
 				}
+			}
+			.onChange(of: self.model.groupRequest) { _, request in
+				guard let request, let row = self.model.sections.first(where: { $0.kind == request.kind })?.rows.first else { return }
+				// The rows of a group that was just opened are only there after the update.
+				DispatchQueue.main.async { withAnimation(.snappy) { proxy.scrollTo(row.id, anchor: .top) } }
 			}
 		}
 	}

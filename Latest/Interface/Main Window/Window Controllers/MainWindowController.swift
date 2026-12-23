@@ -48,13 +48,6 @@ class MainWindowController: NSWindowController, NSMenuItemValidation, NSMenuDele
 		Welcome.prepare(hasCheckedBefore: AutomationSettings.lastCheckDate != nil)
 		self.listModel.onStatusChange = { [weak self] in self?.showScanStatus() }
 		self.detailModel.list = self.listModel
-		self.detailModel.onOverviewAction = { [weak self] action in
-			switch action {
-			case .updateAll: DispatchQueue.main.async { self?.listModel.updateAll() }
-			case .openAppStore: self?.listModel.openAppStoreUpdates()
-			case .check: self?.listModel.checkForUpdates()
-			}
-		}
 		self.listModel.onSelectionChange = { [weak self] app in
 			self?.detailModel.show(app)
 		}

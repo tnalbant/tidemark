@@ -376,24 +376,6 @@
 /* Hint below the overview that is shown while no app is selected. */
 "OverviewHint" = "Select an app in the list to see its details and release notes.";
 
-/* Overview row: the number of updates Tidemark installs itself. */
-"OverviewUpdatable" = "Tidemark can install";
-
-/* Overview row: the number of updates the App Store installs. */
-"OverviewAppStore" = "Updated in the App Store";
-
-/* Overview row: the number of updates that the apps install themselves. */
-"OverviewOther" = "Update themselves when you open them";
-
-/* Overview row: the number of apps that are probably outdated. */
-"OverviewOutdated" = "Probably outdated";
-
-/* Overview row: the number of apps whose check failed. */
-"OverviewFailed" = "Could not be checked";
-
-/* Overview row: the number of apps nothing knows a newest version of. */
-"OverviewUnchecked" = "Not checked, because no source knows them";
-
 /* Title of the introduction shown to new users. */
 "WelcomeTitle" = "Welcome to Tidemark";
 
@@ -987,3 +969,27 @@
 
 /* Spoken state of a closed group in the app list. */
 "GroupCollapsed" = "collapsed";
+
+/* Title of the page shown while no app is selected, and tool tip of the button that leads to it. */
+"OverviewTitle" = "Overview";
+
+/* Text below the title of the overview. It says that updates can be undone. */
+"OverviewBackupNote" = "Before Tidemark installs an update, it keeps a copy of the old version for 30 days if there is room for it. You can go back to it.";
+
+/* Heading in the overview above the groups of apps that are easily overlooked, such as probably outdated ones. */
+"OverviewLookHeading" = "Worth a Look";
+
+/* Heading in the overview above the last updates Tidemark installed. */
+"OverviewRecentHeading" = "Recently Installed";
+
+/* Accessibility hint of the lines in the overview that open a group of apps in the list. */
+"OverviewGroupHint" = "Shows these apps in the list";
+
+/* Explains the group of probably outdated apps in the overview. */
+"OverviewOutdatedText" = "Tidemark cannot check these apps itself, but the Homebrew catalog has newer versions.";
+
+/* Explains the group of apps that could not be checked in the overview. */
+"OverviewFailedText" = "The last check of these apps failed. Select one to see why.";
+
+/* Explains the group of apps nothing can check in the overview. */
+"OverviewUncheckedText" = "No source knows a newest version of these apps. If you know an app's GitHub page, you can add it.";

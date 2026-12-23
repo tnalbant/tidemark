@@ -139,7 +139,7 @@ final class AppListModel: NSObject, Observer {
 	private(set) var title = ""
 	/// The line below the title: when the last check was, or what is wrong.
 	private(set) var subtitle = ""
-	/// The numbers behind the status, shown while no app is selected.
+	/// What is shown while no app is selected.
 	private(set) var overview = ListOverview()
 	private(set) var updatableCount = 0
 	/// How many apps have an update the user has not put aside, whoever installs it.
@@ -246,7 +246,29 @@ final class AppListModel: NSObject, Observer {
 		self.selection = identifier
 	}
 
+	/// Selects nothing, which shows the overview.
+	func showOverview() {
+		self.selectedIDs = []
+	}
+
 	// MARK: - Groups
+
+	/// A wish to see a group. Every wish is new, also for the group that was shown last.
+	struct GroupRequest: Equatable {
+		let kind: AppListSnapshot.Section.Kind
+		let id = UUID()
+	}
+
+	/// The group the list should scroll to.
+	private(set) var groupRequest: GroupRequest?
+
+	/// Opens the group and scrolls to it.
+	func reveal(_ kind: AppListSnapshot.Section.Kind) {
+		self.query = ""
+		guard self.sections.contains(where: { $0.kind == kind }) else { return }
+		if !self.isExpanded(kind) { self.toggle(kind) }
+		self.groupRequest = GroupRequest(kind: kind)
+	}
 
 	/// Whether the apps of the group are listed. A search looks into every group.
 	func isExpanded(_ kind: AppListSnapshot.Section.Kind) -> Bool {
@@ -447,7 +469,8 @@ final class AppListModel: NSObject, Observer {
 		self.pendingUpdateCount = self.provider.appsWithUpdates.count
 		self.appStoreUpdateCount = AppStoreAutoUpdate.appsWithUpdates(in: self.provider).count
 		self.refreshSelectedUpdatable()
-		self.rebuildOverview(status: status)
+		let overview = ListOverview(apps: self.apps)
+		if overview != self.overview { self.overview = overview }
 		self.emptyState = sections.isEmpty ? self.resolveEmptyState(query: query, status: status) : nil
 		self.reportSelection()
 		self.onStatusChange?()
@@ -474,22 +497,6 @@ final class AppListModel: NSObject, Observer {
 			subtitle = status.summary.text
 		}
 		return (title, status.isChecking ? status.summary.text : subtitle)
-	}
-
-	private func rebuildOverview(status: ScanStatus) {
-		var overview = ListOverview(headline: status.summary.text, isChecking: status.isChecking)
-		if let lastCheck = status.lastCheck, status.lastOutcome?.isFailed != true {
-			overview.lastCheck = ScanStatusFormatter.lastCheckedText(for: lastCheck)
-		}
-		overview.updatable = self.updatableCount
-		overview.appStore = self.appStoreUpdateCount
-		overview.other = max(0, self.pendingUpdateCount - self.updatableCount - self.appStoreUpdateCount)
-		for app in self.apps where !app.isIgnored {
-			if app.isProbablyOutdated { overview.probablyOutdated += 1 }
-			if app.checkFailed { overview.failed += 1 }
-			if app.isUnchecked { overview.unchecked += 1 }
-		}
-		if overview != self.overview { self.overview = overview }
 	}
 
 	private var rows: [AppRow] { self.sections.flatMap(\.rows) }

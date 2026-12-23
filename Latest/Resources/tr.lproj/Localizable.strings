@@ -349,24 +349,6 @@
 /* Hint below the overview that is shown while no app is selected. */
 "OverviewHint" = "Ayrıntılarını ve sürüm notlarını görmek için listeden bir uygulama seçin.";
 
-/* Overview row: the number of updates Tidemark installs itself. */
-"OverviewUpdatable" = "Tidemark kurabilir";
-
-/* Overview row: the number of updates the App Store installs. */
-"OverviewAppStore" = "App Store'da güncellenir";
-
-/* Overview row: the number of updates that the apps install themselves. */
-"OverviewOther" = "Açınca kendini günceller";
-
-/* Overview row: the number of apps that are probably outdated. */
-"OverviewOutdated" = "Muhtemelen eski";
-
-/* Overview row: the number of apps whose check failed. */
-"OverviewFailed" = "Denetlenemedi";
-
-/* Overview row: the number of apps nothing knows a newest version of. */
-"OverviewUnchecked" = "Denetlenmiyor, çünkü hiçbir kaynak tanımıyor";
-
 /* Title of the introduction shown to new users. */
 "WelcomeTitle" = "Tidemark'a hoş geldiniz";
 
@@ -960,3 +942,27 @@
 
 /* Spoken state of a closed group in the app list. */
 "GroupCollapsed" = "kapalı";
+
+/* Title of the page shown while no app is selected, and tool tip of the button that leads to it. */
+"OverviewTitle" = "Genel Bakış";
+
+/* Text below the title of the overview. It says that updates can be undone. */
+"OverviewBackupNote" = "Tidemark bir güncellemeyi kurmadan önce, yer varsa eski sürümü 30 gün saklar. İsterseniz ona geri dönebilirsiniz.";
+
+/* Heading in the overview above the groups of apps that are easily overlooked, such as probably outdated ones. */
+"OverviewLookHeading" = "Göz Atmak İsteyebilecekleriniz";
+
+/* Heading in the overview above the last updates Tidemark installed. */
+"OverviewRecentHeading" = "Son Kurulanlar";
+
+/* Accessibility hint of the lines in the overview that open a group of apps in the list. */
+"OverviewGroupHint" = "Bu uygulamaları listede gösterir";
+
+/* Explains the group of probably outdated apps in the overview. */
+"OverviewOutdatedText" = "Tidemark bunları kendisi denetleyemiyor, ama Homebrew kataloğunda daha yeni sürümleri var.";
+
+/* Explains the group of apps that could not be checked in the overview. */
+"OverviewFailedText" = "Bu uygulamaların son denetimi başarısız oldu. Nedenini görmek için birini seçin.";
+
+/* Explains the group of apps nothing can check in the overview. */
+"OverviewUncheckedText" = "Hiçbir kaynak bunların yeni sürümünü bilmiyor. Bir uygulamanın GitHub sayfasını biliyorsanız ekleyebilirsiniz.";

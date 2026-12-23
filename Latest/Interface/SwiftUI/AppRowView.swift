@@ -56,6 +56,26 @@ struct AppIconView: View {
 	}
 }
 
+/// The icon of the app at a path, also for an app that is not in the list.
+struct FileIconView: View {
+	let path: String
+	let size: CGFloat
+	@State private var icon: NSImage?
+
+	var body: some View {
+		Group {
+			if let icon = self.icon {
+				Image(nsImage: icon).resizable().interpolation(.high)
+			} else {
+				Color.clear
+			}
+		}
+		.frame(width: self.size, height: self.size)
+		.accessibilityHidden(true)
+		.task(id: self.path) { self.icon = NSWorkspace.shared.icon(forFile: self.path) }
+	}
+}
+
 struct AppRowView: View {
 	let row: AppRow
 	let query: String

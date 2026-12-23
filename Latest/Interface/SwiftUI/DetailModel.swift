@@ -45,8 +45,8 @@ final class DetailModel {
 	/// Performs the commands for the shown app. Set by the window controller.
 	@ObservationIgnored weak var list: AppListModel?
 
-	/// Performs a command of the overview. Set by the window controller.
-	@ObservationIgnored var onOverviewAction: ((ListOverview.Action) -> Void)?
+	/// The updates Tidemark installed, for the overview.
+	@ObservationIgnored private(set) lazy var history = UpdateLogModel(log: self.updateLog)
 
 	/// Updates the selected apps. Set by the window controller.
 	@ObservationIgnored var onUpdateSelected: (() -> Void)?

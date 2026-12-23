@@ -44,7 +44,7 @@ struct DetailView: View {
 			} else if let multiple = self.model.multipleSelection {
 				self.multipleSelection(multiple)
 			} else {
-				OverviewView(overview: self.model.overview) { self.model.onOverviewAction?($0) }
+				OverviewView(overview: self.model.overview, log: self.model.history) { self.model.list?.reveal($0) }
 			}
 		}
 		.frame(maxWidth: .infinity, maxHeight: .infinity)

@@ -119,6 +119,44 @@ final class RedesignListModelTest: XCTestCase {
 		XCTAssertFalse(model.isExpanded(.installed))
 	}
 
+	/// A line of the overview leads to its group, also while a search hides it.
+	func testRevealOpensTheGroupAndAsksToScrollToIt() {
+		let model = makeModel()
+		model.receive([app("Alpha"), app("Beta", remote: "2.0")])
+		model.query = "Beta"
+		model.reveal(.installed)
+		XCTAssertEqual(model.query, "")
+		XCTAssertTrue(model.isExpanded(.installed))
+		let first = model.groupRequest
+		XCTAssertEqual(first?.kind, .installed)
+		model.reveal(.installed)
+		XCTAssertTrue(model.isExpanded(.installed), "It stays open")
+		XCTAssertNotEqual(model.groupRequest, first, "The list scrolls again")
+	}
+
+	func testRevealIgnoresAGroupThatIsNotThere() {
+		let model = makeModel()
+		model.receive([app("Alpha")])
+		model.reveal(.failed)
+		XCTAssertNil(model.groupRequest)
+		XCTAssertFalse(model.isExpanded(.failed))
+	}
+
+	func testShowOverviewClearsTheSelection() {
+		let model = makeModel()
+		model.receive([app("Alpha"), app("Beta")])
+		var shown = [App?]()
+		model.onSelectionChange = { shown.append($0) }
+		model.selection = app("Alpha").identifier
+		model.showOverview()
+		XCTAssertTrue(model.selectedIDs.isEmpty)
+		XCTAssertEqual(shown.count, 2)
+		XCTAssertNil(shown.last ?? nil)
+		model.selectedIDs = [app("Alpha").identifier, app("Beta").identifier]
+		model.showOverview()
+		XCTAssertEqual(shown.count, 3, "Also after several apps were selected")
+	}
+
 	/// The menu bar and notifications select apps that may be in a closed group.
 	func testSelectingAnAppOpensItsGroup() {
 		let model = makeModel()
