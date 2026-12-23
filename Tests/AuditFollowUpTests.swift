@@ -482,16 +482,12 @@ final class ThemeContrastTest: XCTestCase {
 final class EmptyStateResolveTest: XCTestCase {
 	private let limited = HiddenUpdatesReason(limitedSupport: true, unsupported: false)
 
-	private func resolve(query: String? = nil, filter: AppListSnapshot.ListFilter = .all, others: Bool = false, checking: Bool = false, hidden: (count: Int, reason: HiddenUpdatesReason)? = nil, outcome: UpdateCheckOutcome? = .success) -> EmptyState {
-		EmptyState.resolve(query: query, filter: filter, hasAppsInOtherFilters: others, isChecking: checking, hiddenUpdates: hidden, lastOutcome: outcome, lastCheck: nil)
+	private func resolve(query: String? = nil, checking: Bool = false, hidden: (count: Int, reason: HiddenUpdatesReason)? = nil, outcome: UpdateCheckOutcome? = .success) -> EmptyState {
+		EmptyState.resolve(query: query, isChecking: checking, hiddenUpdates: hidden, lastOutcome: outcome, lastCheck: nil)
 	}
 
 	func testSearchComesFirst() {
-		XCTAssertEqual(resolve(query: "zip", filter: .installed, others: true, checking: true, hidden: (2, limited)), .noSearchResults(query: "zip"))
-	}
-
-	func testEmptyInstalledFilterOffersTheFullListInsteadOfBlamingSettings() {
-		XCTAssertEqual(resolve(filter: .installed, others: true, hidden: (1, limited)), .emptyFilter)
+		XCTAssertEqual(resolve(query: "zip", checking: true, hidden: (2, limited)), .noSearchResults(query: "zip"))
 	}
 
 	func testHiddenUpdatesKeepTheirReason() {
@@ -501,15 +497,15 @@ final class EmptyStateResolveTest: XCTestCase {
 		XCTAssertTrue(limited.isLimitedSupportOnly)
 	}
 
-	func testUpdatesFilterNeverClaimsUpToDateAfterAFailedScan() {
-		XCTAssertEqual(resolve(filter: .updates, others: true, outcome: .failed(failedApps: 3)), .scanFailed(failedApps: 3))
-		XCTAssertEqual(resolve(filter: .updates, others: true, outcome: .partial(failedApps: 1)), .scanPartial(failedApps: 1))
-		XCTAssertEqual(resolve(filter: .updates, others: true, outcome: nil), .neverChecked)
-		XCTAssertEqual(resolve(filter: .updates, others: true), .upToDate(lastCheck: nil))
+	func testNeverClaimsUpToDateAfterAFailedScan() {
+		XCTAssertEqual(resolve(outcome: .failed(failedApps: 3)), .scanFailed(failedApps: 3))
+		XCTAssertEqual(resolve(outcome: .partial(failedApps: 1)), .scanPartial(failedApps: 1))
+		XCTAssertEqual(resolve(outcome: nil), .neverChecked)
+		XCTAssertEqual(resolve(), .upToDate(lastCheck: nil))
 	}
 
 	func testCheckingBeatsEverythingButSearch() {
-		XCTAssertEqual(resolve(filter: .installed, others: true, checking: true), .checking)
+		XCTAssertEqual(resolve(checking: true, hidden: (1, limited)), .checking)
 	}
 }
 
@@ -644,20 +640,23 @@ final class AppCacheKeyTest: XCTestCase {
 	}
 }
 
-final class ListFilterPersistenceTest: XCTestCase {
+final class ExpandedSectionsPersistenceTest: XCTestCase {
 
-	func testSelectedFilterIsStoredAndFallsBackWhenDamaged() {
-		let key = "ListFilterKey"
+	func testOpenGroupsAreStoredAndDamagedValuesAreLeftOut() {
+		let key = "ExpandedSectionsKey"
 		let previous = UserDefaults.standard.object(forKey: key)
 		addTeardownBlock {
 			if let previous { UserDefaults.standard.set(previous, forKey: key) } else { UserDefaults.standard.removeObject(forKey: key) }
 		}
 
-		AppListSettings.shared.listFilter = .updates
-		XCTAssertEqual(AppListSettings.shared.listFilter, .updates)
+		AppListSettings.shared.expandedSections = [.outdated, .installed]
+		XCTAssertEqual(AppListSettings.shared.expandedSections, [.outdated, .installed])
+
+		UserDefaults.standard.set(["outdated", "from the future"], forKey: key)
+		XCTAssertEqual(AppListSettings.shared.expandedSections, [.outdated])
 
 		UserDefaults.standard.set(99, forKey: key)
-		XCTAssertEqual(AppListSettings.shared.listFilter, .all)
+		XCTAssertEqual(AppListSettings.shared.expandedSections, [])
 	}
 }
 

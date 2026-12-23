@@ -1,7 +1,8 @@
 # Tidemark 0.9
 
-- Update buttons say what they do: "Update" installs, the others open the App Store, the app itself or a web page.
-- "Update All" is a real button above the list, next to "Cancel All" while updates run.
+- Updates are grouped by who installs them: ready to update, in the App Store, in the app itself, or from a web page. One button above the list installs everything Tidemark can.
+- The other apps are in groups that open and close: probably outdated, could not be checked, installed, not checked. They replace the filter, and a search looks into all of them.
+- "Cancel All" stops updates that are not being installed yet.
 - Asks before an open app has to quit: quit and update it now, or update it when you quit it. Tidemark opens the app again afterwards.
 - Waiting updates and Homebrew downloads can be cancelled, and the row shows what an update is doing.
 - Quitting Tidemark while updates run asks first, and can wait until they are done.

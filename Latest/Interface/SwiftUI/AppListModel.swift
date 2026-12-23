@@ -72,12 +72,15 @@ struct AppRow: Identifiable, Equatable {
 }
 
 struct ListSection: Identifiable, Equatable {
-	let id: String
-	let title: String
+	let kind: AppListSnapshot.Section.Kind
 	let rows: [AppRow]
-	let isUpdates: Bool
+
+	var id: String { self.kind.rawValue }
+	var title: String { self.kind.title }
+	/// Whether the section holds updates that wait for the user.
+	var isUpdates: Bool { self.kind.isUpdates }
 	/// Whether the section holds the apps whose check failed.
-	let isFailed: Bool
+	var isFailed: Bool { self.kind == .failed }
 }
 
 /// The state of the app list, bridging the data store and the settings to the views.
@@ -102,12 +105,8 @@ final class AppListModel: NSObject, Observer {
 		didSet { self.rebuild() }
 	}
 
-	var filter: AppListSnapshot.ListFilter {
-		didSet {
-			AppListSettings.shared.listFilter = self.filter
-			self.rebuild()
-		}
-	}
+	/// The groups the user opened.
+	private var expandedKinds: Set<AppListSnapshot.Section.Kind>
 
 	/// The identifiers of all selected rows, which the list binds to.
 	var selectedIDs: Set<App.Bundle.Identifier> = [] {
@@ -136,6 +135,10 @@ final class AppListModel: NSObject, Observer {
 	private(set) var scanProgress: Double?
 	private(set) var summary: UpdateSummaryState = .neverChecked
 	private(set) var statusText = ""
+	/// The large title above the list: how many updates wait, or that there are none.
+	private(set) var title = ""
+	/// The line below the title: when the last check was, or what is wrong.
+	private(set) var subtitle = ""
 	/// The numbers behind the status, shown while no app is selected.
 	private(set) var overview = ListOverview()
 	private(set) var updatableCount = 0
@@ -177,11 +180,7 @@ final class AppListModel: NSObject, Observer {
 		self.starter = starter
 		self.provider = provider
 		self.status = status
-		var filter = AppListSettings.shared.listFilter
-		if filter == .installed && !AppListSettings.shared.showInstalledUpdates {
-			filter = .all
-		}
-		self.filter = filter
+		self.expandedKinds = AppListSettings.shared.expandedSections
 		super.init()
 		AppListSettings.shared.add(self) { [weak self] in
 			MainActor.assumeIsolated { self?.rebuild() }
@@ -240,10 +239,25 @@ final class AppListModel: NSObject, Observer {
 
 	// MARK: - Selection
 
-	/// Selects the app if the list shows it.
+	/// Selects the app if the list has it, and opens its group.
 	func select(_ identifier: App.Bundle.Identifier) {
-		guard self.rows.contains(where: { $0.id == identifier }) else { return }
+		guard let section = self.sections.first(where: { $0.rows.contains { $0.id == identifier } }) else { return }
+		if !self.isExpanded(section.kind) { self.toggle(section.kind) }
 		self.selection = identifier
+	}
+
+	// MARK: - Groups
+
+	/// Whether the apps of the group are listed. A search looks into every group.
+	func isExpanded(_ kind: AppListSnapshot.Section.Kind) -> Bool {
+		return !kind.isCollapsible || !self.query.isEmpty || self.expandedKinds.contains(kind)
+	}
+
+	/// Opens or closes the group.
+	func toggle(_ kind: AppListSnapshot.Section.Kind) {
+		guard kind.isCollapsible else { return }
+		self.expandedKinds.formSymmetricDifference([kind])
+		AppListSettings.shared.expandedSections = self.expandedKinds
 	}
 
 	/// Updates the app if it has an update, otherwise opens it.
@@ -367,8 +381,6 @@ final class AppListModel: NSObject, Observer {
 		switch self.emptyState {
 		case .noSearchResults:
 			self.query = ""
-		case .emptyFilter:
-			self.filter = .all
 		case .hiddenUpdates(_, let reason):
 			if reason.limitedSupport {
 				AppListSettings.shared.includeAppsWithLimitedSupport = true
@@ -387,14 +399,14 @@ final class AppListModel: NSObject, Observer {
 
 	private func rebuild() {
 		let query = self.query.isEmpty ? nil : self.query
-		let snapshot = AppListSnapshot(withApps: self.apps, filterQuery: query, filter: self.filter)
+		let snapshot = AppListSnapshot(withApps: self.apps, filterQuery: query)
 
 		var sections = [ListSection]()
 		var header: AppListSnapshot.Section?
 		var rows = [AppRow]()
 		func closeSection() {
-			guard let header, let first = rows.first else { return }
-			sections.append(ListSection(id: header.title, title: header.title, rows: rows, isUpdates: first.updateAvailable && !first.isIgnored && first.snoozedUntil == nil, isFailed: first.checkFailed && !first.isIgnored))
+			guard let header, !rows.isEmpty else { return }
+			sections.append(ListSection(kind: header.kind, rows: rows))
 			rows = []
 		}
 		for entry in snapshot.entries {
@@ -430,6 +442,7 @@ final class AppListModel: NSObject, Observer {
 			text += " · " + ScanStatusFormatter.lastCheckedText(for: lastCheck)
 		}
 		self.statusText = text
+		(self.title, self.subtitle) = Self.titles(for: status, updateCount: self.provider.visibleUpdateCount)
 		self.updatableCount = self.provider.updatableApps.count
 		self.pendingUpdateCount = self.provider.appsWithUpdates.count
 		self.appStoreUpdateCount = AppStoreAutoUpdate.appsWithUpdates(in: self.provider).count
@@ -438,6 +451,29 @@ final class AppListModel: NSObject, Observer {
 		self.emptyState = sections.isEmpty ? self.resolveEmptyState(query: query, status: status) : nil
 		self.reportSelection()
 		self.onStatusChange?()
+	}
+
+	/// The title and the line below it.
+	///
+	/// Known updates stay in the title while a check runs. What is not known, or went wrong, is said in the second line.
+	static func titles(for status: ScanStatus, updateCount: Int) -> (title: String, subtitle: String) {
+		let lastCheck = status.lastOutcome?.isFailed == true ? nil : status.lastCheck.map { ScanStatusFormatter.lastCheckedText(for: $0) }
+		let title: String
+		var subtitle = lastCheck ?? status.summary.text
+		switch status.summary {
+		case _ where updateCount == 1:
+			title = NSLocalizedString("SidebarOneUpdate", value: "1 update", comment: "Large title above the app list when one update is available.")
+		case _ where updateCount > 1:
+			title = String(format: NSLocalizedString("SidebarUpdateCount", value: "%d updates", comment: "Large title above the app list. The placeholder is the number of available updates, which is at least 2."), updateCount)
+		case .upToDate:
+			title = NSLocalizedString("EverythingUpToDateTitle", value: "Everything is up to date", comment: "Empty state title when no updates are available.")
+		case .noUpdates:
+			title = NSLocalizedString("NoUpdatesFoundStatus", value: "No updates found", comment: "Status when no updates were found, but some apps are probably outdated.")
+		case .checking, .neverChecked, .updatesAvailable, .hiddenUpdates, .partial, .failed, .nothingToCheck:
+			title = NSLocalizedString("SidebarTitle", value: "Updates", comment: "Large title above the app list.")
+			subtitle = status.summary.text
+		}
+		return (title, status.isChecking ? status.summary.text : subtitle)
 	}
 
 	private func rebuildOverview(status: ScanStatus) {
@@ -492,7 +528,6 @@ final class AppListModel: NSObject, Observer {
 				unsupported: hiddenApps.contains { !settings.includeUnsupportedApps && !$0.supported }
 			))
 		}
-		let hasAppsInOtherFilters = self.filter != .all && !AppListSnapshot(withApps: self.apps, filterQuery: nil, filter: .all).entries.isEmpty
-		return EmptyState.resolve(query: query, filter: self.filter, hasAppsInOtherFilters: hasAppsInOtherFilters, isChecking: status.isChecking, hiddenUpdates: hiddenUpdates, lastOutcome: status.lastOutcome, lastCheck: status.lastCheck)
+		return EmptyState.resolve(query: query, isChecking: status.isChecking, hiddenUpdates: hiddenUpdates, lastOutcome: status.lastOutcome, lastCheck: status.lastCheck)
 	}
 }

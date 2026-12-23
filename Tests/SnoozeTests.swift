@@ -34,7 +34,7 @@ private func app(_ name: String, hasUpdate: Bool = true, ignored: Bool = false) 
 /// Replaces the snooze storage with a throwaway suite and the settings the list needs.
 class SnoozeTestCase: XCTestCase {
 	private let suiteName = "SnoozeTests.\(UUID().uuidString)"
-	private let keys = ["SortOptionsKey", "ShowUnsupportedUpdatesKey", "IncludeAppsWithLimitedSupportKey", "ShowInstalledUpdatesKey", "ShowIgnoredUpdatesKey", "ListFilterKey", "SkippedVersionsKey", "IgnoredAppsKey"]
+	private let keys = ["SortOptionsKey", "ShowUnsupportedUpdatesKey", "IncludeAppsWithLimitedSupportKey", "ShowInstalledUpdatesKey", "ShowIgnoredUpdatesKey", "ExpandedSectionsKey", "SkippedVersionsKey", "IgnoredAppsKey"]
 	private var previous = [Any?]()
 	private(set) var defaults: UserDefaults!
 
@@ -262,18 +262,12 @@ final class SnoozeListModelTests: SnoozeTestCase {
 		XCTAssertNil(row.date)
 	}
 
-	func testSnoozedAppsAreListedInAllAndUpdatesButNotInstalled() {
+	func testSnoozedAppsAreNotAmongTheInstalledOnes() {
 		let model = makeModel()
 		model.receive([app("Alpha"), app("Gamma", hasUpdate: false)])
 		model.snooze(app("Alpha"), for: .twoWeeks)
-
-		model.filter = .all
-		XCTAssertTrue(model.sections.contains { $0.title == snoozedTitle })
-		model.filter = .updates
-		XCTAssertEqual(model.sections.map(\.title), [snoozedTitle])
-		model.filter = .installed
-		XCTAssertFalse(model.sections.contains { $0.title == snoozedTitle })
-		XCTAssertEqual(model.sections.flatMap(\.rows).map(\.name), ["Gamma"])
+		XCTAssertEqual(model.sections.map(\.kind), [.snoozed, .installed])
+		XCTAssertEqual(model.sections.map { $0.rows.map(\.name) }, [["Alpha"], ["Gamma"]])
 	}
 
 	func testAppIsBackInUpdatesAfterTheSnoozeEnds() {

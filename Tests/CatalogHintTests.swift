@@ -134,7 +134,7 @@ final class CatalogHintListTests: XCTestCase {
 		func setIgnoredState(_ ignored: Bool, for app: App) {}
 	}
 
-	private let keys = ["SortOptionsKey", "ShowUnsupportedUpdatesKey", "IncludeAppsWithLimitedSupportKey", "ShowInstalledUpdatesKey", "ShowIgnoredUpdatesKey", "ListFilterKey", "SkippedVersionsKey"]
+	private let keys = ["SortOptionsKey", "ShowUnsupportedUpdatesKey", "IncludeAppsWithLimitedSupportKey", "ShowInstalledUpdatesKey", "ShowIgnoredUpdatesKey", "ExpandedSectionsKey", "SkippedVersionsKey"]
 	private var previous = [Any?]()
 
 	override func setUp() async throws {
@@ -161,11 +161,12 @@ final class CatalogHintListTests: XCTestCase {
 
 	func testOutdatedAppsHaveTheirOwnSection() throws {
 		let model = makeModel(self.apps)
-		XCTAssertEqual(model.sections.map { $0.rows.map(\.name) }, [["Browser"], ["Current", "Unknown"]])
+		XCTAssertEqual(model.sections.map { $0.rows.map(\.name) }, [["Browser"], ["Current"], ["Unknown"]])
 		XCTAssertFalse(model.sections[0].isUpdates, "Update All must not be offered")
 		XCTAssertTrue(try XCTUnwrap(model.sections[0].rows[0].note).contains("162.0.2"))
 		XCTAssertNil(model.sections[1].rows[0].note)
-		XCTAssertNotNil(model.sections[1].rows[1].note, "An app nothing knows is marked as not checked")
+		XCTAssertEqual(model.sections.map(\.kind), [.outdated, .installed, .unchecked], "An app nothing knows is not listed among the others")
+		XCTAssertNotNil(model.sections[2].rows[0].note)
 		XCTAssertTrue(model.statusText.contains(UpdateSummaryState.outdatedText(1)), "Ignored apps do not count")
 	}
 
@@ -173,8 +174,6 @@ final class CatalogHintListTests: XCTestCase {
 	func testOutdatedAppsAreShownWithTheUpdates() {
 		UserDefaults.standard.set(false, forKey: "ShowUnsupportedUpdatesKey")
 		let model = makeModel(self.apps)
-		XCTAssertEqual(model.sections.map { $0.rows.map(\.name) }, [["Browser"]])
-		model.filter = .updates
 		XCTAssertEqual(model.sections.map { $0.rows.map(\.name) }, [["Browser"]])
 	}
 

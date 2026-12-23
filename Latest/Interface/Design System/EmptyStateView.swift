@@ -14,9 +14,6 @@ enum EmptyState: Equatable {
 	/// A search did not return any results. The associated value is the search text.
 	case noSearchResults(query: String)
 
-	/// The selected list filter has no apps, although other filters do.
-	case emptyFilter
-
 	/// The installed apps are currently being checked.
 	case checking
 
@@ -55,31 +52,23 @@ extension EmptyState {
 
 	/// Picks the explanation that matches why the list is really empty.
 	///
-	/// The order matters: what the user typed and the filter they chose explain an empty list
+	/// The order matters: what the user typed explains an empty list
 	/// before any global setting or scan state does, and "up to date" is only claimed after a
 	/// scan that actually succeeded.
 	///
 	/// - Parameters:
 	///   - query: The current search text, if any.
-	///   - filter: The selected list filter.
-	///   - hasAppsInOtherFilters: Whether the unfiltered list would show apps.
 	///   - isChecking: Whether a scan is running.
 	///   - hiddenUpdates: The count and reason for updates hidden by settings, if any.
 	///   - lastOutcome: The outcome of the last scan.
 	///   - lastCheck: When the last scan finished.
-	static func resolve(query: String?, filter: AppListSnapshot.ListFilter, hasAppsInOtherFilters: Bool, isChecking: Bool, hiddenUpdates: (count: Int, reason: HiddenUpdatesReason)?, lastOutcome: UpdateCheckOutcome?, lastCheck: Date?) -> EmptyState {
+	static func resolve(query: String?, isChecking: Bool, hiddenUpdates: (count: Int, reason: HiddenUpdatesReason)?, lastOutcome: UpdateCheckOutcome?, lastCheck: Date?) -> EmptyState {
 		if let query, !query.isEmpty {
 			return .noSearchResults(query: query)
 		}
 
 		if isChecking {
 			return .checking
-		}
-
-		// An empty "Installed" scope next to a populated list is not a scan problem. The
-		// "Updates" scope is explained below, because "no updates" depends on the scan result.
-		if filter == .installed, hasAppsInOtherFilters {
-			return .emptyFilter
 		}
 
 		if let hiddenUpdates, hiddenUpdates.count > 0 {

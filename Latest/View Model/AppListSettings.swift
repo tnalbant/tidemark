@@ -13,7 +13,7 @@ private let ShowIgnoredUpdatesKey = "ShowIgnoredUpdatesKey"
 private let IncludeUnsupportedAppsKey = "ShowUnsupportedUpdatesKey"
 private let IncludeAppsWithLimitedSupportKey = "IncludeAppsWithLimitedSupportKey"
 
-private let ListFilterKey = "ListFilterKey"
+private let ExpandedSectionsKey = "ExpandedSectionsKey"
 
 private let SkippedVersionsKey = "SkippedVersionsKey"
 private let UpdateHistoryKey = "UpdateHistoryKey"
@@ -250,17 +250,17 @@ struct AppListSettings: Observable {
 		}
 	}
 	
-	/// The sidebar scope chip that was selected last, restored on the next launch.
+	/// The groups of the app list the user opened, restored on the next launch.
 	///
 	/// Unlike the other settings this one is only read when the sidebar is set up, so changing it does not notify observers.
-	var listFilter: AppListSnapshot.ListFilter {
+	var expandedSections: Set<AppListSnapshot.Section.Kind> {
 		set {
-			UserDefaults.standard.set(newValue.rawValue, forKey: ListFilterKey)
+			UserDefaults.standard.set(newValue.map(\.rawValue).sorted(), forKey: ExpandedSectionsKey)
 		}
 
 		get {
-			// Unknown values (damaged defaults, future versions) fall back to showing everything.
-			AppListSnapshot.ListFilter(rawValue: UserDefaults.standard.integer(forKey: ListFilterKey)) ?? .all
+			// Unknown values (damaged defaults, future versions) are left out.
+			Set((UserDefaults.standard.stringArray(forKey: ExpandedSectionsKey) ?? []).compactMap(AppListSnapshot.Section.Kind.init(rawValue:)))
 		}
 	}
 

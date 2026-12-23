@@ -29,7 +29,7 @@ private func app(_ name: String, remote: String? = nil) -> App {
 
 @MainActor
 final class RedesignListModelTest: XCTestCase {
-	private let keys = ["SortOptionsKey", "ShowUnsupportedUpdatesKey", "IncludeAppsWithLimitedSupportKey", "ShowInstalledUpdatesKey", "ShowIgnoredUpdatesKey", "ListFilterKey", "SkippedVersionsKey"]
+	private let keys = ["SortOptionsKey", "ShowUnsupportedUpdatesKey", "IncludeAppsWithLimitedSupportKey", "ShowInstalledUpdatesKey", "ShowIgnoredUpdatesKey", "ExpandedSectionsKey", "SkippedVersionsKey"]
 	private var previous = [Any?]()
 	private var status = AppListModel.ScanStatus(isChecking: false, lastOutcome: nil, lastCheck: nil, summary: .neverChecked)
 
@@ -92,17 +92,71 @@ final class RedesignListModelTest: XCTestCase {
 		XCTAssertNil(model.selectedApp)
 	}
 
-	func testFilterPersists() {
+	func testUpdatesAreAlwaysInSightAndOtherGroupsStartClosed() {
 		let model = makeModel()
-		model.filter = .updates
-		XCTAssertEqual(AppListSettings.shared.listFilter, .updates)
-		XCTAssertEqual(makeModel().filter, .updates)
+		for kind in AppListSnapshot.Section.Kind.allCases {
+			XCTAssertEqual(model.isExpanded(kind), kind.isUpdates, kind.rawValue)
+		}
+		model.toggle(.install)
+		XCTAssertTrue(model.isExpanded(.install), "updates cannot be hidden by accident")
 	}
 
-	func testInstalledFilterFallsBackToAllWhenHidden() {
-		AppListSettings.shared.listFilter = .installed
-		UserDefaults.standard.set(false, forKey: "ShowInstalledUpdatesKey")
-		XCTAssertEqual(makeModel().filter, .all)
+	func testOpenGroupsPersist() {
+		let model = makeModel()
+		model.toggle(.outdated)
+		XCTAssertTrue(makeModel().isExpanded(.outdated))
+		model.toggle(.outdated)
+		XCTAssertFalse(makeModel().isExpanded(.outdated))
+	}
+
+	func testSearchLooksIntoClosedGroupsWithoutOpeningThem() {
+		let model = makeModel()
+		model.receive([app("Alpha")])
+		XCTAssertFalse(model.isExpanded(.installed))
+		model.query = "Alp"
+		XCTAssertTrue(model.isExpanded(.installed))
+		model.query = ""
+		XCTAssertFalse(model.isExpanded(.installed))
+	}
+
+	/// The menu bar and notifications select apps that may be in a closed group.
+	func testSelectingAnAppOpensItsGroup() {
+		let model = makeModel()
+		model.receive([app("Alpha"), app("Beta", remote: "2.0")])
+		model.select(app("Alpha").identifier)
+		XCTAssertEqual(model.selectedApp?.name, "Alpha")
+		XCTAssertTrue(model.isExpanded(.installed))
+	}
+
+	/// The group tells who installs an update, so every kind of update needs its own.
+	func testUpdatesAreGroupedByWhoInstallsThem() {
+		func update(_ name: String, _ source: App.Source, _ action: App.Update.Action) -> App {
+			let bundle = App.Bundle(version: Version(versionNumber: "1.0", buildNumber: nil), name: name, bundleIdentifier: "com.example.groups.\(name.lowercased())", fileURL: URL(fileURLWithPath: "/Applications/\(name).app"), source: source)
+			return App(bundle: bundle, update: .success(App.Update(app: bundle, remoteVersion: Version(versionNumber: "2.0", buildNumber: nil), minimumOSVersion: nil, source: source, date: nil, releaseNotes: nil, updateAction: action)), isIgnored: false)
+		}
+		let external = App.Update.Action.external(label: "", block: { _ in })
+		let model = makeModel()
+		model.receive([update("Page", .github, external), update("Own", .vendor, external), update("Store", .appStore, external), update("Cask", .homebrew, .builtIn { _, _ in }), update("Feed", .sparkle, .builtIn { _, _ in })])
+		XCTAssertEqual(model.sections.map(\.kind), [.install, .appStore, .inApp, .web])
+		XCTAssertEqual(model.sections.map { $0.rows.map(\.name) }, [["Cask", "Feed"], ["Store"], ["Own"], ["Page"]])
+	}
+
+	func testTitleNeverClaimsMoreThanTheCheckFound() {
+		func titles(_ summary: UpdateSummaryState, _ count: Int = 0, checking: Bool = false, outcome: UpdateCheckOutcome? = .success, lastCheck: Date? = Date()) -> (title: String, subtitle: String) {
+			AppListModel.titles(for: .init(isChecking: checking, lastOutcome: outcome, lastCheck: lastCheck, summary: summary), updateCount: count)
+		}
+		let upToDate = titles(.upToDate).title
+		XCTAssertTrue(titles(.updatesAvailable(count: 8), 8).title.contains("8"))
+		XCTAssertNotEqual(titles(.updatesAvailable(count: 1), 1).title, titles(.updatesAvailable(count: 8), 8).title)
+		// Known updates stay in sight during a check, and the second line says that it runs.
+		XCTAssertTrue(titles(.checking, 8, checking: true).title.contains("8"))
+		XCTAssertEqual(titles(.checking, 8, checking: true).subtitle, UpdateSummaryState.checking.text)
+		for other in [UpdateSummaryState.checking, .neverChecked, .noUpdates(probablyOutdated: 3), .hiddenUpdates(count: 2), .partial(failedApps: 1), .failed(failedApps: 4), .nothingToCheck] {
+			XCTAssertNotEqual(titles(other).title, upToDate)
+		}
+		// Problems are named even if there was a check before.
+		XCTAssertEqual(titles(.partial(failedApps: 1), outcome: .partial(failedApps: 1)).subtitle, UpdateSummaryState.partial(failedApps: 1).text)
+		XCTAssertEqual(titles(.failed(failedApps: 4), outcome: .failed(failedApps: 4)).subtitle, UpdateSummaryState.failed(failedApps: 4).text)
 	}
 
 	func testUpToDateOnlyAfterSuccessfulCheck() {
@@ -116,19 +170,17 @@ final class RedesignListModelTest: XCTestCase {
 		XCTAssertNil(model.emptyState)
 	}
 
-	/// Apps whose check failed have a section of their own. Apps without anything to check stay with the installed ones.
+	/// Apps whose check failed have a section of their own, and so have apps without anything to check.
 	func testFailedChecksHaveTheirOwnSection() throws {
 		func failing(_ name: String, _ error: LatestError) -> App { App(bundle: bundle(name), update: .failure(error), isIgnored: false) }
 		let model = makeModel()
 		status.summary = .updatesAvailable(count: 1)
 		status.lastOutcome = .partial(failedApps: 1)
 		model.receive([app("Alpha", remote: "2.0"), failing("Beta", .updateInfoUnavailable), app("Gamma"), failing("Delta", .notManagedByHomebrew)])
-		XCTAssertEqual(model.sections.map { $0.rows.map(\.name) }, [["Alpha"], ["Beta"], ["Delta", "Gamma"]])
-		XCTAssertEqual(model.sections.map(\.isFailed), [false, true, false])
+		XCTAssertEqual(model.sections.map { $0.rows.map(\.name) }, [["Alpha"], ["Beta"], ["Gamma"], ["Delta"]])
+		XCTAssertEqual(model.sections.map(\.isFailed), [false, true, false, false])
 		XCTAssertEqual(model.sections[1].rows.first?.errorText, LatestError.updateInfoUnavailable.localizedDescription)
 		XCTAssertTrue(model.statusText.contains(UpdateSummaryState.partial(failedApps: 1).text))
-		model.filter = .updates
-		XCTAssertEqual(names(model), ["Alpha"])
 	}
 
 	/// A skipped version is no update any more, but the app stays in the list and the skip can be undone.
@@ -143,9 +195,6 @@ final class RedesignListModelTest: XCTestCase {
 		XCTAssertFalse(row.updateAvailable)
 		XCTAssertEqual(row.version, "1.0")
 		XCTAssertEqual(row.note?.contains("2.0"), true)
-		model.filter = .updates
-		XCTAssertEqual(names(model), [])
-		model.filter = .all
 		model.unskipVersion(of: alpha)
 		XCTAssertEqual(model.sections.map { $0.rows.map(\.name) }, [["Alpha"], ["Beta"]])
 	}
@@ -153,7 +202,7 @@ final class RedesignListModelTest: XCTestCase {
 
 @MainActor
 final class RedesignSelectionTest: XCTestCase {
-	private let keys = ["ShowUnsupportedUpdatesKey", "IncludeAppsWithLimitedSupportKey", "ShowInstalledUpdatesKey", "ListFilterKey", "SortOptionsKey"]
+	private let keys = ["ShowUnsupportedUpdatesKey", "IncludeAppsWithLimitedSupportKey", "ShowInstalledUpdatesKey", "ExpandedSectionsKey", "SortOptionsKey"]
 	private var previous = [Any?]()
 
 	override func setUp() async throws {

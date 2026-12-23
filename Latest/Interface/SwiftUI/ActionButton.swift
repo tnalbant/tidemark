@@ -30,11 +30,13 @@ struct ActionButton: View {
 	struct Inputs: Equatable {
 		let identifier: App.Bundle.Identifier
 		let updateAvailable: Bool
+		let usesBuiltInUpdater: Bool
 		let releaseNotesCacheKey: String
 
 		init(_ app: App) {
 			self.identifier = app.identifier
 			self.updateAvailable = app.updateAvailable
+			self.usesBuiltInUpdater = app.usesBuiltInUpdater
 			self.releaseNotesCacheKey = app.releaseNotesCacheKey
 		}
 	}
@@ -60,6 +62,8 @@ struct ActionButton: View {
 
 	@ViewBuilder private var content: some View {
 		switch self.state {
+		case .update where !self.prominent && !self.app.usesBuiltInUpdater:
+			self.linkButton
 		case .update:
 			self.capsule(self.app.shortUpdateTitle)
 				.help(self.externalHint)
@@ -105,6 +109,20 @@ struct ActionButton: View {
 		.accessibilityLabel(NSLocalizedString("CancelUpdateAccessibilityLabel", value: "Cancel update", comment: "Accessibility label of the progress button of a running update. Clicking it cancels the update."))
 		.accessibilityValue(value)
 		.accessibilityHint(hint)
+	}
+
+	/// Leads out of Tidemark to where the update is. The group of the list says where that is.
+	private var linkButton: some View {
+		Button { self.model?.perform(self.app) } label: {
+			Image(systemName: "arrow.up.forward")
+				.font(.system(size: 12, weight: .semibold))
+				.foregroundStyle(Color(nsColor: Theme.Color.secondaryText))
+				.frame(width: 28, height: 26)
+				.contentShape(.rect)
+		}
+		.buttonStyle(.plain)
+		.help(self.externalHint)
+		.accessibilityLabel(self.app.updateTitle)
 	}
 
 	@ViewBuilder private func capsule(_ title: String) -> some View {

@@ -36,7 +36,7 @@ private func app(_ name: String, builtIn: (() -> Void)? = nil, external: Bool = 
 
 @MainActor
 final class SelectiveUpdateTests: XCTestCase {
-	private let keys = ["SortOptionsKey", "ShowUnsupportedUpdatesKey", "IncludeAppsWithLimitedSupportKey", "ShowInstalledUpdatesKey", "ShowIgnoredUpdatesKey", "ListFilterKey", "SkippedVersionsKey"]
+	private let keys = ["SortOptionsKey", "ShowUnsupportedUpdatesKey", "IncludeAppsWithLimitedSupportKey", "ShowInstalledUpdatesKey", "ShowIgnoredUpdatesKey", "ExpandedSectionsKey", "SkippedVersionsKey"]
 	private var previous = [Any?]()
 	private var provider = StubProvider()
 	private var status = AppListModel.ScanStatus(isChecking: false, lastOutcome: nil, lastCheck: nil, summary: .neverChecked)

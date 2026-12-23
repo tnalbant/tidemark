@@ -254,7 +254,7 @@ final class AppListFilterRegressionTest: XCTestCase {
 		)
 	}
 
-	func testScopeFiltersSeparateUpdatesFromInstalledApps() {
+	func testGroupsSeparateUpdatesFromInstalledApps() {
 		let defaults = UserDefaults.standard
 		let keys = ["ShowUnsupportedUpdatesKey", "IncludeAppsWithLimitedSupportKey", "ShowInstalledUpdatesKey", "ShowIgnoredUpdatesKey"]
 		let previous = keys.map { defaults.object(forKey: $0) }
@@ -282,23 +282,11 @@ final class AppListFilterRegressionTest: XCTestCase {
 		let updatableApp = App(bundle: updateBundle, update: .success(update), isIgnored: false)
 		let installedApp = App(bundle: bundle(name: "Filter Installed", version: "3.0"), update: nil, isIgnored: false)
 
-		let updatesSnapshot = AppListSnapshot(withApps: [updatableApp, installedApp], filterQuery: nil, filter: .updates)
-		XCTAssertEqual(updatesSnapshot.entries.compactMap { snapshot -> App? in
-			if case .app(let app) = snapshot { return app }
-			return nil
-		}, [updatableApp])
-
-		let installedSnapshot = AppListSnapshot(withApps: [updatableApp, installedApp], filterQuery: nil, filter: .installed)
-		XCTAssertEqual(installedSnapshot.entries.compactMap { snapshot -> App? in
-			if case .app(let app) = snapshot { return app }
-			return nil
-		}, [installedApp])
-
-		let allSnapshot = AppListSnapshot(withApps: [updatableApp, installedApp], filterQuery: nil)
-		XCTAssertEqual(allSnapshot.entries.compactMap { snapshot -> App? in
-			if case .app(let app) = snapshot { return app }
-			return nil
-		}.count, 2)
+		let snapshot = AppListSnapshot(withApps: [installedApp, updatableApp], filterQuery: nil)
+		XCTAssertEqual(snapshot.entries, [
+			.section(.init(kind: .install, numberOfApps: 1)), .app(updatableApp),
+			.section(.init(kind: .installed, numberOfApps: 1)), .app(installedApp)
+		])
 	}
 }
 

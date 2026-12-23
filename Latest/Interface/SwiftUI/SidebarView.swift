@@ -18,9 +18,8 @@ struct SidebarView: View {
 	var body: some View {
 		VStack(alignment: .leading, spacing: 10) {
 			self.header
-			self.searchField
-			self.filterPicker
 			self.actionBar
+			self.searchField
 			if let state = self.model.emptyState {
 				EmptyListView(state: state) { self.model.performEmptyStateAction() }
 					.frame(maxWidth: .infinity, maxHeight: .infinity)
@@ -28,7 +27,7 @@ struct SidebarView: View {
 				self.list
 			}
 		}
-		.padding(.top, 4)
+		.padding(.top, -6)
 		.defaultFocus(self.$focus, .list)
 		.tint(Color(nsColor: Theme.Color.accent))
 		.onChange(of: self.model.searchFocusRequest) { self.focus = .search }
@@ -37,12 +36,13 @@ struct SidebarView: View {
 	private var header: some View {
 		HStack(spacing: 8) {
 			VStack(alignment: .leading, spacing: 1) {
-				Text(NSLocalizedString("SidebarTitle", value: "Updates", comment: "Large title above the app list."))
-					.font(.system(size: 26, weight: .bold))
+				Text(self.model.title)
+					.font(.system(size: 24, weight: .bold))
+					.monospacedDigit()
 					.lineLimit(1)
-					.minimumScaleFactor(0.7)
+					.minimumScaleFactor(0.65)
 					.accessibilityAddTraits(.isHeader)
-				Text(self.model.overview.isChecking ? self.model.overview.headline : self.model.overview.lastCheck ?? self.model.overview.headline)
+				Text(self.model.subtitle)
 					.font(.system(size: 11.5))
 					.foregroundStyle(.secondary)
 					.lineLimit(1)
@@ -82,7 +82,8 @@ struct SidebarView: View {
 			.help(NSLocalizedString("CheckForUpdatesToolbarItemToolTip", value: "Check for Updates", comment: "Tool tip of a toolbar button that checks for updates"))
 			.accessibilityLabel(NSLocalizedString("CheckForUpdatesToolbarItemToolTip", value: "Check for Updates", comment: "Tool tip of a toolbar button that checks for updates"))
 		}
-		.padding(.horizontal, 16)
+		.padding(.leading, 18)
+		.padding(.trailing, 14)
 	}
 
 	private var searchField: some View {
@@ -112,29 +113,18 @@ struct SidebarView: View {
 		.padding(.horizontal, 14)
 	}
 
-	private var filterPicker: some View {
-		Picker(NSLocalizedString("ListFilterAccessibilityLabel", value: "Show apps", comment: "Accessible name of the sidebar list filter."), selection: self.$model.filter) {
-			ForEach(AppListSnapshot.ListFilter.allCases, id: \.self) { filter in
-				Text(filter.title).tag(filter)
-			}
-		}
-		.pickerStyle(.segmented)
-		.labelsHidden()
-		.controlSize(.large)
-		.padding(.horizontal, 14)
-	}
-
 	private var list: some View {
 		ScrollViewReader { proxy in
 			List(selection: self.$model.selectedIDs) {
 				ForEach(self.model.sections) { section in
 					Section {
-						ForEach(section.rows) { row in
-							self.row(row, in: section)
+						if self.model.isExpanded(section.kind) {
+							ForEach(section.rows) { self.row($0) }
 						}
 					} header: {
 						self.header(of: section)
 					}
+					.listSectionSeparator(.hidden)
 				}
 			}
 			.listStyle(.plain)
@@ -178,101 +168,128 @@ struct SidebarView: View {
 		}
 	}
 
-	private func header(of section: ListSection) -> some View {
-		HStack(spacing: 10) {
-			Text("\(section.title) · \(section.rows.count)")
-				.lineLimit(1)
-			Spacer(minLength: 4)
-			if section.isFailed {
-				Button(NSLocalizedString("RetryCheckAction", value: "Try Again", comment: "Button next to the apps that could not be checked. It checks for updates again.")) { self.model.checkForUpdates() }
-					.buttonStyle(.plain)
-					.foregroundStyle(Color(nsColor: Theme.Color.accentText))
+	@ViewBuilder private func header(of section: ListSection) -> some View {
+		HStack(spacing: 8) {
+			if section.kind.isCollapsible {
+				self.groupToggle(section)
+			} else {
+				Text("\(section.title) · \(section.rows.count)")
+					.font(.system(size: 11.5, weight: .semibold))
+					.foregroundStyle(.secondary)
 					.lineLimit(1)
-					.fixedSize()
-					.disabled(self.model.isChecking)
+				Spacer(minLength: 4)
+				if section.kind == .appStore {
+					self.headerLink(NSLocalizedString("OpenAppStoreLink", value: "Open App Store", comment: "Link next to the group of App Store updates. It opens the App Store's updates page."), symbol: "arrow.up.forward") { self.model.openAppStoreUpdates() }
+						.help(NSLocalizedString("AppStoreUpdatesToolTip", value: "Open the updates page of the App Store, where these apps are updated", comment: "Tool tip of the button that opens the App Store's updates page."))
+				}
 			}
 		}
-		.font(.system(size: 11.5, weight: .semibold))
+		.padding(.horizontal, 10)
+		.padding(.top, section.kind.isCollapsible ? 2 : 4)
+		.padding(.bottom, 2)
+	}
+
+	/// Opens and closes a group. The whole line reacts, also around the link in it.
+	private func groupToggle(_ section: ListSection) -> some View {
+		let isExpanded = self.model.isExpanded(section.kind)
+		let toggle = { withAnimation(.snappy(duration: 0.2)) { self.model.toggle(section.kind) } }
+		return HStack(spacing: 8) {
+			Button(action: toggle) {
+				Text(section.title)
+					.font(.system(size: 13, weight: .semibold))
+					.foregroundStyle(Color(nsColor: Theme.Color.text))
+					.lineLimit(1)
+					.frame(maxWidth: .infinity, minHeight: 26, alignment: .leading)
+					.contentShape(.rect)
+			}
+			.accessibilityLabel("\(section.title), \(section.rows.count)")
+			.accessibilityValue(isExpanded ? NSLocalizedString("GroupExpanded", value: "expanded", comment: "Spoken state of an open group in the app list.") : NSLocalizedString("GroupCollapsed", value: "collapsed", comment: "Spoken state of a closed group in the app list."))
+			if section.isFailed && isExpanded {
+				self.headerLink(NSLocalizedString("RetryCheckAction", value: "Try Again", comment: "Button next to the apps that could not be checked. It checks for updates again.")) { self.model.checkForUpdates() }
+					.disabled(self.model.isChecking)
+			}
+			Button(action: toggle) {
+				HStack(spacing: 6) {
+					Text("\(section.rows.count)").font(.system(size: 12)).monospacedDigit()
+					Image(systemName: "chevron.right")
+						.font(.system(size: 10, weight: .bold))
+						.rotationEffect(.degrees(isExpanded ? 90 : 0))
+				}
+				.foregroundStyle(Color(nsColor: Theme.Color.secondaryText))
+				.frame(minHeight: 26)
+				.contentShape(.rect)
+			}
+			.accessibilityHidden(true)
+		}
+		.buttonStyle(.plain)
+		// A search opens every group by itself.
+		.disabled(!self.model.query.isEmpty)
+	}
+
+	private func headerLink(_ title: String, symbol: String? = nil, action: @escaping () -> Void) -> some View {
+		Button(action: action) {
+			HStack(spacing: 4) {
+				Text(title)
+				if let symbol { Image(systemName: symbol).font(.system(size: 9.5, weight: .bold)).accessibilityHidden(true) }
+			}
+			.font(.system(size: 11.5, weight: .semibold))
+			.foregroundStyle(Color(nsColor: Theme.Color.accentText))
+			.lineLimit(1)
+			.fixedSize()
+			.contentShape(.rect)
+		}
+		.buttonStyle(.plain)
 	}
 
 	// MARK: - Action bar
 
-	/// The commands for several apps at once. It is only there when there is something to do.
+	/// The main command of the window. It is only there when there is something to do.
 	@ViewBuilder private var actionBar: some View {
-		if self.model.canCancelAll || self.model.canUpdateSelected || self.model.canUpdateAll || self.model.appStoreUpdateCount > 0 {
-			ViewThatFits(in: .horizontal) {
-				self.actionButtons(shortTitles: false)
-				self.actionButtons(shortTitles: true)
+		if self.model.canCancelAll || self.model.canUpdateSelected || self.model.canUpdateAll {
+			HStack(spacing: 8) {
+				if self.model.canCancelAll {
+					BarButton(title: NSLocalizedString("CancelAllUpdatesAction", value: "Cancel All", comment: "Button that cancels all running and waiting updates."), isProminent: false) { self.model.cancelAll() }
+						.help(NSLocalizedString("CancelAllUpdatesHelp", value: "Stops all updates that are not being installed yet", comment: "Tool tip of the button that cancels all updates."))
+				}
+				if self.model.canUpdateSelected {
+					BarButton(title: self.updateSelectedTitle(self.model.selectedUpdatableCount), isProminent: true) { DispatchQueue.main.async { self.model.updateSelected() } }
+						.help(NSLocalizedString("UpdateSelectedToolTip", value: "Update only the selected apps", comment: "Tool tip of the button that updates only the selected apps."))
+				} else if self.model.canUpdateAll {
+					BarButton(title: self.updateAllTitle, isProminent: true) { DispatchQueue.main.async { self.model.updateAll() } }
+						.help(NSLocalizedString("UpdateAllToolbarItemToolTip", value: "Update all Apps", comment: "Tool tip of a toolbar button that performs updates for all apps with update available"))
+				}
 			}
 			.padding(.horizontal, 14)
 		}
 	}
 
-	private func actionButtons(shortTitles: Bool) -> some View {
-		HStack(spacing: 8) {
-			if self.model.canCancelAll {
-				BarButton(title: NSLocalizedString("CancelAllUpdatesAction", value: "Cancel All", comment: "Button that cancels all running and waiting updates."), isProminent: false) { self.model.cancelAll() }
-					.help(NSLocalizedString("CancelAllUpdatesHelp", value: "Stops all updates that are not being installed yet", comment: "Tool tip of the button that cancels all updates."))
-			}
-			if self.model.canUpdateSelected {
-				BarButton(title: self.updateSelectedTitle(self.model.selectedUpdatableCount, short: shortTitles), isProminent: true) { DispatchQueue.main.async { self.model.updateSelected() } }
-					.help(NSLocalizedString("UpdateSelectedToolTip", value: "Update only the selected apps", comment: "Tool tip of the button that updates only the selected apps."))
-			} else if self.model.canUpdateAll {
-				BarButton(title: shortTitles ? self.shortUpdateAllTitle : self.updateAllTitle, isProminent: true) { DispatchQueue.main.async { self.model.updateAll() } }
-					.help(NSLocalizedString("UpdateAllToolbarItemToolTip", value: "Update all Apps", comment: "Tool tip of a toolbar button that performs updates for all apps with update available"))
-			}
-			if self.model.appStoreUpdateCount > 0 {
-				BarButton(title: self.appStoreUpdatesTitle(short: true), isProminent: false) { self.model.openAppStoreUpdates() }
-					.help(NSLocalizedString("AppStoreUpdatesToolTip", value: "Open the updates page of the App Store, where these apps are updated", comment: "Tool tip of the button that opens the App Store's updates page."))
-			}
-		}
+	private func updateSelectedTitle(_ count: Int) -> String {
+		String(format: NSLocalizedString("UpdateSelectedCount", value: "Update Selected (%d)", comment: "Button that updates only the selected apps. The placeholder is the number of apps that can be updated."), count)
 	}
 
-	private func appStoreUpdatesTitle(short: Bool) -> String {
-		let count = self.model.appStoreUpdateCount
-		if short {
-			return String(format: NSLocalizedString("AppStoreUpdatesShortCount", value: "App Store (%d)", comment: "Short title of the button that opens the App Store's updates page in a narrow sidebar. The placeholder is the number of App Store updates."), count)
-		}
-		return String(format: NSLocalizedString("AppStoreUpdatesCount", value: "Update in App Store (%d)", comment: "Button that opens the App Store's updates page. The placeholder is the number of App Store updates."), count)
-	}
-
-	private var shortUpdateAllTitle: String {
-		String(format: NSLocalizedString("UpdateAllShortCount", value: "All (%d)", comment: "Short title of the Update All button in a narrow sidebar. The placeholder is the number of apps."), self.model.updatableCount)
-	}
-
-	private func updateSelectedTitle(_ count: Int, short: Bool = false) -> String {
-		if short {
-			return String(format: NSLocalizedString("UpdateSelectedShortCount", value: "Selected (%d)", comment: "Short title of the Update Selected button in a narrow sidebar. The placeholder is the number of apps that can be updated."), count)
-		}
-		return String(format: NSLocalizedString("UpdateSelectedCount", value: "Update Selected (%d)", comment: "Button that updates only the selected apps. The placeholder is the number of apps that can be updated."), count)
-	}
-
+	/// The number says how many updates the button installs, which can be fewer than there are.
 	private var updateAllTitle: String {
-		if self.model.updatableCount >= self.model.pendingUpdateCount {
-			return String(format: NSLocalizedString("MenuBarUpdateAllCount", value: "Update All (%d)", comment: "Menu bar action to update all apps. The placeholder is the number of apps."), self.model.updatableCount)
+		guard self.model.updatableCount > 1 else {
+			return NSLocalizedString("UpdateOneApp", value: "Update 1 App", comment: "Title of the main button when Tidemark can install one update.")
 		}
-		return String(format: NSLocalizedString("UpdateSomeAppsCount", value: "Update %d Apps", comment: "Toolbar button title shown when only some apps can be updated inside Latest. The placeholder is the number of apps."), self.model.updatableCount)
+		return String(format: NSLocalizedString("UpdateSomeAppsCount", value: "Update %d Apps", comment: "Title of the main button. The placeholder is the number of updates Tidemark can install, which is at least 2."), self.model.updatableCount)
 	}
 
-	private func row(_ row: AppRow, in section: ListSection) -> some View {
+	private func row(_ row: AppRow) -> some View {
 		let isSelected = self.model.selectedIDs.contains(row.id)
-		let isFirst = section.rows.first?.id == row.id && !isSelected
-		let isLast = section.rows.last?.id == row.id
-		let shape = UnevenRoundedRectangle(topLeadingRadius: isFirst ? 14 : 0, bottomLeadingRadius: isLast && !isSelected ? 14 : 0, bottomTrailingRadius: isLast && !isSelected ? 14 : 0, topTrailingRadius: isFirst ? 14 : 0)
 		return AppRowView(row: row, query: self.model.query)
 			.tag(row.id)
 			.id(row.id)
-			.listRowSeparator(isLast ? .hidden : .visible, edges: .bottom)
-			.listRowSeparator(.hidden, edges: .top)
-			// The selected row paints a soft tint over the whole system highlight; the row text has
-			// fixed colors that stay readable on it.
+			.listRowSeparator(.hidden)
+			// The row paints its own soft highlight; the text has fixed colors that stay readable on it.
 			.listRowBackground(
-				shape.fill(Color(nsColor: Theme.Color.surface).opacity(isSelected ? 1 : 0.75))
-					.overlay(shape.fill(Color(nsColor: Theme.Color.accentSoft)).opacity(isSelected ? 1 : 0))
-					.padding(.horizontal, isSelected ? 0 : 8)
-					.padding(.vertical, isSelected ? -3 : 0)
+				RoundedRectangle(cornerRadius: 10, style: .continuous)
+					.fill(Color(nsColor: Theme.Color.accentSoft))
+					.opacity(isSelected ? 1 : 0)
+					.padding(.horizontal, 8)
+					.background(SystemHighlightRemover())
 			)
-			.listRowInsets(EdgeInsets(top: 2, leading: 8, bottom: 2, trailing: 8))
+			.listRowInsets(EdgeInsets(top: 2, leading: 10, bottom: 2, trailing: 8))
 			.swipeActions(edge: .leading) {
 				Button(NSLocalizedString("OpenAction", comment: "Action to open a given app."), systemImage: "arrow.up.forward.app") { self.model.open(row.app) }
 				Button(NSLocalizedString("RevealAction", comment: "Revea in Finder Row action"), systemImage: "finder") { self.model.reveal(row.app) }
@@ -326,16 +343,41 @@ private struct BarButton: View {
 	var body: some View {
 		Button(action: self.action) {
 			Text(self.title)
-				.font(.system(size: 12.5, weight: .semibold))
+				.font(.system(size: 13, weight: .semibold))
 				.lineLimit(1)
-				.fixedSize()
+				.minimumScaleFactor(0.75)
 				.foregroundStyle(Color(nsColor: self.isProminent ? Theme.Color.onAccent : Theme.Color.accentText))
 				.padding(.horizontal, 12)
-				.padding(.vertical, 6)
+				.padding(.vertical, 8)
 				.frame(maxWidth: .infinity)
 				.background(Color(nsColor: self.isProminent ? Theme.Color.accent : Theme.Color.raisedSurface), in: .capsule)
 				.contentShape(.capsule)
 		}
 		.buttonStyle(.plain)
 	}
+}
+
+/// Turns off the table's own selection highlight, which fills the whole width in the system accent color.
+///
+/// SwiftUI has no way to change it. The view sits in the background of a row and finds the table around it.
+private struct SystemHighlightRemover: NSViewRepresentable {
+	final class Finder: NSView {
+		override func viewDidMoveToWindow() {
+			super.viewDidMoveToWindow()
+			var view = self.superview
+			while let current = view {
+				if let table = current as? NSTableView {
+					if table.selectionHighlightStyle != .none { table.selectionHighlightStyle = .none }
+					return
+				}
+				view = current.superview
+			}
+		}
+
+		// Clicks belong to the row.
+		override func hitTest(_ point: NSPoint) -> NSView? { nil }
+	}
+
+	func makeNSView(context: Context) -> Finder { Finder() }
+	func updateNSView(_ view: Finder, context: Context) {}
 }

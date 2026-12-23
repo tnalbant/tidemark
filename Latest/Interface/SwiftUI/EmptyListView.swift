@@ -53,11 +53,6 @@ struct EmptyListView: View {
 				title = NSLocalizedString("NoSearchResultsTitle", value: "No matching apps", comment: "Empty state title when an app search has no results.")
 				message = String.localizedStringWithFormat(NSLocalizedString("NoSearchResultsQueryDescription", value: "No app matches “%@”. Try a different name or search term.", comment: "Empty state description when an app search has no results. The placeholder is the text that was searched for."), query)
 				button = NSLocalizedString("ClearSearchAction", value: "Clear Search", comment: "Button on the empty search screen that clears the search text.")
-			case .emptyFilter:
-				symbol = "line.3.horizontal.decrease.circle"
-				title = NSLocalizedString("EmptyFilterTitle", value: "No apps in this filter", comment: "Empty state title when the selected list filter has no apps.")
-				message = NSLocalizedString("EmptyFilterDescription", value: "Other filters still list apps. Show all apps to see them.", comment: "Empty state description when the selected list filter has no apps but the full list does.")
-				button = NSLocalizedString("ShowAllAction", value: "Show All", comment: "Button on the empty filter screen that switches back to the full list.")
 			case .checking:
 				symbol = "arrow.triangle.2.circlepath"
 				title = NSLocalizedString("CheckingForUpdatesStatus", value: "Checking for updates…", comment: "Status shown while installed apps are checked for updates.")

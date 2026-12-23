@@ -3,12 +3,6 @@
 /* Title of alert stating that an error occurred during an app update. The placeholder %@ will be replaced with the name of the app. */
 "UpdateErrorAlertTitle" = "%@ güncellenirken bir hata oluştu.";
 
-/* Touch Bar section title for available updates */
-"AvailableSection" = "Mevcut";
-
-/* Table Section Header for available updates */
-"AvailableUpdatesSection" = "Mevcut Güncellemeler";
-
 /* Cancel button in an update dialogue */
 "CancelAction" = "İptal";
 
@@ -24,17 +18,11 @@
 /* Update progress state of extracting the downloaded update */
 "ExtractingUpdateStatus" = "Güncelleme ayıklanıyor";
 
-/* Touch Bar section title for ignored apps */
-"IgnoredSection" = "Yoksayılan";
-
 /* Table Section Header for ignored apps */
 "IgnoredAppsSection" = "Yoksayılan Uygulamalar";
 
 /* Update progress state of initializing an update */
 "InitializingUpdateStatus" = "Başlatılıyor";
-
-/* Touch Bar section title for installed apps */
-"InstalledSection" = "Yüklü";
 
 /* Table Section Header for already installed apps */
 "InstalledAppsSection" = "Yüklü Uygulamalar";
@@ -411,9 +399,6 @@
 
 "EverythingCurrentHeadline" = "Her şey güncel";
 "NothingToCheckHeadline" = "Denetlenecek uygulama yok";
-"ListFilterAll" = "Tümü";
-"ListFilterUpdates" = "Güncellemeler";
-"ListFilterInstalled" = "Yüklü";
 "GeneralChangelogBadge" = "Genel changelog";
 "NewVersionReady" = "Yeni sürüm hazır";
 "VersionCurrent" = "Güncel";
@@ -427,12 +412,8 @@
 /* Erişilebilirlik, boş durumlar ve güncelleme düğmesi ipuçları. */
 "SearchFieldAccessibilityLabel" = "Uygulama ara";
 "SearchFieldAccessibilityHelp" = "Listeyi süzmek için bir uygulama adı yazın.";
-"ListFilterAccessibilityLabel" = "Uygulamaları göster";
 "NoSearchResultsQueryDescription" = "“%@” ile eşleşen uygulama yok. Farklı bir ad veya arama terimi deneyin.";
 "ClearSearchAction" = "Aramayı Temizle";
-"EmptyFilterTitle" = "Bu filtrede uygulama yok";
-"EmptyFilterDescription" = "Diğer filtrelerde hâlâ uygulama var. Görmek için tüm uygulamaları gösterin.";
-"ShowAllAction" = "Tümünü Göster";
 "HiddenUpdatesGenericDescriptionOne" = "Bir uygulamanın güncellemesi var, ancak liste ayarlarınız onu gizliyor.";
 "HiddenUpdatesGenericDescriptionMany" = "%d uygulamanın güncellemesi var, ancak liste ayarlarınız onları gizliyor.";
 "ShowHiddenUpdatesAction" = "Gizli Güncellemeleri Göster";
@@ -516,12 +497,6 @@
 "SelectedNotUpdatableNote" = "Bunlardan %d tanesinin güncellemesini Tidemark kuramıyor.";
 "SelectedNoneUpdatableNote" = "Bunların hiçbirinin güncellemesini Tidemark kuramıyor.";
 
-/* Short title of the Update All button in a narrow sidebar. The placeholder is the number of apps. */
-"UpdateAllShortCount" = "Tümü (%d)";
-
-/* Short title of the Update Selected button in a narrow sidebar. The placeholder is the number of apps that can be updated. */
-"UpdateSelectedShortCount" = "Seçilenler (%d)";
-
 /* Label of the row showing who signed the app. */
 "DetailDeveloperLabel" = "Geliştirici";
 
@@ -602,9 +577,6 @@
 
 /* Table Section Header for apps whose update is snoozed */
 "SnoozedAppsSection" = "Beklemede";
-
-/* Touch Bar section title for apps whose update is snoozed */
-"SnoozedSection" = "Beklemede";
 
 /* Title of the menu that hides an available update for a while. */
 "SnoozeMenu" = "Beklet";
@@ -824,12 +796,6 @@
 /* Tool tip of the button that opens the App Store's updates page. */
 "AppStoreUpdatesToolTip" = "Bu uygulamaların güncellendiği App Store güncellemeler sayfasını aç";
 
-/* Short title of the button that opens the App Store's updates page in a narrow sidebar. The placeholder is the number of App Store updates. */
-"AppStoreUpdatesShortCount" = "App Store (%d)";
-
-/* Button that opens the App Store's updates page. The placeholder is the number of App Store updates. */
-"AppStoreUpdatesCount" = "App Store'da Güncelle (%d)";
-
 /* Label of the row showing whether the App Store installs updates by itself. */
 "AppStoreAutoUpdateTitle" = "App Store otomatik güncellemeleri";
 
@@ -964,3 +930,33 @@
 
 /* Button that opens the settings for automatic installs. */
 "AutoInstallOpenSettings" = "Ayarları Aç…";
+
+/* Title of the group of updates Tidemark installs itself. */
+"InstallableSection" = "Hemen Güncellenebilir";
+
+/* Title of the group of updates the App Store installs. */
+"AppStoreUpdatesSection" = "App Store'da";
+
+/* Title of the group of updates that the apps install themselves once they are open. */
+"InAppSection" = "Kendi İçinden Güncellenir";
+
+/* Title of the group of updates that have to be downloaded from a web page. */
+"WebSection" = "Web'den İndirilir";
+
+/* Large title above the app list when one update is available. */
+"SidebarOneUpdate" = "1 güncelleme";
+
+/* Large title above the app list. The placeholder is the number of available updates, which is at least 2. */
+"SidebarUpdateCount" = "%d güncelleme";
+
+/* Title of the main button when Tidemark can install one update. */
+"UpdateOneApp" = "1 Uygulamayı Güncelle";
+
+/* Link next to the group of App Store updates. It opens the App Store's updates page. */
+"OpenAppStoreLink" = "App Store'u Aç";
+
+/* Spoken state of an open group in the app list. */
+"GroupExpanded" = "açık";
+
+/* Spoken state of a closed group in the app list. */
+"GroupCollapsed" = "kapalı";

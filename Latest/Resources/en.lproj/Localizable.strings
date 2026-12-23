@@ -3,12 +3,6 @@
 /* The source name of apps loaded from the App Store. */
 "AppStoreSource" = "Mac App Store";
 
-/* Touch Bar section title for available updates */
-"AvailableSection" = "Available";
-
-/* Table Section Header for available updates */
-"AvailableUpdatesSection" = "Available Updates";
-
 /* Cancel button in an update dialogue */
 "CancelAction" = "Cancel";
 
@@ -48,17 +42,11 @@
 /* Table Section Header for ignored apps */
 "IgnoredAppsSection" = "Ignored Apps";
 
-/* Touch Bar section title for ignored apps */
-"IgnoredSection" = "Ignored";
-
 /* Update progress state of initializing an update */
 "InitializingUpdateStatus" = "Initializing";
 
 /* Table Section Header for already installed apps */
 "InstalledAppsSection" = "Installed Apps";
-
-/* Touch Bar section title for installed apps */
-"InstalledSection" = "Installed";
 
 /* Update progress state of installing an update */
 "InstallingUpdateStatus" = "Installing";
@@ -438,9 +426,6 @@
 
 "EverythingCurrentHeadline" = "Everything is up to date";
 "NothingToCheckHeadline" = "No apps to check";
-"ListFilterAll" = "All";
-"ListFilterUpdates" = "Updates";
-"ListFilterInstalled" = "Installed";
 "GeneralChangelogBadge" = "General changelog";
 "NewVersionReady" = "New version ready";
 "VersionCurrent" = "Up to date";
@@ -454,12 +439,8 @@
 /* Accessibility, empty states and update-button hints. */
 "SearchFieldAccessibilityLabel" = "Search apps";
 "SearchFieldAccessibilityHelp" = "Type an app name to filter the list.";
-"ListFilterAccessibilityLabel" = "Show apps";
 "NoSearchResultsQueryDescription" = "No app matches “%@”. Try a different name or search term.";
 "ClearSearchAction" = "Clear Search";
-"EmptyFilterTitle" = "No apps in this filter";
-"EmptyFilterDescription" = "Other filters still list apps. Show all apps to see them.";
-"ShowAllAction" = "Show All";
 "HiddenUpdatesGenericDescriptionOne" = "One app has an update, but your app list settings hide it.";
 "HiddenUpdatesGenericDescriptionMany" = "%d apps have updates, but your app list settings hide them.";
 "ShowHiddenUpdatesAction" = "Show Hidden Updates";
@@ -543,12 +524,6 @@
 "SelectedNotUpdatableNote" = "%d of them have no update Tidemark can install.";
 "SelectedNoneUpdatableNote" = "Tidemark can't install an update for any of these.";
 
-/* Short title of the Update All button in a narrow sidebar. The placeholder is the number of apps. */
-"UpdateAllShortCount" = "All (%d)";
-
-/* Short title of the Update Selected button in a narrow sidebar. The placeholder is the number of apps that can be updated. */
-"UpdateSelectedShortCount" = "Selected (%d)";
-
 /* Label of the row showing who signed the app. */
 "DetailDeveloperLabel" = "Developer";
 
@@ -629,9 +604,6 @@
 
 /* Table Section Header for apps whose update is snoozed */
 "SnoozedAppsSection" = "Snoozed";
-
-/* Touch Bar section title for apps whose update is snoozed */
-"SnoozedSection" = "Snoozed";
 
 /* Title of the menu that hides an available update for a while. */
 "SnoozeMenu" = "Snooze";
@@ -851,12 +823,6 @@
 /* Tool tip of the button that opens the App Store's updates page. */
 "AppStoreUpdatesToolTip" = "Open the updates page of the App Store, where these apps are updated";
 
-/* Short title of the button that opens the App Store's updates page in a narrow sidebar. The placeholder is the number of App Store updates. */
-"AppStoreUpdatesShortCount" = "App Store (%d)";
-
-/* Button that opens the App Store's updates page. The placeholder is the number of App Store updates. */
-"AppStoreUpdatesCount" = "Update in App Store (%d)";
-
 /* Label of the row showing whether the App Store installs updates by itself. */
 "AppStoreAutoUpdateTitle" = "App Store automatic updates";
 
@@ -991,3 +957,33 @@
 
 /* Button that opens the settings for automatic installs. */
 "AutoInstallOpenSettings" = "Open Settings…";
+
+/* Title of the group of updates Tidemark installs itself. */
+"InstallableSection" = "Ready to Update";
+
+/* Title of the group of updates the App Store installs. */
+"AppStoreUpdatesSection" = "In the App Store";
+
+/* Title of the group of updates that the apps install themselves once they are open. */
+"InAppSection" = "Update in the App Itself";
+
+/* Title of the group of updates that have to be downloaded from a web page. */
+"WebSection" = "Download from the Web";
+
+/* Large title above the app list when one update is available. */
+"SidebarOneUpdate" = "1 update";
+
+/* Large title above the app list. The placeholder is the number of available updates, which is at least 2. */
+"SidebarUpdateCount" = "%d updates";
+
+/* Title of the main button when Tidemark can install one update. */
+"UpdateOneApp" = "Update 1 App";
+
+/* Link next to the group of App Store updates. It opens the App Store's updates page. */
+"OpenAppStoreLink" = "Open App Store";
+
+/* Spoken state of an open group in the app list. */
+"GroupExpanded" = "expanded";
+
+/* Spoken state of a closed group in the app list. */
+"GroupCollapsed" = "collapsed";
