@@ -1,3 +1,14 @@
+# Tidemark 0.7.1
+
+- Stricter check of downloaded updates: the developer has to be confirmed by a certificate from Apple, and all code inside the app is checked. Automatic updates from GitHub also have to be notarized by Apple.
+- Homebrew updates no longer do nothing silently: Homebrew's list is refreshed first, and Tidemark says so when Homebrew did not change anything.
+- Finds updates it used to miss, for example 1.0.1 for 1.0 (1), dates as versions, and releases that follow a beta. No more permanent update for casks whose second number is not a build number.
+- Every check reads the installed apps from disk again, including apps in subfolders and apps that updated themselves.
+- Apps that could not be checked have their own section with the reason, and are counted in the title.
+- Checking an app no longer answers for its user whether the app may check for updates by itself.
+- iPhone and iPad apps are no longer shown with an invalid signature.
+- Languages without a translation show English texts instead of internal names.
+
 # Tidemark 0.7
 
 The first release under the name Tidemark, a modified version of Latest 0.10.3.

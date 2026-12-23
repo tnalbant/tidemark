@@ -39,7 +39,7 @@ enum UpdateArchiveInspector {
 	/// Disk images are always detached.
 	static func inspect(archive: URL, bundleIdentifier: String, timeout: TimeInterval = 300,
 						workingDirectory: URL = FileManager.default.temporaryDirectory,
-						reader: SignatureReader = CodeSignatureInfo.read(at:)) -> Result<CodeSignatureInfo, InspectionError> {
+						reader: SignatureReader = CodeSignatureInfo.readUpdate(at:)) -> Result<CodeSignatureInfo, InspectionError> {
 		let format = self.format(of: archive)
 		if format == .unsupported { return .failure(.unsupportedFormat) }
 

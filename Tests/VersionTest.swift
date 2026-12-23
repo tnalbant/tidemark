@@ -184,6 +184,47 @@ class VersionTest: XCTestCase {
 	}
 	
 	
+	// MARK: - Regressions
+	
+	/// The parts of a date are separated by a minus, which is not a sign.
+	func testMinusIsNoSign() {
+		self.older(Version(versionNumber: "2024-02-01", buildNumber: nil), Version(versionNumber: "2024-03-01", buildNumber: nil))
+		self.older(Version(versionNumber: "1.0-1", buildNumber: nil), Version(versionNumber: "1.0-2", buildNumber: nil))
+	}
+	
+	func testRevisionOfOneSideIsIgnored() {
+		self.equal(Version(versionNumber: "1.2", buildNumber: nil), Version(versionNumber: "1.2-5", buildNumber: nil))
+		self.equal(Version(versionNumber: "1.2", buildNumber: nil), Version(versionNumber: "1.2+5", buildNumber: nil))
+		self.equal(Version(versionNumber: "1.2", buildNumber: nil), Version(versionNumber: "1.2 (5)", buildNumber: nil))
+	}
+	
+	func testPrereleaseIsOlderThanTheRelease() {
+		for prerelease in ["2.0b1", "2.0a3", "2.0rc2", "2.0beta", "2.0-beta.2", "2.0.0-rc.1", "2.0.0b1", "2.0-dev"] {
+			self.older(Version(versionNumber: prerelease, buildNumber: nil), Version(versionNumber: "2.0", buildNumber: nil))
+		}
+		self.older(Version(versionNumber: "2.0b1", buildNumber: nil), Version(versionNumber: "2.0b2", buildNumber: nil))
+		
+		// Letters that do not name a stage say nothing.
+		self.equal(Version(versionNumber: "1.2.3b456", buildNumber: nil), Version(versionNumber: "1.2.3", buildNumber: nil))
+		self.equal(Version(versionNumber: "1.1.1a", buildNumber: nil), Version(versionNumber: "1.1.1", buildNumber: nil))
+	}
+	
+	func testNumberAfterZeroCounts() {
+		self.older(Version(versionNumber: "1.2", buildNumber: nil), Version(versionNumber: "1.2.0.1", buildNumber: nil))
+		self.equal(Version(versionNumber: "1.2", buildNumber: nil), Version(versionNumber: "1.2.0.0", buildNumber: nil))
+	}
+	
+	func testUnusualStringsDoNotCrash() {
+		for string in ["", " ", "-", "+", "½", "1.²", "🍺", "99999999999999999999999999", "1..2", "v", "1.2\u{0}3", "一.二"] {
+			let version = Version(versionNumber: string, buildNumber: string)
+			_ = version < Version(versionNumber: "1.0", buildNumber: "1")
+			_ = version.isEmpty
+			_ = version.sanitize(with: version)
+		}
+		self.older(Version(versionNumber: "1.2", buildNumber: nil), Version(versionNumber: "99999999999999999999999999", buildNumber: nil))
+	}
+	
+	
     // MARK: - Helper Methods
     
     private func older(_ v1: Version, _ v2: Version) {

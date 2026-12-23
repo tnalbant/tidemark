@@ -72,12 +72,12 @@ extension UpdateSummaryState {
 		case .neverChecked:
 			return NSLocalizedString("NoUpdateChecksYet", value: "No update check has run yet", comment: "Status before the first update check.")
 		case .updatesAvailable(let count):
-			let format = NSLocalizedString("NumberOfUpdatesAvailable", comment: "number of updates available")
+			let format = NSLocalizedString("NumberOfUpdatesAvailable", value: "%d updates available", comment: "number of updates available")
 			return String.localizedStringWithFormat(format, count)
 		case .upToDate:
 			return NSLocalizedString("EverythingCurrentHeadline", value: "Everything is up to date", comment: "Large sidebar headline when no updates are available.")
 		case .hiddenUpdates(let count):
-			let format = NSLocalizedString("HiddenUpdatesHeadline", comment: "Summary when updates exist that the current list settings hide. The placeholder is the number of updates.")
+			let format = NSLocalizedString("HiddenUpdatesHeadline", value: "%d updates hidden by filters", comment: "Summary when updates exist that the current list settings hide. The placeholder is the number of updates.")
 			return String.localizedStringWithFormat(format, count)
 		case .partial(let failedApps):
 			let format = NSLocalizedString("ScanPartialStatus", value: "%d apps could not be checked", comment: "Status for a partial update check. The placeholder is the number of failed apps.")
@@ -86,6 +86,19 @@ extension UpdateSummaryState {
 			return NSLocalizedString("ScanFailedStatus", value: "Update check failed", comment: "Status when no app could be checked successfully.")
 		case .nothingToCheck:
 			return NSLocalizedString("NothingToCheckHeadline", value: "No apps to check", comment: "Summary when the last update check had no apps to check.")
+		}
+	}
+
+	/// How many apps the last check could not check, when the state itself is about something else.
+	///
+	/// Found updates must not hide that the picture is incomplete.
+	func failureNote(for outcome: UpdateCheckOutcome?) -> String? {
+		guard let outcome, outcome.failedAppCount > 0 else { return nil }
+		switch self {
+		case .updatesAvailable, .hiddenUpdates:
+			return UpdateSummaryState.partial(failedApps: outcome.failedAppCount).text
+		case .checking, .neverChecked, .upToDate, .partial, .failed, .nothingToCheck:
+			return nil
 		}
 	}
 

@@ -73,6 +73,16 @@ final class UpdateSummaryStateTest: XCTestCase {
 		XCTAssertFalse(state(.failed(failedApps: 7)).isUpToDate)
 	}
 
+	/// Updates that were found must not hide that some apps could not be checked.
+	func testFailedChecksAreNamedNextToUpdates() {
+		let partial = UpdateCheckOutcome.partial(failedApps: 6)
+		XCTAssertEqual(state(partial, visible: 10).failureNote(for: partial), UpdateSummaryState.partial(failedApps: 6).text)
+		XCTAssertNotNil(state(partial, hidden: 1).failureNote(for: partial))
+		XCTAssertNil(state(partial).failureNote(for: partial), "The state says it already")
+		XCTAssertNil(state(.success, visible: 10).failureNote(for: .success))
+		XCTAssertNil(state(checking: true, partial, visible: 10).failureNote(for: partial))
+	}
+
 	func testNothingToCheckIsNotUpToDate() {
 		XCTAssertEqual(UpdateCheckOutcome.make(completedChecks: 0, failedApps: 0), .nothingToCheck)
 		XCTAssertFalse(UpdateCheckOutcome.nothingToCheck.allowsUpToDateState)

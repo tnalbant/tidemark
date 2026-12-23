@@ -32,7 +32,7 @@ enum VersionParser {
 		.init(pattern: "Build (.*)", components: [.versionNumber: 1]),
 		
 		// Version prefix (v1234)
-		.init(pattern: "v(.*)", components: [.versionNumber: 1]),
+		.init(pattern: "^[vV]([0-9].*)", components: [.versionNumber: 1]),
 		
 		// Commit postfix (1.2-HEAD-123abc / 1.2-stable.123abc)
 		.init(pattern: "(.*)-HEAD-.*", components: [.versionNumber: 1]),
@@ -54,6 +54,9 @@ enum VersionParser {
 	]
 	
 	private static let combinedVersionPatterns: [Pattern] = [
+		// Dates (2024-02-01)
+		.init(pattern: "^([0-9]{4}-[0-9]{2}-[0-9]{2})(?:,.*)?$", components: [.versionNumber: 1]),
+		
 		// Comma or dash separated (1.2,312; 1.2-312)
 		.init(pattern: "^^(?:(?:([^,-]*)[,-]){1}([^,-]*))", components: [.versionNumber: 1, .buildNumber: 2]),
 		
@@ -82,7 +85,7 @@ enum VersionParser {
 				return partialResult
 			}
 			
-			guard let match = pattern.regex.firstMatch(in: versionString, range: .init(location: 0, length: versionString.count)) else {
+			guard let match = pattern.regex.firstMatch(in: versionString, range: .init(location: 0, length: versionString.utf16.count)) else {
 				return partialResult
 			}
 	

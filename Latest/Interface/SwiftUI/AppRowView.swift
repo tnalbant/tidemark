@@ -99,6 +99,12 @@ struct AppRowView: View {
 				Text(Self.dateFormatter.string(from: date))
 					.help(self.dateHint)
 			}
+			if self.row.checkFailed, let error = self.row.errorText {
+				Text("·")
+				Text(error)
+					.truncationMode(.tail)
+					.help(error)
+			}
 			if let until = self.row.snoozedUntil {
 				Text("·")
 				Text(SnoozeText.until(until))

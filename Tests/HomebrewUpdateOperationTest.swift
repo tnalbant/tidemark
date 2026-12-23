@@ -90,6 +90,44 @@ final class HomebrewUpdateOperationTest: XCTestCase {
 		XCTAssertEqual(try String(contentsOf: output, encoding: .utf8), "upgrade\n--cask\n--greedy\nfirefox\n")
 	}
 
+	/// Homebrew exits without an error when its list does not know the new version yet.
+	func testReportsAnUpgradeThatChangedNothing() throws {
+		let root = FileManager.default.temporaryDirectory.appendingPathComponent("brew-nothing-\(UUID().uuidString)")
+		try FileManager.default.createDirectory(at: root, withIntermediateDirectories: true)
+		addTeardownBlock { try? FileManager.default.removeItem(at: root) }
+		let executable = root.appendingPathComponent("brew")
+		try Data("#!/bin/sh\necho 'Warning: Not upgrading firefox, the latest version is already installed'\n".utf8).write(to: executable)
+		try FileManager.default.setAttributes([.posixPermissions: 0o755], ofItemAtPath: executable.path)
+		
+		func run(versions: [String]) -> HomebrewUpdateOperation {
+			var versions = versions
+			let log = UpdateLog(fileURL: root.appendingPathComponent("\(UUID().uuidString).json"))
+			let reader: UpdateLog.InstalledInfoReader = { _ in
+				let version = versions.count > 1 ? versions.removeFirst() : versions[0]
+				return (name: "Firefox", version: Version(versionNumber: version, buildNumber: nil))
+			}
+			let operation = HomebrewUpdateOperation(bundleIdentifier: "example.app", appIdentifier: root, caskToken: "firefox", updateLog: log, infoReader: reader, brewResolver: { _ in executable })
+			operation.recordRetryDelays = []
+			operation.start()
+			XCTAssertTrue(operation.isFinished)
+			return operation
+		}
+		XCTAssertNotNil(run(versions: ["1.0"]).error)
+		XCTAssertNil(run(versions: ["1.0", "2.0"]).error, "The app did change, whatever Homebrew says")
+	}
+
+	/// Homebrew must refresh its list of casks, or it does not know the version Tidemark found.
+	func testBrewRefreshesItsListButNotItself() throws {
+		let root = FileManager.default.temporaryDirectory.appendingPathComponent("brew-env-\(UUID().uuidString)")
+		try FileManager.default.createDirectory(at: root, withIntermediateDirectories: true)
+		addTeardownBlock { try? FileManager.default.removeItem(at: root) }
+		let executable = root.appendingPathComponent("brew")
+		try Data("#!/bin/sh\nprintf '%s,%s' \"$HOMEBREW_NO_AUTO_UPDATE\" \"$HOMEBREW_FORCE_API_AUTO_UPDATE\"\n".utf8).write(to: executable)
+		try FileManager.default.setAttributes([.posixPermissions: 0o755], ofItemAtPath: executable.path)
+		let result = HomebrewUpdateOperation.runBrew(executable, arguments: [], timeout: 10, cancellation: .init())
+		XCTAssertEqual(result.outputString, "1,1")
+	}
+
 	func testReportsBrewFailure() throws {
 		let root = FileManager.default.temporaryDirectory.appendingPathComponent("brew-fail-\(UUID().uuidString)")
 		try FileManager.default.createDirectory(at: root, withIntermediateDirectories: true)

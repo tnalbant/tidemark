@@ -20,8 +20,8 @@ final class UpdateSignatureCheckTests: XCTestCase {
 
 	// MARK: - Helpers
 
-	private func signed(_ team: String?, status: CodeSignatureInfo.Status = .valid, developer: String? = nil) -> CodeSignatureInfo {
-		CodeSignatureInfo(status: status, kind: .developerID, teamIdentifier: team, developerName: developer)
+	private func signed(_ team: String?, status: CodeSignatureInfo.Status = .valid, developer: String? = nil, verified: Bool = true) -> CodeSignatureInfo {
+		CodeSignatureInfo(status: status, kind: .developerID, teamIdentifier: team, isTeamVerified: verified, developerName: developer)
 	}
 
 	@discardableResult
@@ -56,6 +56,14 @@ final class UpdateSignatureCheckTests: XCTestCase {
 
 	func testSameTeamPasses() {
 		XCTAssertEqual(UpdateSignatureCheck.evaluate(installed: signed("AAAAAAAAAA"), candidate: signed("AAAAAAAAAA")), .passed(teamIdentifier: "AAAAAAAAAA"))
+	}
+
+	/// Anyone can write any team into a signature. Without a certificate from Apple for that team it proves nothing.
+	func testTeamWithoutProofIsBlocked() {
+		let verdict = UpdateSignatureCheck.evaluate(installed: signed("AAAAAAAAAA"), candidate: signed("AAAAAAAAAA", verified: false))
+		XCTAssertEqual(verdict, .candidateUnverified(installed: "AAAAAAAAAA"))
+		XCTAssertFalse(verdict.allowsAutomaticInstall)
+		XCTAssertTrue(verdict.blocksInstall)
 	}
 
 	func testDifferentTeamIsBlocked() {
@@ -95,7 +103,7 @@ final class UpdateSignatureCheckTests: XCTestCase {
 	}
 
 	func testBlockingAndAutomaticInstallPerVerdict() {
-		let blocking: [UpdateSignatureVerdict] = [.teamChanged(installed: "A", candidate: "B", candidateDeveloper: nil), .candidateUnsigned(installed: "A"), .candidateInvalid(installed: "A")]
+		let blocking: [UpdateSignatureVerdict] = [.teamChanged(installed: "A", candidate: "B", candidateDeveloper: nil), .candidateUnsigned(installed: "A"), .candidateUnverified(installed: "A"), .candidateInvalid(installed: "A")]
 		let open: [UpdateSignatureVerdict] = [.passed(teamIdentifier: "A"), .notComparable, .unverifiable(reason: "x")]
 		for verdict in blocking {
 			XCTAssertTrue(verdict.blocksInstall)

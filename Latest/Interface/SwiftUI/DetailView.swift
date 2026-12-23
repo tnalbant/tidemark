@@ -188,7 +188,12 @@ struct DetailView: View {
 			if let error = app.error as? LatestError, error.isGitHubError, let reason = error.failureReason {
 				Divider().padding(.leading, 16)
 				self.informationRow(error.localizedDescription) {
-					Text(reason).textSelection(.enabled)
+					Text(reason).textSelection(.enabled).fixedSize(horizontal: false, vertical: true)
+				}
+			} else if app.checkFailed, let error = app.error {
+				Divider().padding(.leading, 16)
+				self.informationRow(NSLocalizedString("DetailCheckErrorLabel", value: "Reason", comment: "Label of the row explaining why an app could not be checked for updates.")) {
+					Text((error as? LatestError)?.failureReason ?? error.localizedDescription).textSelection(.enabled).fixedSize(horizontal: false, vertical: true)
 				}
 			}
 			if app.updateAvailable, !app.isIgnored, let until = app.snoozedUntil {

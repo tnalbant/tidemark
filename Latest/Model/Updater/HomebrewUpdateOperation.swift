@@ -119,6 +119,8 @@ class HomebrewUpdateOperation: UpdateOperation, @unchecked Sendable {
 	/// Whether successful brew output says that nothing was upgraded.
 	static func indicatesNothingUpgraded(_ output: String) -> Bool {
 		let text = output.trimmingCharacters(in: .whitespacesAndNewlines).lowercased()
+		// An upgrade can also mention dependencies that are installed already.
+		if text.contains("successfully upgraded") { return false }
 		return text.isEmpty || text.contains("not upgrading") || text.contains("already installed") || text.contains("up-to-date") || text.contains("up to date")
 	}
 
@@ -128,12 +130,14 @@ class HomebrewUpdateOperation: UpdateOperation, @unchecked Sendable {
 	}
 
 
-	/// Runs brew for an operation: no auto update or cleanup, never interactive, standard input empty, output and errors merged.
+	/// Runs brew for an operation: no update of Homebrew itself or cleanup, never interactive, standard input empty, output and errors merged.
+	/// The list of casks is refreshed when it is old. Otherwise brew would not know a version Tidemark just found, and do nothing.
 	/// After the timeout brew is terminated, then killed. Cancelling the handle terminates it.
 	/// `mergeOutput: false` keeps warnings out of the standard output, for commands whose output is read.
 	static func runBrew(_ brew: URL, arguments: [String], timeout: TimeInterval, cancellation: ProcessRunner.CancellationHandle, mergeOutput: Bool = true) -> ProcessRunner.Result {
 		var environment = ProcessInfo.processInfo.environment
 		environment["HOMEBREW_NO_AUTO_UPDATE"] = "1"
+		environment["HOMEBREW_FORCE_API_AUTO_UPDATE"] = "1"
 		environment["HOMEBREW_NO_INSTALL_CLEANUP"] = "1"
 		environment["NONINTERACTIVE"] = "1"
 		return ProcessRunner.run(brew, arguments: arguments, timeout: timeout, environment: environment, mergeOutput: mergeOutput, cancellation: cancellation)
@@ -264,6 +268,11 @@ class HomebrewUpdateOperation: UpdateOperation, @unchecked Sendable {
 		} else if result.status == 0 {
 			if Self.indicatesNothingUpgraded(output) {
 				Logger.update.notice("Homebrew finished without upgrading \(self.caskToken, privacy: .public): \(String(output.suffix(300)), privacy: .public)")
+				// Homebrew reports this as a success, but the user asked for an update and has to know there was none.
+				if !output.isEmpty, !hasInstalledVersionChanged {
+					finish(with: LatestError.custom(title: NSLocalizedString("HomebrewUpdateFailedError", value: "Homebrew could not update this app", comment: "Error title when updating an app through Homebrew failed."), description: NSLocalizedString("HomebrewNothingUpgradedError", value: "Homebrew considers this app up to date, so nothing was changed. Its list can lag behind for a while. Try again later.", comment: "Error description when Homebrew finished without updating the app.")))
+					return
+				}
 			}
 			finish()
 		} else {

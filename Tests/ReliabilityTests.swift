@@ -271,6 +271,7 @@ final class HomebrewReliabilityTests: XCTestCase {
 		XCTAssertTrue(HomebrewUpdateOperation.indicatesNothingUpgraded(""))
 		XCTAssertTrue(HomebrewUpdateOperation.indicatesNothingUpgraded("Warning: Not upgrading firefox, the latest version is already installed"))
 		XCTAssertFalse(HomebrewUpdateOperation.indicatesNothingUpgraded("==> Upgrading 1 outdated package:\n==> Purging files"))
+		XCTAssertFalse(HomebrewUpdateOperation.indicatesNothingUpgraded("openssl is already installed\n🍺  firefox was successfully upgraded!"))
 	}
 }
 

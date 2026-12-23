@@ -54,9 +54,9 @@ extension App {
 			case .appStore:
 				return NSLocalizedString("AppStoreSource", comment: "The source name of apps loaded from the App Store.")
 			case .homebrew:
-				return NSLocalizedString("HomebrewSource", comment: "The source name of apps checked via the Homebrew package manager.")
+				return NSLocalizedString("HomebrewSource", value: "Homebrew", comment: "The source name of apps checked via the Homebrew package manager.")
 			case .vendor:
-				return NSLocalizedString("VendorSource", comment: "Source badge for apps that publish their own update feed.")
+				return NSLocalizedString("VendorSource", value: "App", comment: "Source badge for apps that publish their own update feed.")
 			case .github:
 				return NSLocalizedString("GitHubSource", value: "GitHub", comment: "Source badge for apps checked through a GitHub repository.")
 			}
@@ -72,9 +72,9 @@ extension App {
 			case .appStore:
 				return NSLocalizedString("AppStoreSource", comment: "The source name of apps loaded from the App Store.")
 			case .homebrew:
-				return NSLocalizedString("HomebrewSource", comment: "The source name for apps checked via the Homebrew package manager.")
+				return NSLocalizedString("HomebrewSource", value: "Homebrew", comment: "The source name for apps checked via the Homebrew package manager.")
 			case .vendor:
-				return NSLocalizedString("VendorSource", comment: "The source name for apps checked via their own update feed.")
+				return NSLocalizedString("VendorSource", value: "App", comment: "The source name for apps checked via their own update feed.")
 			case .github:
 				return NSLocalizedString("GitHubSource", value: "GitHub", comment: "The source name for apps checked through a GitHub repository.")
 			}

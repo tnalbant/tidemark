@@ -27,22 +27,38 @@ final class RedesignSettingsTest: XCTestCase {
 }
 
 final class RedesignLocalizationTest: XCTestCase {
-	/// Languages without the new texts must show English, never the key itself.
-	func testNewInterfaceTextsHaveEnglishFallbacks() throws {
+	/// Languages without a text must show English, never the key itself.
+	func testEveryTextHasATranslationOrAnEnglishFallback() throws {
 		let source = URL(fileURLWithPath: #filePath).deletingLastPathComponent().deletingLastPathComponent().appendingPathComponent("Latest")
-		let german = try String(contentsOf: source.appendingPathComponent("Resources/de.lproj/Localizable.strings"), encoding: .utf8)
-		let views = source.appendingPathComponent("Interface/SwiftUI")
-		let files = try XCTUnwrap(FileManager.default.enumerator(at: views, includingPropertiesForKeys: nil)).compactMap { $0 as? URL }.filter { $0.pathExtension == "swift" }
-		XCTAssertFalse(files.isEmpty)
-		let call = try NSRegularExpression(pattern: "NSLocalizedString\\(\"([^\"]+)\",\\s*(value:)?")
-		var bare = Set<String>()
-		for file in files {
-			let text = try String(contentsOf: file, encoding: .utf8) as NSString
-			for match in call.matches(in: text as String, range: NSRange(location: 0, length: text.length)) where match.range(at: 2).location == NSNotFound {
-				let key = text.substring(with: match.range(at: 1))
-				if !german.contains("\"\(key)\"") { bare.insert(key) }
+		let resources = source.appendingPathComponent("Resources")
+		let languages = try FileManager.default.contentsOfDirectory(at: resources, includingPropertiesForKeys: nil).filter { $0.pathExtension == "lproj" && $0.lastPathComponent != "Base.lproj" }
+		XCTAssertGreaterThan(languages.count, 40)
+		var keys = [String: Set<String>]()
+		for language in languages {
+			for table in ["Localizable.strings", "Localizable.stringsdict"] {
+				let entries = NSDictionary(contentsOf: language.appendingPathComponent(table)) as? [String: Any] ?? [:]
+				keys[language.lastPathComponent, default: []].formUnion(entries.keys)
 			}
 		}
-		XCTAssertEqual(bare.sorted(), [])
+
+		let files = try XCTUnwrap(FileManager.default.enumerator(at: source, includingPropertiesForKeys: nil)).compactMap { $0 as? URL }.filter { $0.pathExtension == "swift" }
+		XCTAssertGreaterThan(files.count, 50)
+		let call = try NSRegularExpression(pattern: "NSLocalizedString\\(\\s*\"([^\"]+)\",\\s*(value:)?")
+		var bare = Set<String>()
+		var used = Set<String>()
+		for file in files {
+			let text = try String(contentsOf: file, encoding: .utf8) as NSString
+			for match in call.matches(in: text as String, range: NSRange(location: 0, length: text.length)) {
+				let key = text.substring(with: match.range(at: 1))
+				used.insert(key)
+				if match.range(at: 2).location == NSNotFound, keys.values.contains(where: { !$0.contains(key) }) { bare.insert(key) }
+			}
+		}
+		XCTAssertEqual(bare.sorted(), [], "These need a `value:`, or a translation in every language")
+
+		// The two languages the app is made in are complete.
+		for language in ["en.lproj", "tr.lproj"] {
+			XCTAssertEqual(used.subtracting(keys[language] ?? []).sorted(), [], "Missing in \(language)")
+		}
 	}
 }

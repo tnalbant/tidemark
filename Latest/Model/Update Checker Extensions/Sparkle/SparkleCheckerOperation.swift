@@ -172,6 +172,12 @@ extension SparkleUpdateCheckerOperation: SPUUserDriver {
 
 extension SparkleUpdateCheckerOperation: SPUUpdaterDelegate {
 	
+	/// Whether the app checks for updates by itself is up to its own user. Answering the question here would write the
+	/// answer into the settings of the app and turn its own checks off.
+	func updaterShouldPromptForPermissionToCheck(forUpdates updater: SPUUpdater) -> Bool {
+		return false
+	}
+	
 	func feedURLString(for updater: SPUUpdater) -> String? {
 		// We can try to supply a valid feed as addition to Sparkle's own methods.
 		// For some cases (like DevMate) Sparkle fails to retrieve an appcast by itself.

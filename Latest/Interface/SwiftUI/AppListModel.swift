@@ -17,6 +17,7 @@ struct AppRow: Identifiable, Equatable {
 	let isIgnored: Bool
 	let source: App.Source
 	let errorText: String?
+	let checkFailed: Bool
 	/// Versions and date behind the row, which the detail pane shows even when the row text stays the same.
 	let versionKey: String
 	let releaseDate: Date?
@@ -35,6 +36,7 @@ struct AppRow: Identifiable, Equatable {
 		self.isIgnored = app.isIgnored
 		self.source = app.source
 		self.errorText = app.error?.localizedDescription
+		self.checkFailed = app.checkFailed
 		self.versionKey = app.releaseNotesCacheKey
 		self.releaseDate = app.latestUpdateDate
 		self.isIntelOnly = app.isIntelOnly
@@ -43,7 +45,7 @@ struct AppRow: Identifiable, Equatable {
 	static func == (lhs: AppRow, rhs: AppRow) -> Bool {
 		lhs.id == rhs.id && lhs.name == rhs.name && lhs.version == rhs.version && lhs.date == rhs.date
 			&& lhs.updateAvailable == rhs.updateAvailable && lhs.isIgnored == rhs.isIgnored
-			&& lhs.source == rhs.source && lhs.errorText == rhs.errorText
+			&& lhs.source == rhs.source && lhs.errorText == rhs.errorText && lhs.checkFailed == rhs.checkFailed
 			&& lhs.versionKey == rhs.versionKey && lhs.releaseDate == rhs.releaseDate
 			&& lhs.isIntelOnly == rhs.isIntelOnly && lhs.snoozedUntil == rhs.snoozedUntil
 	}
@@ -54,6 +56,8 @@ struct ListSection: Identifiable, Equatable {
 	let title: String
 	let rows: [AppRow]
 	let isUpdates: Bool
+	/// Whether the section holds the apps whose check failed.
+	let isFailed: Bool
 }
 
 /// The state of the app list, bridging the data store and the settings to the views.
@@ -345,7 +349,7 @@ final class AppListModel: NSObject, Observer {
 		var rows = [AppRow]()
 		func closeSection() {
 			guard let header, let first = rows.first else { return }
-			sections.append(ListSection(id: header.title, title: header.title, rows: rows, isUpdates: first.updateAvailable && !first.isIgnored && first.snoozedUntil == nil))
+			sections.append(ListSection(id: header.title, title: header.title, rows: rows, isUpdates: first.updateAvailable && !first.isIgnored && first.snoozedUntil == nil, isFailed: first.checkFailed && !first.isIgnored))
 			rows = []
 		}
 		for entry in snapshot.entries {
@@ -371,6 +375,9 @@ final class AppListModel: NSObject, Observer {
 		self.isChecking = status.isChecking
 		self.summary = status.summary
 		var text = status.summary.text
+		if let note = status.summary.failureNote(for: status.lastOutcome) {
+			text += " · " + note
+		}
 		if let lastCheck = status.lastCheck, status.lastOutcome?.isFailed != true {
 			text += " · " + ScanStatusFormatter.lastCheckedText(for: lastCheck)
 		}

@@ -24,6 +24,9 @@ final class VersionParserTest: XCTestCase {
 	func testVersionNumberParsing() {
 		XCTAssertEqual(VersionParser.parse(versionNumber: "1234"), "1234")
 		XCTAssertEqual(VersionParser.parse(versionNumber: "v1234"), "1234")
+		XCTAssertEqual(VersionParser.parse(versionNumber: "V2.0"), "2.0")
+		XCTAssertEqual(VersionParser.parse(versionNumber: "1.0.0-preview.3"), "1.0.0-preview.3")
+		XCTAssertEqual(VersionParser.parse(versionNumber: "1.14.5-dev"), "1.14.5-dev")
 		XCTAssertEqual(VersionParser.parse(versionNumber: "1.2.3.4"), "1.2.3.4")
 		XCTAssertEqual(VersionParser.parse(versionNumber: "Build 1234"), "1234")
 		XCTAssertEqual(VersionParser.parse(versionNumber: "1.2.3 (r1234)"), "1.2.3")
@@ -40,6 +43,12 @@ final class VersionParserTest: XCTestCase {
 		XCTAssertEqual(VersionParser.parse(combinedVersionNumber: "1234,321"), Version(versionNumber: "1234", buildNumber: "321"))
 		XCTAssertEqual(VersionParser.parse(combinedVersionNumber: "1.2.3.4,321ABC,70"), Version(versionNumber: "1.2.3.4", buildNumber: "321ABC"))
 		XCTAssertEqual(VersionParser.parse(combinedVersionNumber: "2.2.1-763"), Version(versionNumber: "2.2.1", buildNumber: "763"))
+	}
+	
+	func testDatesAreNotSplit() {
+		XCTAssertEqual(VersionParser.parse(combinedVersionNumber: "2024-02-01").versionNumber, "2024-02-01")
+		XCTAssertEqual(VersionParser.parse(combinedVersionNumber: "2024-02-01,abc").versionNumber, "2024-02-01")
+		XCTAssertNil(VersionParser.parse(combinedVersionNumber: "2024-02-01").buildNumber)
 	}
 	
 	func testEmptyVersionParsing() {

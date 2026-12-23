@@ -96,6 +96,7 @@ extension App {
 		
 		/// Returns a sanitized update for the given app bundle.
 		func sanitized(for bundle: App.Bundle) -> Update {
+			let remoteVersion = source == .homebrew ? remoteVersion.resolvingCaskVersion(for: bundle.version) : remoteVersion
 			let version = remoteVersion.sanitize(with: bundle.version)
 			return Update(app: bundle, remoteVersion: version, minimumOSVersion: minimumOSVersion, source: source, date: date, releaseNotes: releaseNotes, updateAction: updateAction)
 		}

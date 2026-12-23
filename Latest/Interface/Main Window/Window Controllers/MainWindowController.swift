@@ -67,7 +67,8 @@ class MainWindowController: NSWindowController, NSMenuItemValidation, NSMenuDele
 
 		self.detailModel.show(nil)
 		self.showScanStatus()
-		self.listModel.checkForUpdates()
+		// The app also runs as the host of the unit tests, which must not scan this Mac or change the user's history.
+		if !AutoInstaller.isRunningTests { self.listModel.checkForUpdates() }
     }
 
 	/// Shows the state of the update check in the title bar and on the Dock icon.

@@ -199,6 +199,9 @@
 "HomebrewUpdateFailedError" = "Homebrew bu uygulamayı güncelleyemedi";
 "HomebrewUpdateTimedOutError" = "Homebrew çok uzun sürdü ve durduruldu.";
 
+/* Error description when Homebrew finished without updating the app. */
+"HomebrewNothingUpgradedError" = "Homebrew bu uygulamayı güncel sayıyor, bu yüzden hiçbir şey değişmedi. Listesi bir süre geriden gelebilir. Daha sonra yeniden deneyin.";
+
 /* Tooltips and install helper */
 "CheckForUpdatesToolbarItemToolTip" = "Güncellemeleri Denetle";
 "UpdateAllToolbarItemToolTip" = "Tüm uygulamaları güncelle";
@@ -213,6 +216,15 @@
 "RetryScanAction" = "Yeniden Dene";
 "ScanFailedStatus" = "Güncelleme taraması başarısız";
 "ScanPartialStatus" = "%d uygulama denetlenemedi";
+
+/* Table Section Header for apps whose update check failed */
+"FailedAppsSection" = "Denetlenemedi";
+
+/* Button next to the apps that could not be checked. It checks for updates again. */
+"RetryCheckAction" = "Yeniden Dene";
+
+/* Label of the row explaining why an app could not be checked for updates. */
+"DetailCheckErrorLabel" = "Neden";
 "MenuBarScanFailed" = "Tidemark — Güncelleme taraması başarısız";
 "MenuBarScanPartial" = "Tidemark — %d uygulama denetlenemedi";
 "GenericChangelogTitle" = "%@ changelog";
@@ -525,6 +537,9 @@
 /* Shown when an update was blocked because it is unsigned. The parameter is the developer of the installed version. */
 "UpdateBlockedUnsigned" = "Kurulu sürüm bir geliştirici tarafından imzalı (%@), yeni sürüm ise imzasız. Tidemark bunu kurmadı.";
 
+/* Shown when an update was blocked because it names the developer of the installed app without a certificate from Apple. The parameter is the developer of the installed version. */
+"UpdateBlockedUnverified" = "Yeni sürüm aynı geliştiriciden (%@) geldiğini söylüyor, ama sertifikası bunu kanıtlamıyor. Tidemark bunu kurmadı.";
+
 /* Shown when an update was blocked because its signature is broken. */
 "UpdateBlockedInvalid" = "Yeni sürümün imzası bozuk. Tidemark bunu kurmadı.";
 
@@ -551,6 +566,9 @@
 "UpdateLogFailed" = "Başarısız";
 "AutoInstallSkippedUnverifiedError" = "Tidemark güncellemeleri yalnız geliştirici imzasını doğrulayabildiğinde otomatik kurar.";
 "AutoInstallNoBackupError" = "Tidemark uygulamayı yedekleyemediği için güncelleme otomatik kurulmadı.";
+
+/* Error description when an automatic update from GitHub was skipped because the new version is not notarized by Apple. */
+"AutoInstallNotNotarizedError" = "Yeni sürüm Apple denetiminden geçmediği için Tidemark onu otomatik kurmadı. İsterseniz kendiniz güncelleyebilirsiniz.";
 
 /* Error description when an automatic update was stopped because the app was opened. */
 "AutoInstallAppOpenedError" = "Uygulama, güncelleme otomatik kurulmadan önce açıldı. Kendiniz güncelleyin ya da sonraki sürümü bekleyin.";

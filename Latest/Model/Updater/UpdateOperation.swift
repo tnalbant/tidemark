@@ -112,6 +112,12 @@ class UpdateOperation: StatefulOperation, @unchecked Sendable {
 	/// The installed app as it was when the operation was created. `nil` if it could not be read.
 	let installedInfoAtStart: UpdateLog.InstalledInfo?
 	
+	/// Whether the app on disk has another version than when the operation was created.
+	var hasInstalledVersionChanged: Bool {
+		guard let before = self.installedInfoAtStart, let now = self.infoReader(self.appIdentifier) else { return false }
+		return now.version != before.version
+	}
+	
 	/// Initializes the operation with the given app and progress handler.
 	init(bundleIdentifier: String, appIdentifier: App.Bundle.Identifier, options: Options = .init()) {
 		self.options = options

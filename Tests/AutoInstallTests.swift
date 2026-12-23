@@ -48,7 +48,7 @@ final class AutoInstallTests: XCTestCase {
 	}
 
 	private func signature(_ team: String?, status: CodeSignatureInfo.Status = .valid) -> CodeSignatureInfo {
-		CodeSignatureInfo(status: status, kind: .developerID, teamIdentifier: team, developerName: nil)
+		CodeSignatureInfo(status: status, kind: .developerID, teamIdentifier: team, isTeamVerified: true, developerName: nil)
 	}
 
 	/// An app with a pending update from the given source.

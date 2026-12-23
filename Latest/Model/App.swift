@@ -76,6 +76,12 @@ extension App {
 			return nil
 		}
 	}
+	
+	/// Whether the last check of the app failed. Apps that simply have nothing to check do not count.
+	var checkFailed: Bool {
+		guard let error = self.error else { return false }
+		return !UpdateCheckCoordinator.isExpectedNonResult(error)
+	}
 
 	
 	// MARK: - Bundle Properties
@@ -329,7 +335,7 @@ extension App {
 		/// version is not shown, as it may be older than or identical to the installed one.
 		func compact(updateAvailable: Bool) -> String {
 			guard updateAvailable, let rawNew, rawCurrent != rawNew else { return rawCurrent }
-			return String(format: NSLocalizedString("CompactVersionFormat", comment: "Text for the current and the new version number, e.g. '1.2.2 → 1.2.3'. Has two parameters, the first being the current version, the second being the next version."), rawCurrent, rawNew)
+			return String(format: NSLocalizedString("CompactVersionFormat", value: "%1$@ → %2$@", comment: "Text for the current and the new version number, e.g. '1.2.2 → 1.2.3'. Has two parameters, the first being the current version, the second being the next version."), rawCurrent, rawNew)
 		}
 
 		/// Returns version string by optionally combining the current and new version.

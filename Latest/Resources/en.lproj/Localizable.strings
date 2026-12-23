@@ -192,6 +192,9 @@
 "HomebrewNotInstalledError" = "Homebrew cask package is not installed";
 "HomebrewUpdateFailedError" = "Homebrew could not update this app";
 "HomebrewUpdateTimedOutError" = "Homebrew took too long and was stopped.";
+
+/* Error description when Homebrew finished without updating the app. */
+"HomebrewNothingUpgradedError" = "Homebrew considers this app up to date, so nothing was changed. Its list can lag behind for a while. Try again later.";
 "LastCheckedFormat" = "Last check: %@";
 "Later" = "Later";
 "LessThanAMinute" = "less than a minute";
@@ -240,6 +243,15 @@
 "RetryScanAction" = "Try Again";
 "ScanFailedStatus" = "Update check failed";
 "ScanPartialStatus" = "%d apps could not be checked";
+
+/* Table Section Header for apps whose update check failed */
+"FailedAppsSection" = "Could Not Be Checked";
+
+/* Button next to the apps that could not be checked. It checks for updates again. */
+"RetryCheckAction" = "Try Again";
+
+/* Label of the row explaining why an app could not be checked for updates. */
+"DetailCheckErrorLabel" = "Reason";
 "MenuBarScanFailed" = "Tidemark — Update check failed";
 "MenuBarScanPartial" = "Tidemark — %d apps could not be checked";
 "GenericChangelogTitle" = "%@ changelog";
@@ -552,6 +564,9 @@
 /* Shown when an update was blocked because it is unsigned. The parameter is the developer of the installed version. */
 "UpdateBlockedUnsigned" = "The new version is not signed by a developer, but the installed one is (%@). Tidemark did not install it.";
 
+/* Shown when an update was blocked because it names the developer of the installed app without a certificate from Apple. The parameter is the developer of the installed version. */
+"UpdateBlockedUnverified" = "The new version claims to be from the same developer (%@), but its certificate does not prove it. Tidemark did not install it.";
+
 /* Shown when an update was blocked because its signature is broken. */
 "UpdateBlockedInvalid" = "The signature of the new version is broken. Tidemark did not install it.";
 
@@ -578,6 +593,9 @@
 "UpdateLogFailed" = "Failed";
 "AutoInstallSkippedUnverifiedError" = "Tidemark installs updates automatically only when it can confirm the developer's signature.";
 "AutoInstallNoBackupError" = "Tidemark could not back up the app, so the update was not installed automatically.";
+
+/* Error description when an automatic update from GitHub was skipped because the new version is not notarized by Apple. */
+"AutoInstallNotNotarizedError" = "Apple has not checked the new version, so Tidemark did not install it automatically. You can still update it yourself.";
 
 /* Error description when an automatic update was stopped because the app was opened. */
 "AutoInstallAppOpenedError" = "The app was opened before the update could be installed automatically. Update it yourself, or wait for the next version.";

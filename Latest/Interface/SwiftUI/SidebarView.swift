@@ -212,6 +212,14 @@ struct SidebarView: View {
 	}
 
 	@ViewBuilder private func headerButtons(of section: ListSection, shortTitles: Bool) -> some View {
+		if section.isFailed {
+			Button(NSLocalizedString("RetryCheckAction", value: "Try Again", comment: "Button next to the apps that could not be checked. It checks for updates again.")) { self.model.checkForUpdates() }
+				.buttonStyle(.plain)
+				.foregroundStyle(Color(nsColor: Theme.Color.accentText))
+				.lineLimit(1)
+				.fixedSize()
+				.disabled(self.model.isChecking)
+		}
 		if section.isUpdates && self.model.canUpdateSelected {
 			Button(self.updateSelectedTitle(self.model.selectedUpdatableCount, short: shortTitles)) { self.model.updateSelected() }
 				.buttonStyle(.plain)

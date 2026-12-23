@@ -93,11 +93,24 @@ class AppDirectory {
 
 	/// Collects the bundles in the directory and notifies the handler.
 	func collectBundles() {
-		let bundles = isValid ? BundleCollector.collectBundles(at: self.url) : []
-		lock.withLock { storedBundles = bundles }
+		readBundles()
 
 		// Called outside the lock so the handler can read `bundles` again.
 		handler()
+	}
+	
+	/// Reads the bundles again without notifying the handler, and returns when it is done.
+	///
+	/// The listener only notices changes of the folder itself. Apps in subfolders and apps that replace their own
+	/// contents change without it.
+	func refresh() {
+		// On the queue of the listener, so a slower collection that started earlier cannot overwrite this one.
+		collectionQueue.sync { readBundles() }
+	}
+	
+	private func readBundles() {
+		let bundles = isValid ? BundleCollector.collectBundles(at: self.url) : []
+		lock.withLock { storedBundles = bundles }
 	}
 	
 }

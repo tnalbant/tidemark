@@ -116,6 +116,21 @@ final class RedesignListModelTest: XCTestCase {
 		XCTAssertNil(model.emptyState)
 	}
 
+	/// Apps whose check failed have a section of their own. Apps without anything to check stay with the installed ones.
+	func testFailedChecksHaveTheirOwnSection() throws {
+		func failing(_ name: String, _ error: LatestError) -> App { App(bundle: bundle(name), update: .failure(error), isIgnored: false) }
+		let model = makeModel()
+		status.summary = .updatesAvailable(count: 1)
+		status.lastOutcome = .partial(failedApps: 1)
+		model.receive([app("Alpha", remote: "2.0"), failing("Beta", .updateInfoUnavailable), app("Gamma"), failing("Delta", .notManagedByHomebrew)])
+		XCTAssertEqual(model.sections.map { $0.rows.map(\.name) }, [["Alpha"], ["Beta"], ["Delta", "Gamma"]])
+		XCTAssertEqual(model.sections.map(\.isFailed), [false, true, false])
+		XCTAssertEqual(model.sections[1].rows.first?.errorText, LatestError.updateInfoUnavailable.localizedDescription)
+		XCTAssertTrue(model.statusText.contains(UpdateSummaryState.partial(failedApps: 1).text))
+		model.filter = .updates
+		XCTAssertEqual(names(model), ["Alpha"])
+	}
+
 	func testSkippedVersionLeavesList() {
 		let model = makeModel()
 		let alpha = app("Alpha", remote: "2.0")

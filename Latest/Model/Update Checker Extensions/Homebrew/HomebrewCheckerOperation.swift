@@ -81,7 +81,8 @@ class HomebrewCheckerOperation: StatefulOperation, UpdateCheckerOperation, @unch
 			
 			// Some casks use a completely different version scheme than the app itself, most often a
 			// release year. Comparing those always reports an update that can never be installed.
-			if Self.versionSchemesAreIncompatible(installed: bundle.version, remote: version) {
+			// Others only say "latest", which cannot be compared either.
+			if !version.hasNumber || Self.versionSchemesAreIncompatible(installed: bundle.version, remote: version) {
 				Logger.update.notice("Ignoring update for \(bundle.name, privacy: .public): incompatible version schemes \(bundle.version.versionNumber ?? "-", privacy: .public) and \(version.versionNumber ?? "-", privacy: .public)")
 				self.finish(with: LatestError.versionSchemeMismatch)
 				return

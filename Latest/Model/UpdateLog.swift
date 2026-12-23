@@ -17,7 +17,7 @@ struct UpdateLogEntry: Codable, Equatable, Identifiable {
 		var title: String {
 			switch self {
 			case .sparkle: NSLocalizedString("SparkleSource", value: "Sparkle", comment: "Source badge for apps updated through Sparkle.")
-			case .homebrew: NSLocalizedString("HomebrewSource", comment: "The source name of apps checked via the Homebrew package manager.")
+			case .homebrew: NSLocalizedString("HomebrewSource", value: "Homebrew", comment: "The source name of apps checked via the Homebrew package manager.")
 			case .github: NSLocalizedString("GitHubSource", value: "GitHub", comment: "Source badge for apps checked through a GitHub repository.")
 			}
 		}
@@ -54,7 +54,7 @@ struct UpdateLogEntry: Codable, Equatable, Identifiable {
 
 	/// The versions as "1.2 → 1.3".
 	var compactVersions: String {
-		String(format: NSLocalizedString("CompactVersionFormat", comment: "Text for the current and the new version number, e.g. '1.2.2 → 1.2.3'. Has two parameters, the first being the current version, the second being the next version."), self.fromVersion, self.toVersion)
+		String(format: NSLocalizedString("CompactVersionFormat", value: "%1$@ → %2$@", comment: "Text for the current and the new version number, e.g. '1.2.2 → 1.2.3'. Has two parameters, the first being the current version, the second being the next version."), self.fromVersion, self.toVersion)
 	}
 }
 

@@ -186,8 +186,10 @@ final class AutoInstaller {
 		}
 	}
 
-	/// Whether the process is a test host.
-	nonisolated static var isRunningTests: Bool { NSClassFromString("XCTestCase") != nil }
+	/// Whether the process is a test host. The first window opens before the test framework is loaded, so the environment counts as well.
+	nonisolated static var isRunningTests: Bool {
+		NSClassFromString("XCTestCase") != nil || ProcessInfo.processInfo.environment["XCTestConfigurationFilePath"] != nil
+	}
 
 	/// Whether the app is open.
 	nonisolated static func isApplicationRunning(_ app: App) -> Bool {

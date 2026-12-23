@@ -28,8 +28,12 @@ class AppLibrary {
 	/// Serializes directory setup so two queries never rebuild the observers at the same time.
 	private let setupQueue = DispatchQueue(label: "com.tnalbant.Tidemark.AppLibrary")
 
+	/// The locations to read instead of the ones from the settings. Used for testing.
+	private let locations: (() -> [URL])?
+	
 	/// Initializes the library with the given handler for updates.
-	init(handler: @escaping UpdateHandler) {
+	init(locations: (() -> [URL])? = nil, handler: @escaping UpdateHandler) {
+		self.locations = locations
 		self.updateHandler = handler
 	}
 	
@@ -58,41 +62,32 @@ class AppLibrary {
 	
 	// MARK: - Actions
 	
-	/// Starts the update checking process
+	/// Reads all apps from disk again and hands them to the update handler once, even if nothing changed.
 	func startQuery() {
 		setupQueue.async { [weak self] in
-			self?.setupDirectoryObservers()
+			self?.readDirectories()
 		}
 	}
 		
-	private func setupDirectoryObservers() {
+	private func readDirectories() {
 		let existing = lock.withLock { self.directories }
-		let urls = directoryStore.URLs.filter { directoryStore.isReachable($0) }
+		let urls = (locations?() ?? directoryStore.URLs).filter { directoryStore.isReachable($0) }
 
-		// Use a dispatch group for the initial setup to get contents for all directories before gathering apps
-		let dispatchGroup: DispatchGroup? = existing.isEmpty ? DispatchGroup() : nil
-		
+		// New directories collect their bundles while they are created.
 		let directories = Self.directoryMap(for: urls, existing: existing) { url in
-			dispatchGroup?.enter()
 			let initialCollection = OneShot()
-			
 			return AppDirectory(url: url) { [weak self] in
-				if let dispatchGroup, initialCollection.fire() {
-					// Initial mode, notify dispatch group once per directory
-					dispatchGroup.leave()
-				} else {
-					// Schedule update
-					self?.updateScheduler.add(data: 1)
-				}
+				// The initial collection is published below, together with all others.
+				guard !initialCollection.fire() else { return }
+				self?.updateScheduler.add(data: 1)
 			}
+		}
+		for (url, directory) in directories where existing[url] === directory {
+			directory.refresh()
 		}
 
 		lock.withLock { self.directories = directories }
-		
-		dispatchGroup?.notify(queue: .global()) { [weak self] in
-			// Call update immediately. Using the scheduler delays the update.
-			self?.performUpdate()
-		}
+		self.performUpdate()
 	}
 	
 	/// Builds the directory observers for the given locations.

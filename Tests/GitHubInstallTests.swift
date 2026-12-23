@@ -384,7 +384,7 @@ final class GitHubUpdateOperationTests: XCTestCase {
 	}
 
 	private func signature(_ team: String?, status: CodeSignatureInfo.Status = .valid) -> CodeSignatureInfo {
-		CodeSignatureInfo(status: status, kind: .developerID, teamIdentifier: team, developerName: nil)
+		CodeSignatureInfo(status: status, kind: .developerID, teamIdentifier: team, isTeamVerified: true, developerName: nil)
 	}
 
 	private func version(of app: URL) -> String? {
@@ -430,7 +430,7 @@ final class GitHubUpdateOperationTests: XCTestCase {
 	private func fixture(
 		candidateVersion: String = "2.0", candidateBundle: String = GitHubUpdateOperationTests.bundleIdentifier,
 		automatic: Bool = false, installedTeam: String? = "AAAAAAAAAA", candidate: CodeSignatureInfo? = nil,
-		running: Bool = false, failingBackup: Bool = false, trashFails: Bool = false, archiveExists: Bool = true,
+		running: Bool = false, gatekeeper: Bool = true, failingBackup: Bool = false, trashFails: Bool = false, archiveExists: Bool = true,
 		onSignatureRead: (@Sendable (GitHubUpdateOperation?) -> Void)? = nil
 	) throws -> Fixture {
 		let installedFolder = self.directory.appendingPathComponent("Applications", isDirectory: true)
@@ -470,6 +470,7 @@ final class GitHubUpdateOperationTests: XCTestCase {
 				onSignatureRead?(box.operation)
 				return url.resolvingSymlinksInPath().path == installedPath ? installedSignature : candidateSignature
 			},
+			isAcceptedByGatekeeper: { _ in gatekeeper },
 			isRunning: { _ in running },
 			trash: { [fileManager] url in
 				if trashFails { throw CocoaError(.fileWriteNoPermission) }
@@ -579,6 +580,21 @@ final class GitHubUpdateOperationTests: XCTestCase {
 		XCTAssertEqual(entry.outcome, .blocked)
 		XCTAssertEqual(entry.isAutomatic, true)
 		XCTAssertTrue(fixture.notices.all.isEmpty)
+	}
+
+	func testAutomaticUpdateIsSkippedWhenAppleDidNotCheckIt() throws {
+		let fixture = try self.fixture(automatic: true, gatekeeper: false)
+		run(fixture)
+		XCTAssertNotNil(fixture.operation.error)
+		self.assertUntouched(fixture)
+		XCTAssertEqual(fixture.log.entries.map(\.outcome), [.skippedUnverified])
+	}
+
+	func testManualUpdateDoesNotNeedNotarization() throws {
+		let fixture = try self.fixture(gatekeeper: false)
+		run(fixture)
+		XCTAssertNil(fixture.operation.error)
+		XCTAssertEqual(self.version(of: fixture.app), "2.0")
 	}
 
 	func testAutomaticUpdateIsSkippedWhenTheInstalledAppHasNoDeveloper() throws {

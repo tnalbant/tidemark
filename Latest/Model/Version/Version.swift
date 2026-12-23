@@ -136,29 +136,62 @@ struct Version : Hashable, Comparable {
 					return .newer // Think "1.2.3" vs "1.2.."
 				}
 			}
+			
+			// One side goes on, which only matters if it names a version before the release.
+			if atomsCount1 != atomsCount2 {
+				let l = atomsCount1 > atomsCount2
+				if isPrerelease((l ? component1 : component2)[min(atomsCount1, atomsCount2)...]) {
+					return l ? .older : .newer // Think "2.0b1" vs "2.0"
+				}
+			}
 		}
 		
 		// The versions are equal up to the point where they both still have parts
 		// Lets check to see if one is larger than the other
 		if count1 != count2 {
 			let l = count1 > count2
-			let longerComponents = (l ? c1 : c2)[(l ? count2 : count1)...]
-			guard case .component(let atoms) = longerComponents.first(where: { if case .component(_) = $0 { true } else { false } }) else {
-				return .equal // Think "1.2" vs "1.2."
-			}
-			
-			if case .number(let number) = atoms.first {
-				if number == 0 {
-					return .equal // Think "1.2" vs "1.2.0"
+			var isRevision = false
+			for segment in (l ? c1 : c2)[min(count1, count2)...] {
+				switch segment {
+				case .separator(let characters):
+					isRevision = characters.contains { "-+(".contains($0) }
+					
+				case .component(let atoms):
+					switch atoms.first {
+					case .number(_) where isRevision:
+						return .equal // A revision or build only one side has says nothing. Think "1.2" vs "1.2-5" or "1.2 (5)"
+						
+					case .number(let number):
+						if number != 0 {
+							return l ? .newer : .older // Think "1.2" vs "1.2.2" or "1.2.0.1"
+						}
+						if isPrerelease(atoms.dropFirst()) {
+							return l ? .older : .newer // Think "1.2" vs "1.2.0b1"
+						}
+						// Think "1.2" vs "1.2.0"
+						
+					case .string(_):
+						return l ? .older : .newer // Think "1.2" vs "1.2A"
+						
+					case nil:
+						break // Think "1.2" vs "1.2."
+					}
 				}
-				
-				return l ? .newer : .older // Think "1.2" vs "1.2.2"
 			}
-			
-			return l ? .older : .newer // Think "1.2" vs "1.2A"
 		}
 		
 		return .equal // Think "1.2" vs "1.2"
+	}
+	
+	/// Whether the atoms following a number mark a version before the release, like the "b1" of "2.0b1".
+	private static func isPrerelease(_ atoms: ArraySlice<Segment.Atom>) -> Bool {
+		guard case .string(let value) = atoms.first else { return false }
+		let tag = value.lowercased()
+		if ["alpha", "beta", "rc", "pre", "preview", "dev"].contains(tag) { return true }
+		
+		// A single letter can mean anything. With a small number behind it, it is a stage and not a build number.
+		if ["a", "b", "d"].contains(tag), case .number(let number) = atoms.dropFirst().first { return number < 100 }
+		return false
 	}
 }
 
@@ -176,34 +209,42 @@ fileprivate extension String {
 	 Components are grouped by Character type, so "12.3" returns [("12", .number), (".", .separator), ("3", .number)]
 	 */
 	func components() -> [Version.Segment] {
-		let scanner = Scanner(string: self)
-		
 		var components = [Version.Segment]()
 		var currentAtoms = [Version.Segment.Atom]()
 		
-		while !scanner.isAtEnd {
-			var number: Int = 0
+		var scalars = self.unicodeScalars[...]
+		func take(while condition: (Unicode.Scalar) -> Bool) -> Substring.UnicodeScalarView {
+			let run = scalars.prefix(while: condition)
+			scalars = scalars[run.endIndex...]
+			return run
+		}
+		
+		while let scalar = scalars.first {
+			// Whitespace only ends the current run
+			if CharacterSet.whitespacesAndNewlines.contains(scalar) {
+				scalars = scalars.dropFirst()
+			}
 			
-			// Try to scan number
-			if scanner.scanInt(&number) {
+			// Numbers. A leading minus is a separator, as in "2024-02-01", and never a sign.
+			else if scalar.decimalDigit != nil {
+				let number = take(while: { $0.decimalDigit != nil }).reduce(0) { value, scalar in
+					let (product, overflow) = value.multipliedReportingOverflow(by: 10)
+					let (sum, sumOverflow) = product.addingReportingOverflow(scalar.decimalDigit ?? 0)
+					return overflow || sumOverflow ? .max : sum
+				}
 				currentAtoms.append(.number(value: number))
 			}
 			
-			// Try to scan separator
-			else if let string = scanner.scanCharacters(from: .separators) {
+			// Separators
+			else if CharacterSet.separators.contains(scalar) {
 				components.append(.component(atoms: currentAtoms))
-				components.append(.separator(character: string as String))
-				
+				components.append(.separator(character: String(take(while: { CharacterSet.separators.contains($0) }))))
 				currentAtoms.removeAll()
 			}
 			
-			// Try to scan anything else
-			else if let string = scanner.scanCharacters(from: .letters) {
-				currentAtoms.append(.string(value: string as String))
-			}
-			
+			// Anything else
 			else {
-				fatalError("Unable to parse version string: \(self)")
+				currentAtoms.append(.string(value: String(take(while: { $0.decimalDigit == nil && !CharacterSet.separators.contains($0) }))))
 			}
 		}
 		
@@ -215,13 +256,20 @@ fileprivate extension String {
 	}
 }
 
+fileprivate extension Unicode.Scalar {
+	
+	/// The value of a decimal digit in any numeral system.
+	var decimalDigit: Int? {
+		guard self.properties.numericType == .decimal else { return nil }
+		return self.properties.numericValue.map { Int($0) }
+	}
+	
+}
+
 fileprivate extension CharacterSet {
 	
 	/// Contains all delimiters used by a version string
-	static let separators = CharacterSet.whitespacesAndNewlines.union(.punctuationCharacters)
-	
-	/// Contains any characters but separators and digits
-	static let letters = CharacterSet.separators.union(.decimalDigits).inverted
+	static let separators = CharacterSet.whitespacesAndNewlines.union(.punctuationCharacters).union(CharacterSet(charactersIn: "+"))
 	
 }
 
@@ -300,7 +348,8 @@ extension Version {
 		// The last component of the version number is actually the build number. (Can only be detected for equal build numbers. Avoids false positives)
 		// App: 1.2 (40)
 		// Remote: 1.2.40
-		if buildNumber == nil, var components = versionNumber?.components(), let lastRemoteComponent = components.last?.plainComponent, lastRemoteComponent == appVersion.buildNumber {
+		if buildNumber == nil, var components = versionNumber?.components(), let lastRemoteComponent = components.last?.plainComponent, lastRemoteComponent == appVersion.buildNumber,
+		   Self.isBuildNumber(lastRemoteComponent, attachedTo: components, of: appVersion) {
 			// Remove build number segment from version number and store it separately.
 			let buildNumber = components.removeLast()
 			
@@ -330,6 +379,55 @@ extension Version {
 		
 		// Nothing changed
 		return self
+	}
+	
+	/// Whether the last component of a remote version is the build number of the app, rather than a part of the version that just looks the same.
+	private static func isBuildNumber(_ build: String, attachedTo components: [Segment], of appVersion: Version) -> Bool {
+		// Nobody arrives at the same long number by accident.
+		if build.count >= 3 { return true }
+		
+		// Every app starts with the build "1" (or "0"), so "1.0.1" is a new version of "1.0 (1)".
+		if build == "0" || build == "1" { return false }
+		
+		// Short numbers have to follow exactly the version of the app: "1.2.40" is "1.2 (40)", but "1.3.40" is not.
+		let remote = components.dropLast(2)
+		guard let app = appVersion.versionNumber?.components(), remote.count >= app.count else { return false }
+		return Version(versionNumber: Array(remote).joined(), buildNumber: nil) == Version(versionNumber: appVersion.versionNumber, buildNumber: nil)
+	}
+	
+	/// Prepares the version of a Homebrew cask for the comparison with the installed app.
+	///
+	/// Casks have a second part, as in "1.2.3,456". It can be the build number of the app, but just as well a commit or
+	/// a number of the download. It only counts when it looks like the build number of the app.
+	func resolvingCaskVersion(for appVersion: Version) -> Version {
+		guard let versionNumber, let buildNumber, buildNumber != appVersion.buildNumber else { return self }
+		
+		// The app has both parts in its version number, as in "1.2.3-456".
+		if let appNumber = appVersion.versionNumber, appNumber.contains(where: { $0 == "-" || $0 == "," }) {
+			let combined = "\(versionNumber)-\(buildNumber)"
+			// Only the first two parts of the cask version are known, the app may name more of them.
+			return Version(versionNumber: appNumber.replacingOccurrences(of: ",", with: "-").hasPrefix(combined + "-") ? appNumber : combined, buildNumber: nil)
+		}
+		
+		let number = Version(versionNumber: versionNumber, buildNumber: nil)
+		if number == Version(versionNumber: appVersion.versionNumber, buildNumber: nil), Self.areComparableBuildNumbers(buildNumber, appVersion.buildNumber) {
+			return self
+		}
+		return number
+	}
+	
+	/// Whether two build numbers seem to count the same thing: only numbers, equally many of them, and of similar size.
+	private static func areComparableBuildNumbers(_ lhs: String, _ rhs: String?) -> Bool {
+		guard let rhs else { return false }
+		let left = lhs.split(separator: ".", omittingEmptySubsequences: false)
+		let right = rhs.split(separator: ".", omittingEmptySubsequences: false)
+		guard left.count == right.count, (left + right).allSatisfy({ !$0.isEmpty && $0.allSatisfy(\.isNumber) }) else { return false }
+		return abs(left[0].count - right[0].count) <= 1
+	}
+	
+	/// Whether the version contains a number at all. Some casks only say "latest".
+	var hasNumber: Bool {
+		[self.versionNumber, self.buildNumber].contains { $0?.contains(where: \.isNumber) == true }
 	}
 	
 }

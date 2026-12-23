@@ -9,7 +9,7 @@
 /// Describes the contents of the app list.
 ///
 /// This structure supports the following states:
-/// - All apps with updates available, followed by those whose update is snoozed
+/// - All apps with updates available, followed by those whose update is snoozed and those that could not be checked
 /// - All installed apps, separated from the ones with updates through sections
 /// - A filtered list of apps based on a given filter string
 struct AppListSnapshot {
@@ -121,6 +121,7 @@ struct AppListSnapshot {
 		var availableUpdates = [Entry]()
 		var installedUpdates = [Entry]()
 		var snoozedUpdates = [Entry]()
+		var failedChecks = [Entry]()
 		var ignoredUpdates = [Entry]()
 		for app in sorted.map(\.app) {
 			if app.isIgnored {
@@ -129,6 +130,8 @@ struct AppListSnapshot {
 				snoozedUpdates.append(.app(app))
 			} else if app.updateAvailable {
 				availableUpdates.append(.app(app))
+			} else if app.checkFailed {
+				failedChecks.append(.app(app))
 			} else {
 				installedUpdates.append(.app(app))
 			}
@@ -140,6 +143,9 @@ struct AppListSnapshot {
 		if !snoozedUpdates.isEmpty {
 			snoozedUpdates.insert(.section(Self.snoozedAppsSection(withCount: snoozedUpdates.count)), at: 0)
 		}
+		if !failedChecks.isEmpty {
+			failedChecks.insert(.section(Self.failedAppsSection(withCount: failedChecks.count)), at: 0)
+		}
 		if !installedUpdates.isEmpty {
 			installedUpdates.insert(.section(Self.updatedAppsSection(withCount: installedUpdates.count)), at: 0)
 		}
@@ -147,7 +153,7 @@ struct AppListSnapshot {
 			ignoredUpdates.insert(.section(Self.ignoredAppsSection(withCount: ignoredUpdates.count)), at: 0)
 		}
 		
-		return availableUpdates + snoozedUpdates + installedUpdates + ignoredUpdates
+		return availableUpdates + snoozedUpdates + failedChecks + installedUpdates + ignoredUpdates
 	}
 	
 
@@ -198,6 +204,11 @@ struct AppListSnapshot {
 		let title = NSLocalizedString("SnoozedAppsSection", value: "Snoozed", comment: "Table Section Header for apps whose update is snoozed")
 		let shortTitle = NSLocalizedString("SnoozedSection", value: "Snoozed", comment: "Touch Bar section title for apps whose update is snoozed")
 		return Section(title: title, shortTitle: shortTitle, numberOfApps: numberOfApps)
+	}
+
+	private static func failedAppsSection(withCount numberOfApps: Int) -> Section {
+		let title = NSLocalizedString("FailedAppsSection", value: "Could Not Be Checked", comment: "Table Section Header for apps whose update check failed")
+		return Section(title: title, shortTitle: title, numberOfApps: numberOfApps)
 	}
 
 	private static func ignoredAppsSection(withCount numberOfApps: Int) -> Section {

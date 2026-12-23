@@ -45,7 +45,10 @@ struct CodeSignatureInfo: Equatable {
 
 	var status: Status
 	var kind: Kind = .none
+	/// The team the signature names. Whoever signs can write any team here; `isTeamVerified` tells whether it is true.
 	var teamIdentifier: String?
+	/// Whether a certificate issued by Apple confirms `teamIdentifier`.
+	var isTeamVerified = false
 	var developerName: String?
 	var notarization: Notarization = .notApplicable
 	/// The `OSStatus` of a failed validation. Only for logging.
@@ -63,14 +66,26 @@ extension CodeSignatureInfo {
 	private static let appleRequirement = "anchor apple"
 	private static let appStoreRequirement = "anchor apple generic and certificate leaf[field.1.2.840.113635.100.6.1.9]"
 	private static let developerIDRequirement = "anchor apple generic and certificate 1[field.1.2.840.113635.100.6.2.6] and certificate leaf[field.1.2.840.113635.100.6.1.13]"
+	/// iPhone and iPad apps from the App Store and from TestFlight.
+	private static let iOSStoreRequirement = "anchor apple generic and (certificate leaf[field.1.2.840.113635.100.6.1.3] or certificate leaf[field.1.2.840.113635.100.6.1.25.1])"
 	private static let appleGenericRequirement = "anchor apple generic"
 	private static let notarizedRequirement = "notarized"
 
 	/// Subject names of certificates that do not name a developer.
-	private static let anonymousSubjects: Set<String> = ["Apple Mac OS Application Signing", "Software Signing", "Apple Software Signing"]
+	private static let anonymousSubjects: Set<String> = ["Apple Mac OS Application Signing", "Apple iPhone OS Application Signing", "TestFlight Beta Distribution", "Software Signing", "Apple Software Signing"]
 
 	/// Reads the signature of the bundle at `url`. Validates the whole bundle, so it can take seconds for big apps.
 	static func read(at url: URL) -> CodeSignatureInfo {
+		self.read(at: url, flags: kSecCSStrictValidate)
+	}
+
+	/// Reads the signature of an update before it is installed. Also validates every architecture and all code inside the
+	/// app, so nothing in the update can hide behind the signature of the app itself.
+	static func readUpdate(at url: URL) -> CodeSignatureInfo {
+		self.read(at: url, flags: kSecCSStrictValidate | kSecCSCheckAllArchitectures | kSecCSCheckNestedCode)
+	}
+
+	private static func read(at url: URL, flags validationFlags: UInt32) -> CodeSignatureInfo {
 		var staticCode: SecStaticCode?
 		let createStatus = SecStaticCodeCreateWithPath(url as CFURL, [], &staticCode)
 		guard createStatus == errSecSuccess, let code = staticCode else {
@@ -79,8 +94,15 @@ extension CodeSignatureInfo {
 			return info
 		}
 
-		let validity = SecStaticCodeCheckValidityWithErrors(code, SecCSFlags(rawValue: kSecCSStrictValidate), nil, nil)
+		var validity = SecStaticCodeCheckValidityWithErrors(code, SecCSFlags(rawValue: validationFlags), nil, nil)
 		if validity == errSecCSUnsigned { return .unsigned }
+
+		// Apple signs iPhone and iPad apps with resource rules the Mac calls obsolete, so for them the resources are left out.
+		// Never for updates: those apps are only updated by the App Store, and nothing in an update may stay unchecked.
+		let isIOSStoreApp = self.isWrappedIOSApp(at: url) && satisfies(code, Self.iOSStoreRequirement)
+		if validity == errSecCSWeakResourceRules, isIOSStoreApp, validationFlags & kSecCSCheckNestedCode == 0 {
+			validity = SecStaticCodeCheckValidityWithErrors(code, SecCSFlags(rawValue: validationFlags | kSecCSDoNotValidateResources), nil, nil)
+		}
 
 		var information: CFDictionary?
 		SecCodeCopySigningInformation(code, SecCSFlags(rawValue: kSecCSSigningInformation), &information)
@@ -108,7 +130,7 @@ extension CodeSignatureInfo {
 		if satisfies(code, Self.appleRequirement) {
 			result.kind = .apple
 			result.developerName = "Apple"
-		} else if satisfies(code, Self.appStoreRequirement) {
+		} else if isIOSStoreApp || satisfies(code, Self.appStoreRequirement) {
 			result.kind = .appStore
 		} else if satisfies(code, Self.developerIDRequirement) {
 			result.kind = .developerID
@@ -116,6 +138,11 @@ extension CodeSignatureInfo {
 			result.kind = .development
 		} else {
 			result.kind = .other
+		}
+
+		// Apple signs store apps itself, so the team they name is right. Every other certificate names its own team.
+		if let team = result.teamIdentifier {
+			result.isTeamVerified = result.kind == .appStore || satisfies(code, team: team)
 		}
 
 		switch result.kind {
@@ -130,6 +157,18 @@ extension CodeSignatureInfo {
 			result.notarization = .unknown
 		}
 		return result
+	}
+
+	/// Whether the bundle is an iPhone or iPad app, which macOS keeps inside a wrapper.
+	private static func isWrappedIOSApp(at url: URL) -> Bool {
+		FileManager.default.fileExists(atPath: url.appendingPathComponent("WrappedBundle").path)
+	}
+
+	/// Whether Apple issued the signing certificate to the team.
+	private static func satisfies(_ code: SecStaticCode, team: String) -> Bool {
+		// The team comes from the signature itself, so it must not be able to change the requirement.
+		guard team.range(of: "^[A-Za-z0-9]+$", options: .regularExpression) != nil else { return false }
+		return satisfies(code, "anchor apple generic and certificate leaf[subject.OU] = \"\(team)\"")
 	}
 
 	/// Whether the signature meets a requirement. Looks at the signature only, and never uses the network.

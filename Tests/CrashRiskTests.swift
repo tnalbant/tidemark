@@ -5,6 +5,7 @@
 //  Regression tests for the crash risks P1-4, P2-7 and P2-11 of the audit.
 //
 
+import os
 import XCTest
 @testable import Latest
 
@@ -64,6 +65,50 @@ final class AppDirectoryConcurrencyTest: XCTestCase {
 
 		XCTAssertEqual(map.count, 1)
 		XCTAssertEqual(created, 1)
+	}
+
+	/// Neither an app in a subfolder nor one that replaces its own contents changes the observed folder itself.
+	func testEveryQueryReadsTheAppsAgain() throws {
+		let nested = root.appendingPathComponent("Utilities", isDirectory: true)
+		try FileManager.default.createDirectory(at: nested, withIntermediateDirectories: true)
+		_ = try makeAppBundle(in: nested, name: "Nested", bundleIdentifier: "com.example.nested", version: "1.0")
+		
+		let root = self.root!
+		let results = OSAllocatedUnfairLock(initialState: [[String]]())
+		let library = AppLibrary(locations: { [root] }) { bundles in
+			results.withLock { $0.append(bundles.compactMap { $0.version.versionNumber }) }
+		}
+		func waitForResult(_ count: Int) {
+			let deadline = Date().addingTimeInterval(5)
+			while results.withLock({ $0.count }) < count, Date() < deadline { RunLoop.current.run(until: Date().addingTimeInterval(0.02)) }
+		}
+		
+		library.startQuery()
+		waitForResult(1)
+		XCTAssertEqual(results.withLock { $0.last }, ["1.0"])
+		
+		_ = try makeAppBundle(in: nested, name: "Nested", bundleIdentifier: "com.example.nested", version: "2.0")
+		library.startQuery()
+		waitForResult(2)
+		XCTAssertEqual(results.withLock { $0.last }, ["2.0"])
+	}
+	
+	/// The apps of a folder the user removed from the settings leave the list right away.
+	func testRemovedLocationLosesItsApps() throws {
+		_ = try makeAppBundle(in: root, name: "App", bundleIdentifier: "com.example.app", version: "1.0")
+		let locations = OSAllocatedUnfairLock(initialState: [root!])
+		let counts = OSAllocatedUnfairLock(initialState: [Int]())
+		let library = AppLibrary(locations: { locations.withLock { $0 } }) { bundles in counts.withLock { $0.append(bundles.count) } }
+		func waitForResult(_ count: Int) {
+			let deadline = Date().addingTimeInterval(5)
+			while counts.withLock({ $0.count }) < count, Date() < deadline { RunLoop.current.run(until: Date().addingTimeInterval(0.02)) }
+		}
+		library.startQuery()
+		waitForResult(1)
+		locations.withLock { $0 = [] }
+		library.startQuery()
+		waitForResult(2)
+		XCTAssertEqual(counts.withLock { $0 }, [1, 0])
 	}
 
 	func testValidDirectoriesAreReusedAndMovedOnesReplaced() throws {

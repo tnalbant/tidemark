@@ -21,7 +21,9 @@ class GitHubUpdateOperation: UpdateOperation, @unchecked Sendable {
 	/// The most time unpacking may take.
 	private let timeout: TimeInterval
 	private let workingDirectory: URL
-	private let signatureReader: (URL) -> CodeSignatureInfo
+	private let installedSignatureReader: (URL) -> CodeSignatureInfo
+	private let candidateSignatureReader: (URL) -> CodeSignatureInfo
+	private let isAcceptedByGatekeeper: (URL) -> Bool
 	private let versionReader: UpdateLog.InstalledInfoReader
 	private let isRunning: (URL) -> Bool
 	private let trash: (URL) throws -> URL
@@ -33,6 +35,7 @@ class GitHubUpdateOperation: UpdateOperation, @unchecked Sendable {
 	/// The result of the signature check.
 	private(set) var signatureVerdict: UpdateSignatureVerdict?
 
+	/// `signatureReader` replaces the readers of both signatures. Without it the update is read more thoroughly than the installed app.
 	init(bundleIdentifier: String, appIdentifier: App.Bundle.Identifier, asset: GitHubAsset,
 		 options: Options = .init(),
 		 timeout: TimeInterval = 300,
@@ -40,14 +43,17 @@ class GitHubUpdateOperation: UpdateOperation, @unchecked Sendable {
 		 updateLog: UpdateLog = .shared,
 		 infoReader: @escaping UpdateLog.InstalledInfoReader = UpdateLog.readInstalledInfo(at:),
 		 backupStore: AppBackupStore = .shared,
-		 signatureReader: @escaping (URL) -> CodeSignatureInfo = CodeSignatureInfo.read(at:),
+		 signatureReader: ((URL) -> CodeSignatureInfo)? = nil,
+		 isAcceptedByGatekeeper: @escaping (URL) -> Bool = GitHubUpdateOperation.isAcceptedByGatekeeper(_:),
 		 isRunning: @escaping (URL) -> Bool = GitHubUpdateOperation.isApplicationRunning(at:),
 		 trash: @escaping (URL) throws -> URL = GitHubUpdateOperation.moveToTrash(_:),
 		 notify: @escaping (UpdateBlockedNotice) -> Void = GitHubUpdateOperation.announce(_:)) {
 		self.asset = asset
 		self.timeout = timeout
 		self.workingDirectory = workingDirectory
-		self.signatureReader = signatureReader
+		self.installedSignatureReader = signatureReader ?? CodeSignatureInfo.read(at:)
+		self.candidateSignatureReader = signatureReader ?? CodeSignatureInfo.readUpdate(at:)
+		self.isAcceptedByGatekeeper = isAcceptedByGatekeeper
 		self.versionReader = infoReader
 		self.isRunning = isRunning
 		self.trash = trash
@@ -68,6 +74,13 @@ class GitHubUpdateOperation: UpdateOperation, @unchecked Sendable {
 	static func isApplicationRunning(at url: URL) -> Bool {
 		let target = url.standardizedFileURL
 		return NSWorkspace.shared.runningApplications.contains { $0.bundleURL?.standardizedFileURL == target }
+	}
+
+	/// Whether macOS would let the app run after a download: Apple notarized it and has not revoked its certificate.
+	///
+	/// Files Tidemark downloads carry no quarantine mark, so macOS does not ask this question by itself.
+	static func isAcceptedByGatekeeper(_ app: URL) -> Bool {
+		ProcessRunner.run(URL(fileURLWithPath: "/usr/sbin/spctl"), arguments: ["--assess", "--type", "execute", app.path], timeout: 120).succeeded
 	}
 
 	/// Moves an item to the Trash and returns where it ended up.
@@ -206,8 +219,8 @@ class GitHubUpdateOperation: UpdateOperation, @unchecked Sendable {
 		let toVersion = self.options.toVersion ?? UpdateLog.versionString(candidateInfo.version)
 
 		// 4. The signature.
-		let candidateSignature = self.signatureReader(candidate)
-		let verdict = UpdateSignatureCheck.evaluate(installed: self.signatureReader(target), candidate: candidateSignature)
+		let candidateSignature = self.candidateSignatureReader(candidate)
+		let verdict = UpdateSignatureCheck.evaluate(installed: self.installedSignatureReader(target), candidate: candidateSignature)
 		self.signatureVerdict = verdict
 		Logger.update.notice("Update of \(self.bundleIdentifier, privacy: .public): \(verdict.logDescription, privacy: .public)")
 		if self.isCancelled { return .cancelled }
@@ -235,6 +248,14 @@ class GitHubUpdateOperation: UpdateOperation, @unchecked Sendable {
 				if let message = blocking.blockedMessage { self.notify(UpdateBlockedNotice(appName: name, message: message)) }
 			}
 			return .failed(blocking.blockedError(appName: name) ?? LatestError.updateInfoUnavailable)
+		}
+
+		// Nobody looks at an automatic update, so Apple has to have checked it as well.
+		if self.isAutomatic && !self.isAcceptedByGatekeeper(candidate) {
+			Logger.update.notice("Automatic update of \(self.bundleIdentifier, privacy: .public) skipped: not accepted by Gatekeeper")
+			if self.isCancelled { return .cancelled }
+			self.logAutomaticOutcome(.skippedUnverified, toVersion: toVersion)
+			return .failed(Self.failure(name, NSLocalizedString("AutoInstallNotNotarizedError", value: "Apple has not checked the new version, so Tidemark did not install it automatically. You can still update it yourself.", comment: "Error description when an automatic update from GitHub was skipped because the new version is not notarized by Apple.")))
 		}
 
 		// 5. The folder has to be writable, and the app closed. Administrator rights are never asked for.

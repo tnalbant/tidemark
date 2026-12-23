@@ -76,13 +76,11 @@ class UpdateCheckCoordinator {
 	
 	// MARK: - Update Checking
 	
-	/// Whether the checker is currently waiting for the initial update check.
-	private var waitForInitialCheck = true
-
 	/// Whether an update check is currently running.
 	private(set) var isChecking = false
 	private var pendingLibraryBundles: [App.Bundle] = []
-	private var pendingInitialCheck = false
+	/// Whether a full check waits for the library to read the apps from disk.
+	private var pendingFullCheck = false
 	private var currentBundles: [App.Bundle] = []
 
 	/// The outcome of the most recent full update check.
@@ -155,8 +153,8 @@ class UpdateCheckCoordinator {
 				let newApps = self.dataStore.set(appBundles: Set(bundles))
 				let recheckIdentifiers = self.takePendingRechecks()
 				let recheckedApps = bundles.filter { recheckIdentifiers.contains($0.identifier) }
-				if self.pendingInitialCheck {
-					self.pendingInitialCheck = false
+				if self.pendingFullCheck {
+					self.pendingFullCheck = false
 					self.runUpdateCheck(on: bundles, isFullCheck: true)
 				} else {
 					self.enqueueLibraryCheck(newApps.map({ $0.bundle }) + recheckedApps)
@@ -184,6 +182,9 @@ class UpdateCheckCoordinator {
 	
 	/// Re-reads the bundle of the given app and checks it for updates again.
 	private func refreshAfterUpdate(of identifier: App.Bundle.Identifier) {
+		// Updates that only happen in a unit test must not scan the Mac the test runs on.
+		guard !AutoInstaller.isRunningTests else { return }
+		
 		self.recheckLock.lock()
 		self.pendingRechecks.insert(identifier)
 		self.recheckLock.unlock()
@@ -223,16 +224,23 @@ class UpdateCheckCoordinator {
 		self.progressDelegate?.updateCheckerDidStartScanningForApps(self)
 		NotificationCenter.default.post(name: .updateCheckDidStart, object: self)
 
-		if self.waitForInitialCheck {
-			self.waitForInitialCheck = false
-			self.pendingInitialCheck = true
-			self.library.startQuery()
-			return true
+		// Apps can change without the library noticing, so every check starts with what is on disk now.
+		self.pendingFullCheck = true
+		self.library.startQuery()
+		
+		// A folder that does not answer, e.g. on a server that is gone, must not hold up the check forever.
+		let generation = self.currentScanGeneration
+		DispatchQueue.main.asyncAfter(deadline: .now() + Self.libraryTimeout) {
+			guard self.pendingFullCheck, self.currentScanGeneration == generation else { return }
+			Logger.update.error("Reading the installed apps did not finish in time, checking the known ones")
+			self.pendingFullCheck = false
+			self.runUpdateCheck(on: self.currentBundles, isFullCheck: true)
 		}
-
-		self.runUpdateCheck(on: self.currentBundles, isFullCheck: true)
 		return true
 	}
+	
+	/// How long a check waits for the installed apps to be read from disk.
+	private static let libraryTimeout: TimeInterval = 60
 	
 	/// Performs the update check on the given bundles.
 	private func enqueueLibraryCheck(_ bundles: [App.Bundle]) {
@@ -328,6 +336,9 @@ class UpdateCheckCoordinator {
 	private func didCheck(_ bundle: App.Bundle, _ update: Result<App.Update, Error>?, generation: Int) {
 		self.recordScanResult(update, generation: generation)
 		guard let update else { return }
+		if case .failure(let error) = update, !Self.isExpectedNonResult(error) {
+			Logger.update.notice("Could not check \(bundle.name, privacy: .public) [\(bundle.source.rawValue, privacy: .public)]: \(error.localizedDescription, privacy: .public)")
+		}
 		guard let app = self.dataStore.set(update, for: bundle) else {
 			Logger.update.notice("Ignoring late update result for \(bundle.name, privacy: .public): app is gone or its installed version changed")
 			return
