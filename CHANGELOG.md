@@ -1,33 +1,37 @@
 # Tidemark 0.9
 
-- Updates are grouped by who installs them: ready to update, in the App Store, in the app itself, or from a web page. One button above the list installs everything Tidemark can.
-- The other apps are in groups that open and close: probably outdated, could not be checked, installed, not checked. They replace the filter, and a search looks into all of them.
-- "Cancel All" stops updates that are not being installed yet.
+If you use 0.7, download this version once by hand. From here on, Tidemark updates itself.
+
+## New
+
+- Tidemark can update itself. It looks for a new version once a day, which can be turned off in the settings, and waits for running updates before it restarts.
+- "Probably Outdated": apps nothing can check are compared with the Homebrew catalog, whether Homebrew is installed or not. It is information only, Tidemark never installs anything because of it. Only the public list is downloaded, the names of your apps stay on your Mac.
 - Asks before an open app has to quit: quit and update it now, or update it when you quit it. Tidemark opens the app again afterwards.
-- Waiting updates and Homebrew downloads can be cancelled, and the row shows what an update is doing.
+- Waiting updates and Homebrew downloads can be cancelled, one by one or with "Cancel All", and the row shows what an update is doing.
 - Quitting Tidemark while updates run asks first, and can wait until they are done.
 - Skipped versions stay in the list. A new settings tab lists skipped versions, snoozed updates and ignored apps, and brings them back.
-- A calmer detail view: the versions and what is new come first, the app and its button stay in place while scrolling, and everything technical is behind one line that says whether the signature is fine. Rare commands moved to a menu.
-- An overview, always one click away, lists what is easily overlooked (probably outdated, could not be checked, not checked) and leads to it in the list. It also shows what was installed last, with "Undo" next to it and the whole update history below. New users get a short introduction.
 - Automatic updates are tried again after a failure and when you quit an app, and a notification says what was updated.
-- Opened at login, Tidemark stays in the menu bar.
-- Settings are easier to scan: notifications have their own tab, options that depend on a switch appear once it is on, and folders can be removed right where they are listed.
-- All buttons look the same everywhere and stay readable while another app is in front. Small gray texts have more contrast.
-- Settings for the menu bar and login moved to General.
 
-# Tidemark 0.8
+## Safer and more reliable
 
-- New section "Probably Outdated": apps nothing can check are compared with the Homebrew catalog, whether Homebrew is installed or not. It is information only, Tidemark never installs anything because of it. Only the public list is downloaded, the names of your apps stay on your Mac.
-- Apps that nobody checks are marked "Not checked", and "Up to date" is no longer claimed while apps are probably outdated.
-- Tidemark can update itself. It looks for a new version once a day, which can be turned off in the settings, and waits for running updates before it restarts.
-- All installed apps are shown by default.
 - Stricter check of downloaded updates: the developer has to be confirmed by a certificate from Apple, and all code inside the app is checked. Automatic updates from GitHub also have to be notarized by Apple.
-- Homebrew updates no longer do nothing silently: Homebrew's list is refreshed first, and Tidemark says so when Homebrew did not change anything.
+- Uses Sparkle 2.11.1, which includes security fixes, to install the updates of Sparkle apps.
 - Finds updates it used to miss, for example 1.0.1 for 1.0 (1), dates as versions, and releases that follow a beta. No more permanent update for casks whose second number is not a build number.
+- Homebrew updates no longer do nothing silently: Homebrew's list is refreshed first, and Tidemark says so when Homebrew did not change anything.
 - Every check reads the installed apps from disk again, including apps in subfolders and apps that updated themselves.
-- Apps that could not be checked have their own section with the reason, and are counted in the title.
 - Checking an app no longer answers for its user whether the app may check for updates by itself.
 - iPhone and iPad apps are no longer shown with an invalid signature.
+
+## Interface
+
+- Updates are grouped by who installs them: ready to update, in the App Store, in the app itself, or from a web page. One button above the list installs everything Tidemark can.
+- All installed apps are shown. The ones without an update are in groups that open and close: probably outdated, could not be checked (with the reason), installed, not checked. They replace the filter, and a search looks into all of them.
+- "Up to date" is no longer claimed while apps are probably outdated.
+- A calmer detail view: the versions and what is new come first, the app and its button stay in place while scrolling, and everything technical is behind one line that says whether the signature is fine. Rare commands moved to a menu.
+- An overview, always one click away, lists what is easily overlooked and leads to it in the list. It also shows what was installed last, with "Undo" next to it and the whole update history below. New users get a short introduction.
+- Settings are easier to scan: notifications have their own tab, options that depend on a switch appear once it is on, and folders can be removed right where they are listed. Menu bar and login moved to General.
+- Opened at login, Tidemark stays in the menu bar.
+- All buttons look the same everywhere and stay readable while another app is in front. Small gray texts have more contrast.
 - Languages without a translation show English texts instead of internal names.
 
 # Tidemark 0.7

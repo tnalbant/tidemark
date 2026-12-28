@@ -38,6 +38,8 @@
 	<true/>
 	<key>SUFeedURL</key>
 	<string>https://github.com/tnalbant/tidemark/releases/latest/download/appcast.xml</string>
+	<key>SUPublicEDKey</key>
+	<string>FOC5OYInRn2z4bLCbZOqYNk9ISrihwNMlVizc8ZvQ+c=</string>
 	<key>SUVerifyUpdateBeforeExtraction</key>
 	<true/>
 </dict>
