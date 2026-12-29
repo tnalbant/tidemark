@@ -82,7 +82,8 @@ enum BundleCollector {
 		}
 		
 		// Create bundle
-		return App.Bundle(version: version, name: appName, bundleIdentifier: identifier, fileURL: url, source: source)
+		let ownNames = [info["CFBundleDisplayName"] as? String, appName].compactMap { $0 }
+		return App.Bundle(version: version, name: App.Bundle.finderName(at: url), otherNames: ownNames, bundleIdentifier: identifier, fileURL: url, source: source)
 	}
 
 }

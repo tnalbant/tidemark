@@ -9,6 +9,7 @@ If you use 0.7, download this version once by hand. From here on, Tidemark updat
 - Asks before an open app has to quit: quit and update it now, or update it when you quit it. Tidemark opens the app again afterwards.
 - Waiting updates and Homebrew downloads can be cancelled, one by one or with "Cancel All", and the row shows what an update is doing.
 - Quitting Tidemark while updates run asks first, and can wait until they are done.
+- "Undo" is also right below the version of an app, as long as Tidemark keeps the old version.
 - Skipped versions stay in the list. A new settings tab lists skipped versions, snoozed updates and ignored apps, and brings them back.
 - Automatic updates are tried again after a failure and when you quit an app, and a notification says what was updated.
 
@@ -26,6 +27,7 @@ If you use 0.7, download this version once by hand. From here on, Tidemark updat
 
 - Updates are grouped by who installs them: ready to update, in the App Store, in the app itself, or from a web page. One button above the list installs everything Tidemark can.
 - All installed apps are shown. The ones without an update are in groups that open and close: probably outdated, could not be checked (with the reason), installed, not checked. They replace the filter, and a search looks into all of them.
+- Apps have the names you know from the Finder, for example "Visual Studio Code" instead of "Code". The search finds both.
 - "Up to date" is no longer claimed while apps are probably outdated.
 - A calmer detail view: the versions and what is new come first, the app and its button stay in place while scrolling, and everything technical is behind one line that says whether the signature is fine. Rare commands moved to a menu.
 - An overview, always one click away, lists what is easily overlooked and leads to it in the list. It also shows what was installed last, with "Undo" next to it and the whole update history below. New users get a short introduction.

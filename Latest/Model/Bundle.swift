@@ -18,8 +18,11 @@ extension App {
 		/// The version currently present on the users computer
 		let version: Version
 		
-		/// The display name of the app
+		/// The display name of the app, as the Finder shows it
 		let name: String
+		
+		/// The names the app gives itself where they differ from the display name. A search finds them, too.
+		let otherNames: [String]
 		
 		/// The unique identifier of the bundle, equal to the URL of the bundle.
 		let identifier: Identifier
@@ -40,9 +43,10 @@ extension App {
 		let architecture: ArchitectureSupport
 		
 		/// Creates a bundle. A `nil` architecture is detected from the app on disk.
-		init(version: Version, name: String, bundleIdentifier: String, fileURL: URL, source: Source, architecture: ArchitectureSupport? = nil) {
+		init(version: Version, name: String, otherNames: [String] = [], bundleIdentifier: String, fileURL: URL, source: Source, architecture: ArchitectureSupport? = nil) {
 			self.version = version
 			self.name = name
+			self.otherNames = otherNames.filter { $0 != name }
 			self.identifier = fileURL
 			self.bundleIdentifier = bundleIdentifier
 			self.fileURL = fileURL
@@ -54,6 +58,22 @@ extension App {
 		}
 
 
+		// MARK: - Names
+		
+		/// The name the Finder shows for the app at the given URL, without the ".app".
+		///
+		/// Apps may call themselves differently: Visual Studio Code says "Code". The Finder's name is the one users know.
+		static func finderName(at url: URL) -> String {
+			let name = FileManager.default.displayName(atPath: url.path).precomposedStringWithCanonicalMapping
+			return name.lowercased().hasSuffix(".app") ? String(name.dropLast(4)) : name
+		}
+		
+		/// Whether a search for the text finds the app, by the name shown or a name the app gives itself.
+		func matches(_ query: String) -> Bool {
+			return ([self.name] + self.otherNames).contains { $0.localizedCaseInsensitiveContains(query) }
+		}
+		
+		
 		// MARK: - Actions
 		
 		/// Opens the app and a given index

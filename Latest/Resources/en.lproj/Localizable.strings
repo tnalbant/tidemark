@@ -597,6 +597,9 @@
 /* Tool tip and detail text for a snoozed update. The placeholder is a date. */
 "SnoozedUntilLong" = "Snoozed until %@";
 
+/* Line in the version card next to the Undo button. The first placeholder is the version before the update, the second when it was installed, e.g. 'yesterday'. */
+"UpdatedFromNote" = "Updated from %1$@ · %2$@";
+
 /* Button in the update history that restores the version before an update. */
 "UndoUpdateAction" = "Undo";
 

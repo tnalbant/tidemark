@@ -52,6 +52,9 @@ struct UpdateLogEntry: Codable, Equatable, Identifiable {
 	/// Whether Tidemark started the update by itself. `nil` for entries written before automatic installs existed.
 	var isAutomatic: Bool? = nil
 
+	/// The name of the app in the Finder. Older entries carry the name the app gives itself.
+	var displayName: String { App.Bundle.finderName(at: URL(fileURLWithPath: self.appPath, isDirectory: true)) }
+
 	/// The versions as "1.2 → 1.3".
 	var compactVersions: String {
 		String(format: NSLocalizedString("CompactVersionFormat", value: "%1$@ → %2$@", comment: "Text for the current and the new version number, e.g. '1.2.2 → 1.2.3'. Has two parameters, the first being the current version, the second being the next version."), self.fromVersion, self.toVersion)
@@ -175,17 +178,14 @@ final class UpdateLog: @unchecked Sendable {
 		return old.versionNumber != new.versionNumber || old.buildNumber != new.buildNumber
 	}
 
-	/// Reads the name and version of the app at the given URL straight from its Info.plist, bypassing bundle caches.
+	/// Reads the version of the app at the given URL straight from its Info.plist, bypassing bundle caches, and its name in the Finder.
 	static func readInstalledInfo(at url: URL) -> InstalledInfo? {
 		let plist = url.appendingPathComponent("Contents/Info.plist")
 		guard let data = try? Data(contentsOf: plist),
 			  let info = try? PropertyListSerialization.propertyList(from: data, options: [], format: nil) as? [String: Any] else { return nil }
-		let name = [info["CFBundleDisplayName"], info["CFBundleName"]]
-			.compactMap { $0 as? String }
-			.first { !$0.isEmpty } ?? url.deletingPathExtension().lastPathComponent
 		let version = Version(versionNumber: info["CFBundleShortVersionString"] as? String, buildNumber: info["CFBundleVersion"] as? String)
 		guard !version.isEmpty else { return nil }
-		return (name, version)
+		return (App.Bundle.finderName(at: url), version)
 	}
 
 	/// Records an update if the app on disk now has a different version than before the update.

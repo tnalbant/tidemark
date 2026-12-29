@@ -24,6 +24,12 @@ final class UpdateLogTests: XCTestCase {
 		Version(versionNumber: number, buildNumber: number)
 	}
 
+	/// The log names apps like the Finder, also in entries that carry the name the app gives itself.
+	func testNameIsTheOneInTheFinder() {
+		let entry = UpdateLogEntry(id: UUID(), date: Date(), appName: "Code", bundleIdentifier: "com.example.app", appPath: "/Users/demo/Visual Studio Code.app", fromVersion: "1", toVersion: "2", method: .sparkle)
+		XCTAssertEqual(entry.displayName, "Visual Studio Code")
+	}
+
 	func testAppendReturnsNewestFirst() {
 		let log = UpdateLog(fileURL: self.fileURL)
 		log.append(self.entry("A"))

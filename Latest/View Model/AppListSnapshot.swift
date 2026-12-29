@@ -34,7 +34,7 @@ struct AppListSnapshot {
 		
 		visibleApps = visibleApps.filter { app in
 			// Apply filter query
-			if let filterQuery = filterQuery, !app.name.localizedCaseInsensitiveContains(filterQuery) {
+			if let filterQuery = filterQuery, !app.bundle.matches(filterQuery) {
 				return false
 			}
 

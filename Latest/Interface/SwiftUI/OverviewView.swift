@@ -148,7 +148,7 @@ struct OverviewView: View {
 			HStack(spacing: 14) {
 				FileIconView(path: entry.appPath, size: 34)
 				VStack(alignment: .leading, spacing: 2) {
-					Text(entry.appName).fontWeight(.semibold).lineLimit(1)
+					Text(entry.displayName).fontWeight(.semibold).lineLimit(1)
 					Text(self.details(of: entry))
 						.font(.system(size: 12))
 						.monospacedDigit()

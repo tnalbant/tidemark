@@ -370,4 +370,25 @@ final class AppBackupTests: XCTestCase {
 		XCTAssertFalse(model.canUndo(restored))
 		XCTAssertFalse(model.canUndo(entry("com.example.fake", backup: nil)))
 	}
+
+	/// The detail pane offers "Undo" for the shown app, and only while the backup is there.
+	@MainActor func testDetailOffersUndoForTheShownApp() throws {
+		let store = self.store()
+		let log = UpdateLog(fileURL: self.directory.appendingPathComponent("Log/UpdateLog.json"))
+		let url = try self.makeApp()
+		let kept = try self.backUp(store, url)
+		log.append(UpdateLogEntry(id: UUID(), date: Date(), appName: "Fake", bundleIdentifier: "com.example.fake", appPath: url.path, fromVersion: "1", toVersion: "2", method: .sparkle, backupID: kept.id))
+		func app(_ identifier: String) -> App {
+			App(bundle: App.Bundle(version: Version(versionNumber: "2", buildNumber: nil), name: "Fake", bundleIdentifier: identifier, fileURL: url, source: .sparkle), update: nil, isIgnored: false)
+		}
+		let model = DetailModel(loader: { _, _ in }, updateLog: log, backupStore: store, signatureStore: CodeSignatureStore(reader: { _ in .unsigned }))
+		XCTAssertNil(model.undoableUpdate)
+		model.show(app("com.example.fake"))
+		XCTAssertEqual(model.undoableUpdate?.backupID, kept.id)
+		model.show(app("com.example.other"))
+		XCTAssertNil(model.undoableUpdate)
+		model.show(app("com.example.fake"))
+		try FileManager.default.removeItem(at: self.backupsURL)
+		XCTAssertNil(model.undoableUpdate, "Nothing is left to go back to")
+	}
 }

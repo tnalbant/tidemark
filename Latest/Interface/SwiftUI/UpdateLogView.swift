@@ -185,16 +185,16 @@ struct UndoUpdateAlerts: ViewModifier {
 	private func title(for request: UndoRequest) -> String {
 		switch request.step {
 		case .quit:
-			String(format: NSLocalizedString("QuitBeforeRestoreTitle", value: "Quit %@?", comment: "Title of the alert asking to quit an app before restoring it."), request.entry.appName)
+			String(format: NSLocalizedString("QuitBeforeRestoreTitle", value: "Quit %@?", comment: "Title of the alert asking to quit an app before restoring it."), request.entry.displayName)
 		case .confirm:
-			String(format: NSLocalizedString("RestoreBackupConfirmTitle", value: "Restore %1$@ %2$@?", comment: "Title of the confirmation before an earlier version is restored. Parameters: app name, version."), request.entry.appName, self.model.backupVersionText(for: request.entry))
+			String(format: NSLocalizedString("RestoreBackupConfirmTitle", value: "Restore %1$@ %2$@?", comment: "Title of the confirmation before an earlier version is restored. Parameters: app name, version."), request.entry.displayName, self.model.backupVersionText(for: request.entry))
 		}
 	}
 
 	private func message(for request: UndoRequest) -> String {
 		switch request.step {
 		case .quit:
-			return String(format: NSLocalizedString("QuitBeforeRestoreMessage", value: "%@ is open. It must be quit before the earlier version can be restored.", comment: "Message of the alert asking to quit an app before restoring it."), request.entry.appName)
+			return String(format: NSLocalizedString("QuitBeforeRestoreMessage", value: "%@ is open. It must be quit before the earlier version can be restored.", comment: "Message of the alert asking to quit an app before restoring it."), request.entry.displayName)
 		case .confirm:
 			var text = String(format: NSLocalizedString("RestoreBackupConfirmMessage", value: "The installed version %@ will be moved to the Trash.", comment: "Message of the restore confirmation. The parameter is the installed version."), self.model.installedVersionText(for: request.entry))
 			if request.entry.method == .homebrew {
@@ -209,7 +209,7 @@ struct UndoUpdateAlerts: ViewModifier {
 			if await self.model.quit(entry) {
 				self.restore(entry)
 			} else {
-				self.failure = String(format: NSLocalizedString("QuitFailedMessage", value: "%@ could not be quit. Quit it yourself and try again.", comment: "Error shown when an app did not quit in time."), entry.appName)
+				self.failure = String(format: NSLocalizedString("QuitFailedMessage", value: "%@ could not be quit. Quit it yourself and try again.", comment: "Error shown when an app did not quit in time."), entry.displayName)
 			}
 		}
 	}
@@ -235,7 +235,7 @@ struct UndoUpdateButton: View {
 		if self.model.canUndo(self.entry) {
 			Button(NSLocalizedString("UndoUpdateAction", value: "Undo", comment: "Button in the update history that restores the version before an update."), action: self.action)
 				.buttonStyle(.quiet)
-				.accessibilityLabel(String(format: NSLocalizedString("UndoUpdateAccessibility", value: "Undo update of %@", comment: "Accessibility label of the undo button. The parameter is the app name."), self.entry.appName))
+				.accessibilityLabel(String(format: NSLocalizedString("UndoUpdateAccessibility", value: "Undo update of %@", comment: "Accessibility label of the undo button. The parameter is the app name."), self.entry.displayName))
 		}
 	}
 }
@@ -318,7 +318,7 @@ struct UpdateLogView: View {
 			HStack(spacing: 12) {
 				FileIconView(path: entry.appPath, size: 32)
 				VStack(alignment: .leading, spacing: 2) {
-					Text(entry.appName).fontWeight(.semibold)
+					Text(entry.displayName).fontWeight(.semibold)
 					Text(entry.compactVersions)
 						.font(.subheadline)
 						.monospacedDigit()

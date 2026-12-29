@@ -46,7 +46,10 @@ final class DetailModel {
 	@ObservationIgnored weak var list: AppListModel?
 
 	/// The updates Tidemark installed, for the overview.
-	@ObservationIgnored private(set) lazy var history = UpdateLogModel(log: self.updateLog)
+	@ObservationIgnored private(set) lazy var history = UpdateLogModel(log: self.updateLog, backupStore: self.backupStore)
+
+	/// The last update of the shown app, as long as it can be undone.
+	var undoableUpdate: UpdateLogEntry? { self.lastUpdate.flatMap { self.history.canUndo($0) ? $0 : nil } }
 
 	/// Updates the selected apps. Set by the window controller.
 	@ObservationIgnored var onUpdateSelected: (() -> Void)?
@@ -58,15 +61,17 @@ final class DetailModel {
 	/// Identifies the latest request. Results and spinners of earlier ones are dropped.
 	@ObservationIgnored private var request = 0
 	@ObservationIgnored private let updateLog: UpdateLog
+	@ObservationIgnored private let backupStore: AppBackupStore
 	@ObservationIgnored private var logObserver: NSObjectProtocol?
 	@ObservationIgnored private let signatureStore: CodeSignatureStore
 	@ObservationIgnored private var signatureRequest: CodeSignatureStore.Request?
 	/// Identifies the latest signature request. Results of earlier ones are dropped.
 	@ObservationIgnored private var signatureToken = 0
 
-	init(loader: @escaping NotesLoader, loadingDelay: Duration = .milliseconds(200), isGenericChangelog: @escaping (App) -> Bool = { _ in false }, updateLog: UpdateLog = .shared, signatureStore: CodeSignatureStore = .shared, adoption: HomebrewAdoptModel? = nil) {
+	init(loader: @escaping NotesLoader, loadingDelay: Duration = .milliseconds(200), isGenericChangelog: @escaping (App) -> Bool = { _ in false }, updateLog: UpdateLog = .shared, backupStore: AppBackupStore = .shared, signatureStore: CodeSignatureStore = .shared, adoption: HomebrewAdoptModel? = nil) {
 		self.adoption = adoption
 		self.updateLog = updateLog
+		self.backupStore = backupStore
 		self.signatureStore = signatureStore
 		self.loader = loader
 		self.loadingDelay = loadingDelay

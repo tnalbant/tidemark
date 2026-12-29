@@ -32,6 +32,34 @@ private func makeTemporaryDirectory() throws -> URL {
 	return url
 }
 
+// MARK: - Names
+
+final class AppNameTests: XCTestCase {
+
+	/// Apps are named like in the Finder. The name an app gives itself still finds it.
+	func testNameComesFromTheFinder() throws {
+		let directory = try makeTemporaryDirectory()
+		addTeardownBlock { try? FileManager.default.removeItem(at: directory) }
+		let created = try makeAppBundle(in: directory, name: "Code", bundleIdentifier: "com.example.names", version: "1.0")
+		try FileManager.default.moveItem(at: created, to: directory.appendingPathComponent("Visual Studio Sample.app"))
+		_ = try makeAppBundle(in: directory, name: "Other", bundleIdentifier: "com.example.other", version: "1.0")
+
+		let bundles = BundleCollector.collectBundles(at: directory)
+		let bundle = try XCTUnwrap(bundles.first { $0.bundleIdentifier == "com.example.names" })
+		XCTAssertEqual(bundle.name, "Visual Studio Sample")
+		XCTAssertEqual(bundle.otherNames, ["Code"])
+		XCTAssertEqual(bundles.first { $0.bundleIdentifier == "com.example.other" }?.otherNames, [])
+
+		let apps = bundles.map { App(bundle: $0, update: nil, isIgnored: false) }
+		for query in ["studio", "code"] {
+			XCTAssertEqual(AppListSnapshot(withApps: apps, filterQuery: query).entries.compactMap { entry -> String? in
+				guard case .app(let app) = entry else { return nil }
+				return app.bundleIdentifier
+			}, ["com.example.names"], query)
+		}
+	}
+}
+
 // MARK: - P1-4
 
 final class AppDirectoryConcurrencyTest: XCTestCase {

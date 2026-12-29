@@ -34,6 +34,8 @@ struct DetailView: View {
 	@State private var showsSupportInfo = false
 	@State private var showsSourceSheet = false
 	@State private var manualSourcesRevision = 0
+	/// The update the user wants to undo.
+	@State private var undoing: UpdateLogEntry?
 	/// Whether the technical details are open. The choice holds for every app.
 	@AppStorage("DetailShowsDetailsKey") private var showsDetails = false
 
@@ -81,6 +83,7 @@ struct DetailView: View {
 		.safeAreaBar(edge: .top, spacing: 0) { self.header(app) }
 		.id(app.identifier)
 		.modifier(HomebrewAdoptAlerts(model: self.model.adoption, appName: app.name))
+		.modifier(UndoUpdateAlerts(model: self.model.history, entry: self.$undoing))
 		.sheet(isPresented: self.$showsSourceSheet) { ManualSourceSheet(bundleIdentifier: app.bundleIdentifier) }
 		.onReceive(NotificationCenter.default.publisher(for: .manualSourcesDidChange)) { _ in self.manualSourcesRevision += 1 }
 	}
@@ -304,6 +307,19 @@ struct DetailView: View {
 					Spacer(minLength: 8)
 					Button(putAside.undoTitle) { putAside.undo(for: app, model: list) }
 						.buttonStyle(.quiet)
+				}
+				.font(.system(size: 12))
+				.padding(.horizontal, 16)
+				.padding(.vertical, 9)
+			}
+			if let entry = self.model.undoableUpdate {
+				Divider().padding(.horizontal, 16)
+				HStack(spacing: 12) {
+					Text(String(format: NSLocalizedString("UpdatedFromNote", value: "Updated from %1$@ · %2$@", comment: "Line in the version card next to the Undo button. The first placeholder is the version before the update, the second when it was installed, e.g. 'yesterday'."), entry.fromVersion, entry.date.formatted(.relative(presentation: .named))))
+						.monospacedDigit()
+						.foregroundStyle(.secondaryText)
+					Spacer(minLength: 8)
+					UndoUpdateButton(model: self.model.history, entry: entry) { self.undoing = entry }
 				}
 				.font(.system(size: 12))
 				.padding(.horizontal, 16)
